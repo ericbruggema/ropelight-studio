@@ -325,6 +325,30 @@ static void progTap() {
   if (progRun && progVmTap(progVm, millis())) LOG("demo: tik\n");
 }
 
+// Statusbalk: d = 1 volgende, -1 vorige onderdeel; to >= 0: naar blok to. Geeft false als er geen demo loopt.
+static bool progNav(int d, int to) {
+  if (!progRun || progVmDone(progVm)) return false;
+  uint32_t now = millis();
+  if (to >= 0) progVmGoto(progVm, now, (uint8_t)to);
+  else if (d < 0) progVmPrev(progVm, now);
+  else progVmNext(progVm, now);
+  LOG("demo: %s\n", to >= 0 ? "naar blok" : d < 0 ? "vorige" : "volgende");
+  return true;
+}
+// Onderdelen van de lopende demo voor "Ga naar": [[blok, soort, nummer, tienden s], ...]
+static String progPartsJson() {
+  if (!progRun) return "{\"parts\":[]}";
+  uint8_t id[64], op[64], a[64]; int16_t v[64];
+  uint8_t n = progVmParts(progVm, id, op, a, v, 64);
+  String j = "{\"prog\":" + String(progIdx) + ",\"name\":\"" + progName + "\",\"parts\":[";
+  for (uint8_t k = 0; k < n; k++) {
+    if (k) j += ',';
+    const char *kind = op[k] == PO_PLAY ? "anim" : op[k] == PO_SCENE ? "scene" : op[k] == PO_FAV ? "fav" : "show";
+    j += "[" + String(id[k]) + ",\"" + kind + "\"," + String(a[k]) + "," + String(v[k]) + "]";
+  }
+  return j + "]}";
+}
+
 // ---------------------------------------------------------------- tekenen
 // runAnim(MODE_PROG): VM een stap, overgang, en dan de basis tekenen (bovenlagen: progPost in doShow)
 static void progFrame() {

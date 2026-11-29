@@ -272,6 +272,11 @@
     ["spelen", "Spelen", `
 <p>Bovenaan staan groepen als knoppen: <b>&#9733; Favorieten</b>, <b>Scènes</b>, <b>Shows</b> en de animatiegroepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur, Ruimte, Techniek, Spel, Feest, Overig). Groepen die je niet gebruikt zet je uit bij Instellen &rarr; Animatiegroepen.</p>
 <p>Tik op het voorbeeld voor een rimpeling vanaf die plek. Op een pc staat het voorbeeld links en de bediening rechts.</p>
+<h3 id="hd-nav">Vooruit, terug en springen</h3>
+<p>Speelt er een <b>demo</b>, een <b>show</b> of een <b>scène met stappen</b>, dan staat er in de statusbalk een rij met &#9198; (vorige), een keuzelijst en &#9197; (volgende). Bij een demo in een show zie je twee rijen: een voor de show en een voor de demo.</p>
+<ul><li><b>Demo</b>: volgende stopt het huidige onderdeel meteen; vorige gaat terug naar wat hiervoor speelde. In de lijst kies je elk onderdeel van de demo. Zit het in een <i>kies willekeurig</i> of een <i>als</i>, dan wordt precies die tak gekozen.</li>
+<li><b>Show</b>: vorige, volgende, of meteen naar onderdeel 1 tot en met het laatste.</li>
+<li><b>Scène</b>: naar het begin van een stap.</li></ul>
 <h3 id="hd-opties">Opties en favorieten</h3>
 <p>Elke animatie heeft eigen opties: schuiven (0–100%), aan/uit, keuzelijsten, kleuren en aantallen. De eerste paar zie je meteen, de rest onder <b>Meer opties</b>. RopeLight onthoudt ze per animatie, ook na herstarten. <b>Standaard</b> zet ze terug.</p>
 <p>Opties als <i>middelpunt</i>, <i>top</i> en <i>focus</i> verwijzen naar groepen met die rol in het actieve ontwerp. Zonder zo'n groep wordt het midden van alle leds gebruikt.</p>

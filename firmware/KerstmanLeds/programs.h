@@ -97,6 +97,12 @@ struct PVm {
   uint8_t bright;           // 0..100
   uint8_t tapOn, done, stopped, hadMain, wake;
   uint32_t now;
+  // navigatie (statusbalk): vooruit/terug/naar een blok. Tijdens het doorspoelen (quiet) gaat de basis niet
+  // naar de host; alleen de laatste wordt aan het eind gezet.
+  uint8_t seek, quiet, qHave, qId;
+  ProgBase qb;
+  uint16_t baseCount;
+  uint8_t hist[8], nh;      // laatst gestarte basis-blokken (play/scene/fav/show), voor "vorige"
 };
 
 // ---------------------------------------------------------------- hooks (door de host te maken)
@@ -597,7 +603,25 @@ static bool progCompile(const char *text, int len, Program &p, char *err, bool s
 static void progVmReset(PVm &vm) {
   const Program *p = vm.p;
   memset(&vm, 0, sizeof(vm));
-  vm.p = p; vm.bright = 100; vm.done = 1;
+  vm.p = p; vm.bright = 100; vm.done = 1; vm.seek = PROG_NONE;
+}
+static void pvHistPush(PVm &vm, uint8_t id) {
+  if (vm.nh && vm.hist[vm.nh - 1] == id) return;
+  if (vm.nh == sizeof(vm.hist)) { memmove(vm.hist, vm.hist + 1, sizeof(vm.hist) - 1); vm.nh--; }
+  vm.hist[vm.nh++] = id;
+}
+// Zit blok target in (de boom onder) node?
+static bool pvContains(const Program *p, uint8_t node, uint8_t target) {
+  if (node == PROG_NONE) return false;
+  if (node == target) return true;
+  const PNode &N = p->n[node];
+  for (uint8_t c = N.child; c != PROG_NONE; c = p->n[c].next) if (pvContains(p, c, target)) return true;
+  for (uint8_t c = N.alt; c != PROG_NONE; c = p->n[c].next) if (pvContains(p, c, target)) return true;
+  return false;
+}
+static bool pvListContains(const Program *p, uint8_t first, uint8_t target) {
+  for (uint8_t c = first; c != PROG_NONE; c = p->n[c].next) if (pvContains(p, c, target)) return true;
+  return false;
 }
 
 static bool pvPush(PThread &T, uint8_t node, bool single) {
@@ -677,6 +701,10 @@ static void pvBase(PVm &vm, uint8_t kind, const PNode &N) {
   }
   if (vm.transPending) { b.trans = vm.transKind; b.transMs = vm.transMs; vm.transPending = 0; }
   if (N.a == 255) return;                             // onbekende verwijzing (niet streng gecontroleerd)
+  uint8_t id = (uint8_t)(&N - vm.p->n);
+  vm.baseCount++;
+  if (vm.quiet) { vm.qb = b; vm.qHave = 1; vm.qId = id; return; }   // doorspoelen: alleen onthouden
+  pvHistPush(vm, id);
   progHostBase(b);
 }
 
@@ -756,7 +784,10 @@ static void pvRun(PVm &vm, uint8_t ti) {
         F.st |= 1; pvPush(T, N.child, false);
         continue;
       case PO_IF: {
-        uint8_t list = pvCond(vm, N) ? N.child : N.alt;
+        uint8_t list;
+        if (vm.seek != PROG_NONE && pvListContains(p, N.child, vm.seek)) list = N.child;      // naar een blok: die tak
+        else if (vm.seek != PROG_NONE && pvListContains(p, N.alt, vm.seek)) list = N.alt;
+        else list = pvCond(vm, N) ? N.child : N.alt;
         if (list == PROG_NONE) break;
         F.st |= 1; pvPush(T, list, false);
         continue;
@@ -767,6 +798,8 @@ static void pvRun(PVm &vm, uint8_t ti) {
         if (!k) break;
         uint8_t pick = progHostRandom() % k, c = N.child;
         while (pick--) c = p->n[c].next;
+        if (vm.seek != PROG_NONE)                         // naar een blok: precies de tak waar het in zit
+          for (uint8_t d = N.child; d != PROG_NONE; d = p->n[d].next) if (pvContains(p, d, vm.seek)) { c = d; break; }
         F.st |= 1; pvPush(T, c, true);
         continue;
       }
@@ -833,6 +866,74 @@ static void progVmTick(PVm &vm, uint32_t now) {
 }
 
 static bool progVmDone(const PVm &vm) { return vm.done; }
+
+// ---------------------------------------------------------------- navigatie (statusbalk)
+static bool pvRunsAt(const PVm &vm, uint8_t id) {
+  for (uint8_t k = 0; k < PROG_MAX_THREADS; k++) {
+    const PThread &T = vm.th[k];
+    if (T.on && T.nf && T.f[T.nf - 1].node == id) return true;
+  }
+  return false;
+}
+// Doorspoelen: wachten in de hoofdstapel meteen laten aflopen tot er een nieuw basis-blok speelt
+// (target = PROG_NONE) of tot blok target speelt. Alleen de laatste basis gaat naar de host (mengend).
+static void pvSkip(PVm &vm, uint32_t now, uint8_t target) {
+  if (vm.tapOn) {                                     // een lopende ontap houdt op
+    vm.tapOn = 0;
+    for (uint8_t k = PROG_MAX_THREADS; k < 2 * PROG_MAX_THREADS; k++) vm.th[k].on = 0;
+  }
+  vm.quiet = 1; vm.qHave = 0;
+  uint16_t bc = vm.baseCount;
+  for (uint16_t it = 0; it < 600 && !vm.done; it++) {
+    if (target == PROG_NONE ? vm.baseCount != bc : (it && pvRunsAt(vm, target))) break;
+    for (uint8_t k = 0; k < PROG_MAX_THREADS; k++) if (vm.th[k].on && vm.th[k].timed) vm.th[k].until = now;
+    progVmTick(vm, now);
+  }
+  vm.quiet = 0; vm.seek = PROG_NONE;
+  if (vm.qHave) {
+    vm.qHave = 0;
+    vm.qb.trans = 2; vm.qb.transMs = 600;             // springen: kort mengen
+    pvHistPush(vm, vm.qId);
+    progHostBase(vm.qb);
+  }
+}
+// Volgende onderdeel
+static void progVmNext(PVm &vm, uint32_t now) {
+  if (vm.done || !vm.p) return;
+  pvSkip(vm, now, PROG_NONE);
+}
+// Naar blok id: opnieuw beginnen en doorspoelen (kies willekeurig / als: de tak met dat blok)
+static void progVmGoto(PVm &vm, uint32_t now, uint8_t id) {
+  if (!vm.p || id >= vm.p->nn) return;
+  uint8_t hist[sizeof(vm.hist)], nh = vm.nh;
+  memcpy(hist, vm.hist, sizeof(hist));
+  progVmStart(vm, vm.p, now);
+  memcpy(vm.hist, hist, sizeof(hist)); vm.nh = nh;
+  if (vm.done) return;
+  vm.seek = id;
+  pvSkip(vm, now, id);
+}
+// Vorige onderdeel (het blok dat hiervoor speelde; anders dit blok opnieuw)
+static void progVmPrev(PVm &vm, uint32_t now) {
+  if (!vm.p) return;
+  uint8_t to = PROG_NONE;
+  if (vm.nh >= 2) { to = vm.hist[vm.nh - 2]; vm.nh -= 2; }
+  else if (vm.nh == 1) { to = vm.hist[0]; vm.nh = 0; }
+  if (to == PROG_NONE) { progVmStart(vm, vm.p, now); return; }
+  progVmGoto(vm, now, to);
+}
+// Basis-blokken van het programma (voor "Ga naar"): id, soort (PO_*), nummer, tienden van seconden
+static uint8_t progVmParts(const PVm &vm, uint8_t *id, uint8_t *op, uint8_t *a, int16_t *v, uint8_t max) {
+  uint8_t n = 0;
+  if (!vm.p) return 0;
+  for (uint8_t k = 0; k < vm.p->nn && n < max; k++) {
+    const PNode &N = vm.p->n[k];
+    if (N.op != PO_PLAY && N.op != PO_SCENE && N.op != PO_FAV && N.op != PO_SHOW) continue;
+    if (vm.p->tap != PROG_NONE && pvContains(vm.p, vm.p->tap, k)) continue;   // niet de blokken van ontap
+    id[n] = k; op[n] = N.op; a[n] = N.a; v[n] = N.v; n++;
+  }
+  return n;
+}
 
 // Nummers van de statements die nu lopen (voor oplichten in de editor). Geeft het aantal.
 static uint8_t progVmAt(const PVm &vm, uint8_t *ids, uint8_t max) {

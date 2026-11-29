@@ -516,6 +516,8 @@ static uint8_t  playMode = 6;
 static uint32_t playSince = 0;
 static uint8_t  showPos = 0, showItems = 0;
 static uint32_t showSince = 0;
+static int16_t  showJumpTo = -1;       // statusbalk: naar onderdeel (0-based), of
+static int8_t   showJumpDir = 0;       //   1 volgende / -1 vorige
 
 static void runAnim(uint8_t m) {
   switch (m) {
@@ -617,6 +619,7 @@ static void runAnim(uint8_t m) {
       uint8_t n = buildShowSeq(seq, secs, raw);
       static uint8_t curKey = 255, fadeState = 0;     // fadeState: 0 geen, 1 uit, 2 in
       static uint32_t fadeT0 = 0;
+      static uint8_t hist[8], nh = 0;                 // gespeelde plekken, voor de knop vorige
       uint32_t &since = showSince;
       if (!n) { if (progInShowActive()) progAbort(); playMode = 6; showItems = 0; showFadeMul = 255; runAnim(6); break; }   // geen show: gewoon de kleuren
       const ShowDef &sh = shows[curShow];
@@ -624,7 +627,9 @@ static void runAnim(uint8_t m) {
       for (uint8_t k = 0; k < n; k++) if (seq[k] == curKey && (pos < 0 || k == showPos - 1)) pos = k;
       uint32_t fadeMs = max<uint32_t>(100, sh.fade * 100UL);
       bool next = false;
-      if (animFresh) { since = millis(); pos = -1; next = true; fadeState = 0; xfStop(); }
+      bool jump = showJumpTo >= 0 || showJumpDir;
+      if (animFresh) { since = millis(); pos = -1; next = true; fadeState = 0; xfStop(); if (!jump) nh = 0; }
+      else if (jump) { next = true; fadeState = 0; showFadeMul = 255; if (sh.trans) xfStart(500); }   // statusbalk: kort mengen
       else if (pos < 0) { next = true; fadeState = 0; }
       else if (millis() - since > showItemMs || (curKey >= PROG_KEY && progInShowDone())) {
         if (!sh.trans) next = true;
@@ -641,10 +646,16 @@ static void runAnim(uint8_t m) {
       } else showFadeMul = 255;
       if (next) {                                          // volgende (of: huidige zit niet meer in de show)
         since = millis();
-        if (sh.rand && n > 1) {                            // willekeurig, maar niet twee keer dezelfde
+        if (showJumpTo >= 0) pos = showJumpTo < n ? showJumpTo : n - 1;
+        else if (showJumpDir < 0) {                        // vorige: wat hiervoor speelde
+          if (nh >= 2) { pos = hist[nh - 2]; nh -= 2; } else { pos = (pos - 1 + n) % n; nh = 0; }
+          if (pos >= n) pos = 0;
+        } else if (sh.rand && n > 1) {                     // willekeurig, maar niet twee keer dezelfde
           uint8_t k; do k = esp_random() % n; while (k == pos);
           pos = k;
         } else pos = (pos + 1) % n;                        // eigen volgorde
+        showJumpTo = -1; showJumpDir = 0;
+        if (!nh || hist[nh - 1] != pos) { if (nh == sizeof(hist)) { memmove(hist, hist + 1, sizeof(hist) - 1); nh--; } hist[nh++] = pos; }
         if (progInShowActive()) progAbort();               // vorig onderdeel was een demo
         curKey = seq[pos];
         showItemMs = secs[pos] * 1000UL;
@@ -1180,6 +1191,26 @@ static void setupWeb() {
       else LOG("update fout: %s\n", Update.errorString());
     }
   });
+  // Statusbalk: vorige/volgende/naar. what=demo|show|scene; d=1|-1, of to=<blok / onderdeel 1..n>, of (scène) t=<tienden s>
+  server.on("/api/nav", HTTP_POST, [] {
+    String what = server.arg("what");
+    int d = server.hasArg("d") ? server.arg("d").toInt() : 1, to = server.hasArg("to") ? server.arg("to").toInt() : -1;
+    if (what == "demo") {
+      if (!progNav(d, to)) { server.send(409, "text/plain", "er speelt geen demo"); return; }
+    } else if (what == "show") {
+      if (mode != MODE_SHOW || !showItems) { server.send(409, "text/plain", "er speelt geen show"); return; }
+      if (to >= 1) showJumpTo = to - 1; else showJumpDir = d < 0 ? -1 : 1;
+    } else if (what == "scene") {
+      const Scene *sc = activeScene();
+      if (playMode != MODE_SCENE || !sc || !sc->cycle) { server.send(409, "text/plain", "er speelt geen scène met stappen"); return; }
+      long t = constrain(server.arg("t").toInt(), 0L, (long)sc->cycle - 1);
+      xfStart(400);
+      scStart = animMs - (uint32_t)t * 100UL;                 // tijdlijn naar dat moment; lagen beginnen opnieuw
+      memset(lActive, 0, sizeof(lActive));
+    } else { server.send(400, "text/plain", "what=demo, show of scene"); return; }
+    sendJsonStatus();
+  });
+  server.on("/api/nav/demo", HTTP_GET, [] { server.send(200, "application/json", progPartsJson()); });
   server.on("/api/tap", HTTP_POST, [] {                 // tik op het voorbeeld: rimpeling
     addTap(server.arg("x").toFloat(), server.arg("y").toFloat(),
            server.hasArg("h") ? server.arg("h").toInt() : esp_random() & 0xFFFF);

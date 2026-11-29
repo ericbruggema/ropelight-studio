@@ -15,6 +15,12 @@ body{display:flex;flex-direction:column;height:100dvh}
 #bar .tag.red{background:#5a1a17;color:#fff}
 #bar>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* elke regel 1 hoog: balk springt niet */
 #bar .opts{color:#999}
+#bar #bNav{white-space:normal;overflow:visible;display:flex;flex-direction:column;gap:3px;margin:3px 0 2px}
+#bNav .nr{display:flex;align-items:center;gap:5px;min-width:0}
+#bNav .nl{flex:none;width:44px;font-size:11px;color:#999}
+#bNav button{flex:none;width:34px;height:26px;border-radius:7px;border:1px solid #3a3a46;background:#22222b;color:#eee;font-size:13px;padding:0;cursor:pointer}
+#bNav button:active{background:#3a3a4a}
+#bNav select{flex:1;min-width:0;height:26px;margin:0;padding:0 6px;font-size:12px;background:#1d1d24;color:#ddd;border:1px solid #3a3a46;border-radius:7px}
 #bar .opts b{color:#ddd;font-weight:500}
 #bar .prog{height:6px;background:#3a3a3a;border-radius:3px;margin:4px 0 3px;overflow:hidden}
 #bar .prog i{display:block;height:100%;background:#d33;width:0}
@@ -117,7 +123,7 @@ small,.muted{color:#999}
 <div id="view"><canvas id="live" width="600" height="600"></canvas><div id="hint">tik voor een rimpeling</div>
 </div>
 <div id="bar"><div><span class="now" id="bNow"></span><span id="bTags"></span></div>
-<div class="prog" id="bProg"><i></i></div><div id="bTime"></div><div class="opts" id="bOpts"></div><div id="bInfo"></div></div>
+<div class="prog" id="bProg"><i></i></div><div id="bTime"></div><div id="bNav" hidden></div><div class="opts" id="bOpts"></div><div id="bInfo"></div></div>
 
 <div id="panel">
   <section class="tab sel" id="t-anim">
@@ -744,7 +750,81 @@ function drawBar() {
   $("bInfo").innerHTML = `&#9728; ${Math.round(st.bright / 2.55)}% &middot; &#9193; ${st.speed}% &middot; ${sched}` +
     (st.time ? ` &middot; &#128339; ${st.time}` : "") + (st.wifi !== "verbonden" ? ` &middot; wifi: ${st.wifi}` : "");
   if (window.progBar) progBar(st);                    // speelt er een demo: naam, info en blok (blocks.js)
+  drawNav();
 }
+
+// ---- statusbalk: vorige / volgende / ga naar (demo, show, scène met stappen) -> POST /api/nav
+let navSig = "", navDemo = {key: "", parts: []}, navLastDemo = -1;
+async function loadDemoParts(key) {
+  try { const j = await (await fetch("/api/nav/demo")).json(); if (navDemo.key === key) { navDemo.parts = j.parts || []; navSig = ""; } } catch (e) {}
+}
+function navRows() {
+  const rows = [], D = typeof dz !== "undefined" && dz ? dz : {};
+  if (st.prog !== undefined && st.prog !== -1) {                // demo speelt (ook als onderdeel van een show)
+    const key = st.prog + "|" + st.prog_name;
+    if (navDemo.key !== key) { navDemo = {key, parts: []}; navLastDemo = -1; loadDemoParts(key); }
+    const seen = {};
+    const items = navDemo.parts.map(([id, kind, a]) => {
+      let n = kind === "anim" ? modeName(a) : kind === "scene" ? "\u{1F3AC} " + ((D.scenes || [])[a] || {name: "sc\u00e8ne " + a}).name
+        : kind === "fav" ? "\u2605 " + ((favs.find(f => f.i === a) || {}).name || "favoriet " + a) : "show " + ((D.shows || [])[a] || {name: a}).name;
+      seen[n] = (seen[n] || 0) + 1;
+      if (seen[n] > 1) n += " (" + seen[n] + ")";
+      return [id, n];
+    });
+    const at = (st.prog_at || []).find(id => items.some(x => x[0] === id));
+    if (at !== undefined) navLastDemo = at;
+    if (items.length) rows.push({what: "demo", label: "Demo", items, cur: navLastDemo});
+  }
+  if (st.mode === 22 && st.show_count > 0) {
+    const seq = (st.show_seq || "").split(",").filter(x => x !== "").map(Number);
+    rows.push({what: "show", label: "Show", items: seq.map((k, i) => [i + 1, (i + 1) + ". " + keyName(k).replace(/<[^>]*>/g, "")]), cur: st.show_pos});
+  }
+  if (st.play === 51 && st.scene_pos >= 0 && D.scenes && D.scenes[st.scene] && typeof sceneToEditor === "function") {
+    const e = sceneToEditor(st.scene, D.scenes[st.scene]), cyc = e.cycle || 1;
+    if (e.steps.length > 1) {
+      const t = st.scene_pos / 1000 * cyc;
+      let cur = 0; e.steps.forEach((p, k) => { if (t >= p.start - 0.05) cur = k; });
+      rows.push({what: "scene", label: "Stap", items: e.steps.map((p, k) => [Math.round(p.start * 10), `Stap ${k + 1} \u00b7 ${p.start.toFixed(1).replace(".", ",")} s`]), cur: Math.round(e.steps[cur].start * 10)});
+    }
+  }
+  return rows;
+}
+function drawNav() {
+  const box = $("bNav"), rows = st ? navRows() : [];
+  const sig = rows.map(r => r.what + ":" + r.items.map(x => x.join("=")).join(",")).join("|");
+  if (sig !== navSig) {
+    navSig = sig;
+    box.hidden = !rows.length;
+    box.innerHTML = rows.map(r => `<div class="nr" data-what="${r.what}"><span class="nl">${r.label}</span>
+      <button type="button" data-d="-1" title="vorige">&#9198;</button>
+      <select title="ga naar">${r.items.map(([v, n]) => `<option value="${v}">${String(n).replace(/</g, "&lt;")}</option>`).join("")}</select>
+      <button type="button" data-d="1" title="volgende">&#9197;</button></div>`).join("");
+  }
+  rows.forEach(r => {
+    const sel = box.querySelector(`.nr[data-what="${r.what}"] select`);
+    if (sel && document.activeElement !== sel && r.cur !== undefined && r.cur !== -1) sel.value = String(r.cur);
+  });
+}
+async function navPost(what, q) {
+  try {
+    const r = await fetch(`/api/nav?what=${what}&${q}`, {method: "POST"});
+    if (r.ok) { st = await r.json(); stAt = performance.now(); drawBar(); }
+  } catch (e) {}
+}
+$("bNav").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]"); if (!b) return;
+  const row = b.closest(".nr"), what = row.dataset.what, d = +b.dataset.d;
+  if (what === "scene") {                             // vorige/volgende stap: het begin daarvan
+    const sel = row.querySelector("select"), k = sel.selectedIndex + d;
+    if (k >= 0 && k < sel.options.length) navPost("scene", "t=" + sel.options[k].value);
+  } else navPost(what, "d=" + d);
+});
+$("bNav").addEventListener("change", e => {
+  const sel = e.target.closest("select"); if (!sel) return;
+  const what = sel.closest(".nr").dataset.what;
+  navPost(what, (what === "scene" ? "t=" : "to=") + sel.value);
+  sel.blur();
+});
 async function statusLoop() {
   while (true) {
     if (!document.hidden) {

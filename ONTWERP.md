@@ -576,6 +576,8 @@ verplaats je scènes of groepen, kijk dan je demo's na: de nummers in de tekst s
 | `POST /api/prog` | `i` (−1/weglaten = nieuw), `name`, `code` (tekst met newlines) → JSON van `/api/design`, of 400 met de foutmelding. Speelt deze demo al, dan begint hij opnieuw met de nieuwe tekst |
 | `DELETE /api/prog?i=` | verwijderen; show-sleutels en tijdvakken schuiven mee → design-JSON |
 | `POST /api/prog/play?i=` | opgeslagen demo afspelen → status. Of `code=` (niet opgeslagen test, eventueel met `i`/`name` voor de status; zonder `i` is `prog` −2). 400 = foutmelding |
+| `POST /api/nav?what=demo\|show\|scene` | statusbalk: `d=1`/`d=-1` volgende/vorige, of `to=` (demo: bloknummer, show: onderdeel 1..n), scène: `t=` tienden van seconden in de cyclus. Demo: doorspoelen (wachten lopen meteen af, alleen de laatste basis gaat mengend naar de leds); naar een blok = opnieuw beginnen en doorspoelen, bij `random`/`if` de tak met dat blok. Vorige: geschiedenis van 8 basis-blokken → status, of 409 als er niets speelt |
+| `GET /api/nav/demo` | onderdelen van de lopende demo: `{"prog","name","parts":[[blok,"anim\|scene\|fav\|show",nummer,tienden s],..]}` (zonder de blokken van `ontap`) |
 | `POST /api/prog/stop` | stoppen, terug naar wat er ervoor speelde (in een show: door naar het volgende onderdeel) → status |
 | `GET /api/prog/export?i=` | bestand `demo-<naam>.txt`: `# KerstmanLeds demo v1`, `name=..`, daarna de tekst |
 | `POST /api/prog/import` | body = exportbestand, of een of meer `prog=naam\|tekst`-regels → design-JSON |
