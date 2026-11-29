@@ -384,7 +384,7 @@ function stopEditGroup() {
 }
 function renderEditor() {
   const box = $("d-grp");
-  box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}</h3>
+  box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}<button class="btn sm" id="eX" title="sluiten (zoals annuleren)" style="float:right;padding:2px 10px;font-size:18px;line-height:1">&times;</button></h3>
     <input id="eName" placeholder="naam, bv. Voorwiel" value="${esc(ed.name)}">
     <div class="row"><label class="sw" style="margin:4px 0"><input type="checkbox" id="eHasC" ${ed.hasColor ? "checked" : ""}> eigen kleur</label>
       <input type="color" id="eCol" value="#${ed.color}" style="width:60px;height:34px;padding:2px"></div>
@@ -418,6 +418,7 @@ function renderEditor() {
   $("eInv").onclick = () => { const n = new Set(); for (let i = 0; i < pos.length; i++) if (!ed.sel.has(i)) n.add(i); ed.sel = n; selChanged(); };
   $("eRanges").onchange = e => { ed.sel = parseRanges(e.target.value); selChanged(); };
   $("eCancel").onclick = () => { stopEdit(); renderGroups(); };
+  $("eX").onclick = () => $("eCancel").click();
   if ($("eDel")) $("eDel").onclick = async () => {
     if (!confirm(`Groep "${ed.name}" verwijderen? Lagen in scènes die hem gebruikten gaan naar "alle leds".`)) return;
     const i = ed.i; stopEdit();
