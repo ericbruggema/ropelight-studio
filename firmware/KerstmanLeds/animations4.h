@@ -54,7 +54,7 @@ static void newFly(Firefly &f) {
 
 static void animFireflies() {
   uint8_t n = 4 + Ps(0, 50) * 36;
-  float R = Pr(1, 40, 5, 18), tempo = Pr(2, 50, 0.4f, 2.0f), bg = Ps(4, 5);
+  float R = max(Pr(1, 40, 5, 18), ledStep * 1.4f), tempo = Pr(2, 50, 0.4f, 2.0f), bg = Ps(4, 5);
   float cr, cg, cb; hsvF(P(3, 62) * 256, cr, cg, cb);         // standaard geelgroen
   if (animFresh) for (auto &f : flies) newFly(f);
   fbBase(bg);
@@ -67,8 +67,8 @@ static void animFireflies() {
     if (f.y < 5 || f.y > 250) { f.vy = -f.vy; f.y = constrain(f.y, 5.0f, 250.0f); }
     f.ph += animDt * tempo / f.per;                         // elk zijn eigen ritme
     if (f.ph >= 1) { f.ph -= 1; f.per = frand(2.5f, 6); }
-    if (f.ph >= 0.3f) continue;                              // 30% van de tijd aan
-    float v = sinf(f.ph / 0.3f * PI);
+    if (f.ph >= 0.45f) continue;                             // bijna de helft van de tijd aan
+    float v = sinf(f.ph / 0.45f * PI);
     a4Dot(f.x, f.y, R, cr, cg, cb, v * v);
   }
   fbPush();
@@ -198,7 +198,7 @@ static inline float a4Pulse(float a) { return a < 0 ? 0 : (a < 0.05f ? a / 0.05f
 static void animDistantStorm() {
   static float next = 0;
   if (animFresh) { for (auto &f : sflash) f.on = false; next = 1; }
-  float every = Pr(0, 40, 6, 0.8f), Rb = Pr(1, 50, 40, 120), bright = Ps(3, 70), bgc = Ps(4, 15);
+  float every = Pr(0, 40, 6, 0.8f), Rb = Pr(1, 50, 40, 120), bright = Ps(3, 70), bgc = Ps(4, 35);
   static const uint8_t fc[4][3] = {{255, 255, 255}, {170, 200, 255}, {200, 150, 255}, {255, 180, 110}};
   const uint8_t *col = fc[min<uint8_t>(P(2, 0), 3)];
   if ((next -= animDt) <= 0) {                               // willekeurige tijden, soms vlak na elkaar
@@ -225,7 +225,7 @@ static void animDistantStorm() {
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     float px = posX(i), py = posY(i);
     float cloud = 0.5f + 0.5f * sinf(px * 0.03f + t * 0.15f) * sinf(py * 0.045f - t * 0.1f);   // langzame wolken
-    float r = 40 * bgc * cloud, g = 45 * bgc * cloud, b = 70 * bgc * cloud;
+    float r = 110 * bgc * cloud, g = 120 * bgc * cloud, b = 200 * bgc * cloud;   // na gamma nog net zichtbaar
     for (uint8_t k = 0; k < 3; k++) {
       if (I[k] < 0.01f) continue;
       StormFlash &f = sflash[k];
@@ -387,7 +387,7 @@ static void animKaleido() {
       case 1: hsvF((uint16_t)(fmodf(hv, 1.0f) * 9000), r, g, b); break;                       // vuur
       case 2: hsvF((uint16_t)(30000 + fmodf(hv, 1.0f) * 14000), r, g, b, 140 + bf * 115); break;   // ijs
       case 3: hsvF(fmodf(hv, 1.0f) < 0.5f ? 0 : 21845, r, g, b); break;                         // kerst
-      default: hsvF((uint16_t)(hv * 65535 + t * 2500), r, g, b);
+      default: hsvF(hueOf(hv * 65535 + t * 2500), r, g, b);
     }
     fbSet(i, r * v, g * v, b * v);
   }
@@ -402,20 +402,20 @@ static uint16_t antTrail[MAX_LEDS];                          // hoe vaak er (kor
 static void antStep(Walker &w, uint8_t follow) {
   uint8_t n = nbCount[w.cur];
   if (!n) { w.prev = w.cur; w.cur = esp_random() % NUM_LEDS; return; }
-  float hx = posX(w.cur) - posX(w.prev), hy = posY(w.cur) - posY(w.prev);
+  float hx = GX(w.cur) - GX(w.prev), hy = GY(w.cur) - GY(w.prev);
   float hl = sqrtf(hx * hx + hy * hy) + 0.01f; hx /= hl; hy /= hl;
   uint16_t best = 0xFFFF, other = 0xFFFF; float bestDot = -2, bestAng = 0;
   for (uint8_t k = 0; k < n; k++) {
     uint16_t c = nb[w.cur][k];
     if (c == w.prev) continue;
-    float dx = posX(c) - posX(w.cur), dy = posY(c) - posY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    float dx = GX(c) - GX(w.cur), dy = GY(c) - GY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
     float dot = (dx * hx + dy * hy) / l;
     if (dot > bestDot) { bestDot = dot; best = c; bestAng = atan2f(dy, dx); }
   }
   for (uint8_t k = 0; k < n; k++) {
     uint16_t c = nb[w.cur][k];
     if (c == w.prev || c == best) continue;
-    float dx = posX(c) - posX(w.cur), dy = posY(c) - posY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    float dx = GX(c) - GX(w.cur), dy = GY(c) - GY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
     if ((dx * hx + dy * hy) / l > -0.2f && fabsf(wrapPi(atan2f(dy, dx) - bestAng)) > 0.7f) { other = c; break; }
   }
   uint16_t next = best;
@@ -607,7 +607,7 @@ static void animStadiumWave() {
     } else v = 0.1f + 0.9f * s;
     float r = 255, g = 255, b = 255;
     if (colK == 0) { r = baseCol[i][0]; g = baseCol[i][1]; b = baseCol[i][2]; }
-    else if (colK == 1) hsvF((uint16_t)(x * 256 + tsec() * 3000), r, g, b);
+    else if (colK == 1) hsvF(hueOf(x * 256 + tsec() * 3000), r, g, b);
     else if (colK == 2) { r = ar; g = ag; b = ab; }
     fbSet(i, r * v, g * v, b * v);
   }

@@ -22,6 +22,8 @@ static bool animFresh = true;            // eerste beeld na het wisselen van ani
 // ---------------------------------------------------------------- hulpjes
 
 static inline float tsec() { return animMs / 1000.0f; }
+// Kommagetal -> tint 0..65535 die rondloopt (een te groot getal rechtstreeks omzetten is ongedefinieerd: in de simulatie werd dat altijd rood)
+static inline uint16_t hueOf(float v) { return (uint16_t)(int32_t)fmodf(v, 65536.0f); }
 static inline float frand(float a, float b) { return a + (b - a) * (esp_random() / 4294967296.0f); }
 static inline float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 static inline float wrapPi(float a) {               // naar -pi..pi
@@ -174,20 +176,24 @@ static void initGeometry() {
 static uint16_t nb[MAX_LEDS][MAXNB];
 static uint8_t nbCount[MAX_LEDS];
 
+static float ledStep = 6;                               // gewone afstand tussen twee leds (echte kaart)
+#define GX(i) ((int)mapX[i])                            // echte kaart: bij een uitgerekt ontwerp kloppen de afstanden anders niet
+#define GY(i) ((int)mapY[i])
 static void buildGraph() {
   uint16_t hist[64] = {0};                              // typische afstand tussen buren in de strip
   for (uint16_t i = 0; i + 1 < NUM_LEDS; i++) {
-    int dx = posX(i) - posX(i + 1), dy = posY(i) - posY(i + 1);
+    int dx = GX(i) - GX(i + 1), dy = GY(i) - GY(i + 1);
     hist[min(63, (int)sqrtf(dx * dx + dy * dy))]++;
   }
   uint16_t acc = 0, step = 6;
   for (uint8_t b = 0; b < 64; b++) { acc += hist[b]; if (acc > NUM_LEDS / 2) { step = max<uint8_t>(b, 2); break; } }
+  ledStep = step;
   int maxD2 = (int)((step * 1.8f + 1) * (step * 1.8f + 1));
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     int bestD[MAXNB]; nbCount[i] = 0;
     for (uint16_t j = 0; j < NUM_LEDS; j++) {
       if (j == i) continue;
-      int dx = posX(i) - posX(j), dy = posY(i) - posY(j), d2 = dx * dx + dy * dy;
+      int dx = GX(i) - GX(j), dy = GY(i) - GY(j), d2 = dx * dx + dy * dy;
       if (d2 > maxD2) continue;
       uint8_t n = nbCount[i], k = n;                     // gesorteerd invoegen, dichtstbij eerst
       while (k > 0 && bestD[k - 1] > d2) k--;
@@ -206,29 +212,33 @@ static void walkerStart(Walker &w, uint16_t at) {
   w.cur = at; w.prev = nbCount[at] ? nb[at][0] : at; w.acc = 0;
 }
 
-static void walkStep(Walker &w, uint8_t turnPct) {
+// occ (bits per led): die leds overslaan (Snake: niet over het eigen lijf). Geeft false als alles bezet is.
+static inline bool occAt(const uint8_t *occ, uint16_t i) { return occ && (occ[i >> 3] >> (i & 7) & 1); }
+static bool walkStep(Walker &w, uint8_t turnPct, const uint8_t *occ = nullptr) {
   uint8_t n = nbCount[w.cur];
-  if (!n) { w.prev = w.cur; w.cur = esp_random() % NUM_LEDS; return; }
-  float hx = posX(w.cur) - posX(w.prev), hy = posY(w.cur) - posY(w.prev);
+  if (!n) { w.prev = w.cur; w.cur = esp_random() % NUM_LEDS; return true; }
+  float hx = GX(w.cur) - GX(w.prev), hy = GY(w.cur) - GY(w.prev);
   float hl = sqrtf(hx * hx + hy * hy) + 0.01f; hx /= hl; hy /= hl;
   uint16_t best = 0xFFFF, other = 0xFFFF; float bestDot = -2, bestAng = 0;
   for (uint8_t k = 0; k < n; k++) {
     uint16_t c = nb[w.cur][k];
-    if (c == w.prev) continue;
-    float dx = posX(c) - posX(w.cur), dy = posY(c) - posY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    if (c == w.prev || occAt(occ, c)) continue;
+    float dx = GX(c) - GX(w.cur), dy = GY(c) - GY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
     float dot = (dx * hx + dy * hy) / l;
     if (dot > bestDot) { bestDot = dot; best = c; bestAng = atan2f(dy, dx); }
   }
   for (uint8_t k = 0; k < n; k++) {                      // een echte zijweg: vooruit, maar duidelijk andere richting
     uint16_t c = nb[w.cur][k];
-    if (c == w.prev || c == best) continue;
-    float dx = posX(c) - posX(w.cur), dy = posY(c) - posY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
+    if (c == w.prev || c == best || occAt(occ, c)) continue;
+    float dx = GX(c) - GX(w.cur), dy = GY(c) - GY(w.cur), l = sqrtf(dx * dx + dy * dy) + 0.01f;
     if ((dx * hx + dy * hy) / l > -0.2f && fabsf(wrapPi(atan2f(dy, dx) - bestAng)) > 0.7f) { other = c; break; }
   }
   uint16_t next = best;
   if (next == 0xFFFF || bestDot < -0.5f) next = w.prev;  // doodlopend: omkeren
   if (other != 0xFFFF && esp_random() % 100 < turnPct) next = other;
+  if (occAt(occ, next)) return false;                    // ingesloten (omkeren kan niet: daar zit het lijf)
   w.prev = w.cur; w.cur = next;
+  return true;
 }
 
 // ---------------------------------------------------------------- 7 zwaaiende hand

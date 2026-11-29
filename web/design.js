@@ -325,6 +325,40 @@ function renderGroups() {
   if (!dz.groups.length) $("gList").innerHTML = '<p class="muted">Nog geen groepen.</p>';
   $("gNew").onclick = () => startEdit(-1);
   $("gSug").onclick = suggest;
+  renderLoose();
+}
+// Leds die in geen enkele groep zitten: laten knipperen, er een groep van maken of ze altijd uit zetten
+function looseLeds() {
+  const inAny = new Set();
+  dz.groups.forEach(g => (g.set || []).forEach(i => inAny.add(i)));
+  const out = [];
+  for (let i = 0; i < pos.length; i++) if (!inAny.has(i)) out.push(i);
+  return out;
+}
+function renderLoose() {
+  const box = document.createElement("div"); box.className = "card"; box.id = "gLoose";
+  $("d-grp").insertBefore(box, $("sug"));
+  const loose = looseLeds();
+  if (!loose.length || !dz.groups.length) {
+    box.innerHTML = dz.groups.length ? `<p style="font-size:13px;margin:0">&#10003; Alle ${pos.length} leds zitten in een groep.</p>` : "";
+    if (!box.innerHTML) box.remove();
+    return;
+  }
+  const offG = dz.groups.findIndex(g => (g.roles || "").split("+").includes("uit"));
+  box.innerHTML = `<h3>Niet in een groep <small>${loose.length} van ${pos.length} leds</small></h3>
+    <p class="muted" style="font-size:13px;margin:2px 0 6px">Vergeten, of stukjes die donker moeten blijven? Led-nummers: ${esc(toRanges(new Set(loose)))}</p>
+    <div class="mini"><button class="btn" id="lShow">Laten knipperen</button><button class="btn" id="lGroup">Groep maken</button>
+      <button class="btn" id="lOff" style="background:#5a1a17">${offG >= 0 ? `Bij "${esc(dz.groups[offG].name)}" (uit)` : "Altijd uit"}</button></div>`;
+  $("lShow").onclick = () => fetch("/api/highlight", {method: "POST", body: new URLSearchParams({leds: toRanges(new Set(loose)), s: 10})});
+  $("lGroup").onclick = () => { startEdit(-1); ed.name = "Los"; ed.sel = new Set(loose); renderEditor(); highlight(); };
+  $("lOff").onclick = async () => {
+    if (!confirm(`${loose.length} leds die in geen groep zitten altijd uit zetten?`)) return;
+    if (offG >= 0) {                                    // aanvullen: de bestaande groep met de rol "uit"
+      const g = dz.groups[offG], all = new Set([...g.set, ...loose]);
+      await dzFetch("/api/group", {i: offG, name: g.name, roles: g.roles, color: g.color || "", leds: toRanges(all)});
+    } else await dzFetch("/api/group", {i: -1, name: "Altijd uit", roles: "uit", color: "", leds: toRanges(new Set(loose))});
+    await loadDesign();
+  };
 }
 async function moveGroup(i, d) { dz = await dzFetch("/api/group/move", {i, d}); dz.groups.forEach(g => g.set = parseRanges(g.leds)); renderGroups(); }
 

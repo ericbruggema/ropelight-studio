@@ -302,7 +302,7 @@ static void migrateSanta(bool save) {
     haveMap = true;
   }
   mapSource = haveMap ? "profiel" : "geen";
-  curX = mapX; curY = mapY;
+  buildAnimMap();
   numGroups = 0; numScenes = 0; palettesReset();
   uint8_t rear = 255;
   for (auto &p : SANTA) {

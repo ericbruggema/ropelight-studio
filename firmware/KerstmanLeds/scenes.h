@@ -266,7 +266,7 @@ static bool prepareScene(int8_t s) {
   for (uint8_t k = 0; k < sc.nl; k++) {
     const Layer &L = sc.l[k];
     uint8_t *cx = scBuf + (size_t)k * NUM_LEDS * 5 + NUM_LEDS * 3, *cy = cx + NUM_LEDS;
-    memcpy(cx, mapX, NUM_LEDS); memcpy(cy, mapY, NUM_LEDS);
+    memcpy(cx, animX, NUM_LEDS); memcpy(cy, animY, NUM_LEDS);
     if (!L.stretch || L.group >= numGroups) continue;
     uint8_t x0 = 255, x1 = 0, y0 = 255, y1 = 0;            // groep uitrekken naar 0..255
     for (uint16_t i = 0; i < NUM_LEDS; i++)
@@ -632,7 +632,7 @@ static void animScene() {
     compositeLayer(L, buf, f);
     scLayersUsed++;
   }
-  curX = mapX; curY = mapY;
+  curX = animX; curY = animY;
   memcpy(optVal, keepVal, NOPT); optMask = keepMask; optMode = keepMode;
   animFresh = keepFresh;
   memcpy(fb, scOut, NUM_LEDS * 3);

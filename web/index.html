@@ -102,6 +102,14 @@ small,.muted{color:#999}
   #view{grid-row:1;grid-column:1;height:auto}#bar{grid-row:2;grid-column:1}
   #panel{grid-column:2}nav{grid-column:2}
 }
+  .pwGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0 4px }
+  .pwGrid label { display: flex; flex-direction: column; font-size: 13px; color: #aab }
+  .pwGrid label span { display: flex; align-items: center; gap: 6px; color: #dde }
+  .pwGrid input { width: 100%; min-width: 0 }
+  .pwCalc { font-size: 13px; margin: 8px 0 2px; line-height: 1.45 }
+  .pwCalc .bar { height: 10px; border-radius: 5px; background: #222431; overflow: hidden; margin: 4px 0 6px; position: relative }
+  .pwCalc .bar i { position: absolute; top: 0; bottom: 0; left: 0; display: block }
+  .pwCalc .warn { color: #ffb347 } .pwCalc .bad { color: #ff5a4f }
 </style></head><body>
 <div id="view"><canvas id="live" width="600" height="600"></canvas><div id="hint">tik voor een rimpeling</div>
 </div>
@@ -165,13 +173,19 @@ small,.muted{color:#999}
       <input id="ssid" placeholder="netwerknaam"><input id="pass" type="password" placeholder="wachtwoord">
       <button class="btn" style="width:100%;margin-top:6px" onclick="wifi()">Opslaan en herstarten</button>
     </div>
-    <div class="card"><h3>Stroomlimiet <span class="badge" id="pwLim" hidden>begrensd</span></h3>
-      <table class="kv"><tr><td>Geschatte stroom nu</td><td id="pwNow">-</td></tr><tr><td>Ingesteld</td><td id="pwMax">-</td></tr></table>
-      <div class="row" style="margin-top:6px">Maximaal <input type="number" id="pwIn" min="0" max="60" step="0.5" style="width:90px"> A
-        <button class="btn sm" id="pwSet">Opslaan</button></div>
-      <p class="muted">0 = geen limiet. Gaat de schatting erboven, dan maakt RopeLight het beeld vanzelf wat donkerder.
-        Een 5V-voeding heeft een opgegeven stroom (bijvoorbeeld 4, 10 of 20 A); neem ongeveer 80% daarvan.
-        Een led op vol wit trekt ongeveer 60 mA. <span id="pwFull"></span></p>
+    <div class="card"><h3>Stroom en voeding <span class="badge" id="pwLim" hidden>begrensd</span></h3>
+      <table class="kv"><tr><td>Verbruik nu (geschat)</td><td id="pwNow">-</td></tr><tr><td>Limiet</td><td id="pwMax">-</td></tr></table>
+      <div class="pwGrid">
+        <label>Voeding<span><input type="number" id="pwPsu" min="0" max="2000" step="1" inputmode="numeric"> W</span></label>
+        <label>Spanning<span><input type="number" id="pwVolt" min="3" max="24" step="1" inputmode="numeric"> V</span></label>
+        <label>Liefst maximaal<span><input type="number" id="pwW" min="0" max="2000" step="1" inputmode="decimal"> W</span></label>
+        <label>Per led, vol wit<span><input type="number" id="pwLed" min="5" max="200" step="1" inputmode="numeric"> mA</span></label>
+      </div>
+      <div class="mini"><button class="btn" id="pw80">80% van de voeding</button><button class="btn" id="pwNone">Geen limiet</button>
+        <button class="btn" id="pwSet" style="background:#b22">Opslaan</button></div>
+      <div id="pwCalc" class="pwCalc"></div>
+      <p class="muted">Gaat het verbruik boven de limiet, dan maakt RopeLight het beeld vanzelf wat donkerder. Het verbruik is een schatting
+        uit de kleuren; meet het eens na als je het precies wilt weten. WS2812B trekt op vol wit ongeveer 60 mA per led; kijk voor jouw strip in de specificaties.</p>
       <small id="pwInfo"></small>
     </div>
     <div class="card"><h3>Wachtwoord <small id="pwState"></small></h3>

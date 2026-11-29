@@ -7,32 +7,74 @@
   const form = o => ({headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams(o).toString()});
   const say = (id, txt, cls) => { const e = $(id); e.textContent = txt; e.className = cls || ""; };
 
-  // ---------------- stroomlimiet + wachtwoord: bijwerken met de status (elke seconde uit statusLoop)
-  let pwDirty = false;
+  // ---------------- stroom en voeding + wachtwoord: bijwerken met de status (elke seconde uit statusLoop)
+  // De limiet wordt in mA bewaard (max_ma); op de pagina reken je in watt: W = A x V.
+  let pwDirty = false, pwLast = null;
+  const num = id => { const v = parseFloat(String($(id).value).replace(",", ".")); return isNaN(v) ? 0 : v; };
+  const fmt = (v, d = 1) => v.toLocaleString("nl-NL", {maximumFractionDigits: d});
+  function pwCalc() {
+    const s = pwLast || {}, leds = s.leds || pos.length || 0;
+    const psu = num("pwPsu"), V = num("pwVolt") || 5, W = num("pwW"), mA = num("pwLed") || 60;
+    const perLed = mA / 1000 * V, full = leds * perLed, nowW = (s.amps || 0) * V;
+    const safe = psu * 0.8, lim = W > 0 ? W : 0;
+    const rows = [];
+    rows.push(`${leds} leds op vol wit: <b>${fmt(full)} W</b> (${fmt(full / V)} A). Eén led: ${fmt(perLed, 2)} W.`);
+    if (psu) rows.push(`Voeding ${fmt(psu, 0)} W = ${fmt(psu / V)} A. Veilig continu (80%): <b>${fmt(safe, 0)} W</b>.`);
+    if (lim) {
+      const n = Math.floor(lim / perLed);
+      rows.push(n >= leds ? `Met ${fmt(lim, 0)} W kunnen alle leds tegelijk vol wit; de limiet grijpt nooit in.`
+        : `Met ${fmt(lim, 0)} W kunnen ongeveer <b>${n} leds</b> tegelijk vol wit (${Math.round(lim / full * 100)}% van alles). Meer dan dat: het beeld wordt vanzelf wat donkerder. De meeste animaties gebruiken 10&ndash;30%.`);
+    }
+    if (psu && lim > psu) rows.push(`<span class="bad">De limiet is hoger dan wat de voeding kan leveren.</span>`);
+    else if (psu && lim > safe) rows.push(`<span class="warn">Boven 80% van de voeding: die wordt warm. Liever maximaal ${fmt(safe, 0)} W.</span>`);
+    if (!lim && psu && full > safe) rows.push(`<span class="warn">Zonder limiet kan RopeLight ${fmt(full, 0)} W vragen; meer dan de voeding veilig levert. Kies een limiet.</span>`);
+    if (Math.max(lim || full, 0) / V > 10) rows.push(`Bij meer dan 10 A: voed de strip elke 150&ndash;300 leds bij en gebruik dikke draden, anders worden de leds aan het eind oranje.`);
+    const top = Math.max(full, psu, lim, nowW, 1), pc = v => Math.min(100, v / top * 100).toFixed(1) + "%";
+    const bar = `<div class="bar" title="nu / limiet / voeding / alles vol wit">
+      ${psu ? `<i style="width:${pc(psu)};background:#2d3a3a"></i><i style="width:${pc(safe)};background:#24524f"></i>` : ""}
+      ${lim ? `<i style="width:${pc(lim)};background:#7a5a20"></i>` : ""}<i style="width:${pc(nowW)};background:#5adcd2"></i></div>`;
+    $("pwCalc").innerHTML = bar + rows.map(r => `<div>${r}</div>`).join("");
+  }
   window.toolStatus = s => {
     if (!s || !$("t-debug").classList.contains("sel")) return;
-    if (typeof s.amps === "number") $("pwNow").textContent = s.amps.toFixed(2) + " A (" + (s.amps * 5).toFixed(1) + " W)";
+    pwLast = s;
+    const V = s.volt || 5;
+    if (typeof s.amps === "number") $("pwNow").textContent = `${fmt(s.amps * V)} W (${s.amps.toFixed(2)} A)`;
     if (s.max_ma !== undefined) {
-      $("pwMax").textContent = s.max_ma > 0 ? `limiet ${(s.max_ma / 1000).toFixed(1)} A` : "geen limiet";
-      if (!pwDirty && document.activeElement !== $("pwIn")) $("pwIn").value = s.max_ma ? +(s.max_ma / 1000).toFixed(2) : 0;
+      $("pwMax").textContent = s.max_ma > 0 ? `${fmt(s.max_ma / 1000 * V)} W (${fmt(s.max_ma / 1000, 2)} A)` : "geen limiet";
+      const typing = ["pwPsu", "pwVolt", "pwW", "pwLed"].includes(document.activeElement && document.activeElement.id);
+      if (!pwDirty && !typing) {
+        $("pwPsu").value = s.psu_w || ""; $("pwVolt").value = V; $("pwLed").value = s.led_ma || 60;
+        $("pwW").value = s.max_ma ? +(s.max_ma / 1000 * V).toFixed(1) : 0;
+      }
     }
     $("pwLim").hidden = !s.limited;
-    if (s.leds) $("pwFull").textContent = `${s.leds} leds vol wit is ongeveer ${(s.leds * 0.06).toFixed(1)} A.`;
+    pwCalc();
     if (s.auth !== undefined) {
       $("pwState").innerHTML = s.auth ? '<span class="ok">aan</span>' : '<span class="muted">uit</span>';
       $("pwSave").textContent = s.auth ? "Wachtwoord wijzigen" : "Wachtwoord instellen";
       $("pwOff").hidden = !s.auth;
     }
   };
-  $("pwIn").oninput = () => { pwDirty = true; };
+  ["pwPsu", "pwVolt", "pwW", "pwLed"].forEach(id => { $(id).oninput = () => { pwDirty = true; pwCalc(); }; });
+  $("pw80").onclick = () => {
+    if (!num("pwPsu")) return say("pwInfo", "Vul eerst het vermogen van je voeding in.", "bad");
+    $("pwW").value = Math.floor(num("pwPsu") * 0.8); pwDirty = true; pwCalc();
+  };
+  $("pwNone").onclick = () => { $("pwW").value = 0; pwDirty = true; pwCalc(); };
   $("pwSet").onclick = async () => {
-    const a = parseFloat(String($("pwIn").value).replace(",", "."));
-    if (isNaN(a) || a < 0 || a > 60) return say("pwInfo", "Vul 0 tot 60 ampère in (0 = geen limiet).", "bad");
-    const r = await POST("/api/power?max_ma=" + Math.round(a * 1000));
+    const V = num("pwVolt"), W = num("pwW"), psu = num("pwPsu"), mA = num("pwLed");
+    if (V < 3 || V > 24) return say("pwInfo", "Spanning: 3 tot 24 V (WS2812B: 5 V).", "bad");
+    if (psu < 0 || psu > 2000) return say("pwInfo", "Voeding: 0 tot 2000 W (0 = weet ik niet).", "bad");
+    if (mA < 5 || mA > 200) return say("pwInfo", "Per led: 5 tot 200 mA.", "bad");
+    const maxMa = Math.round(W / V * 1000);
+    if (W < 0 || maxMa > 60000) return say("pwInfo", `Limiet: 0 tot ${fmt(60 * V, 0)} W (0 = geen limiet).`, "bad");
+    if (psu && W > psu && !confirm("De limiet is hoger dan de voeding kan leveren. Toch opslaan?")) return;
+    const r = await POST(`/api/power?max_ma=${maxMa}&psu_w=${Math.round(psu)}&volt=${Math.round(V)}&led_ma=${Math.round(mA)}`);
     pwDirty = false;
     if (!r.ok) return say("pwInfo", await r.text(), "bad");
     const s = await r.json().catch(() => null);
-    say("pwInfo", a ? `Opgeslagen: maximaal ${a} A.` : "Opgeslagen: geen limiet.", "ok");
+    say("pwInfo", W ? `Opgeslagen: maximaal ${fmt(W)} W (${fmt(maxMa / 1000, 2)} A).` : "Opgeslagen: geen limiet.", "ok");
     if (s) window.toolStatus(s);
   };
 

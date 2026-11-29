@@ -80,7 +80,7 @@ const OPTS = {
        ["Zon zichtbaar", "A", 1], ["Helderheid", "S", 100]],
   55: [["Hoeveelheid", "S", 50], ["Grootte", "S", 40], ["Valsnelheid", "S", 50], ["Wind", "S", 50], ["Ontwerp zichtbaar", "S", 10]],
   56: [["Hoe vaak", "S", 40], ["Grootte wolk", "S", 50], ["Kleur flits", "K", 0, ["Wit", "Blauw", "Paars", "Oranje"]],
-       ["Helderheid", "S", 70], ["Wolken zichtbaar", "S", 15]],
+       ["Helderheid", "S", 70], ["Wolken zichtbaar", "S", 35]],
   57: [["Aantal sterren", "S", 50], ["Snelheid", "S", 50], ["Streeplengte", "S", 50], ["Kleur", "K", 0, ["Wit", "Blauwwit", "Regenboog", "Accent"]],
        ["Middelpunt", "K", 0, ["Middelpunt (rol)", "Midden van de kaart", "Focus"]]],
   58: [["Draaisnelheid", "S", 50], ["Armen", "N", 2, [1, 5]], ["Grootte gat", "S", 40], ["Kleur", "K", 0, ["Paars-blauw", "Vuur", "Regenboog", "Accent"]],

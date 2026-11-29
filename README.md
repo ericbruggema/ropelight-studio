@@ -26,7 +26,7 @@ In het kort:
 - **Eigen ontwerpen** voor elke vorm, tot **1000 leds**, ook rasters/ledmatrixen en
   **simulatie-ontwerpen** die alleen in het voorbeeld spelen.
 - **Eigen led-driver**: asynchrone RMT, 3 bytes per led, maximaal ~66 beelden per seconde op 516 leds.
-- **Stroomlimiet**, **wachtwoord** op de webpagina, **volledige back-up** en firmware bijwerken vanuit de pagina.
+- **Stroom en voeding** (limiet in watt, rekenhulp voor je voeding), **wachtwoord** op de webpagina, **volledige back-up** en firmware bijwerken vanuit de pagina.
 
 ## Screenshots
 
@@ -319,8 +319,11 @@ wordt op de achtergrond verstuurd terwijl het volgende beeld wordt uitgerekend. 
 ~30 µs, dus 516 leds halen maximaal ~66 beelden per seconde. Omdat de oude ~96 bytes per led
 niet meer nodig zijn, past **1000 leds**.
 
-Bij **Systeem → Stroomlimiet** stel je een maximum in ampère in. De firmware schat de stroom per
-beeld (0,6 mA rust + 15 mA per kleurkanaal op 255) en dimt het beeld als het erboven komt.
+Bij **Systeem → Stroom en voeding** vul je het vermogen van je voeding (W), de spanning en het verbruik
+per led op vol wit (standaard 60 mA) in, en wat je liefst maximaal wilt gebruiken. De pagina rekent uit
+hoeveel leds tegelijk vol wit kunnen (100 W op 5 V met 80% limiet: ~266 leds). De firmware schat het
+verbruik per beeld (0,6 mA rust + per kleurkanaal een derde van het verbruik op vol wit) en dimt het beeld
+als het boven de limiet komt.
 Details: [ONTWERP.md](ONTWERP.md#6-led-driver-grenzen-en-stroom).
 
 ## Opties en favorieten

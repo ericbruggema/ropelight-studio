@@ -89,10 +89,10 @@ static void animStarSky() {
   float keep = powf(10, -1.7f + 1.5f * Ps(3, 50));
   uint16_t k = (uint16_t)(256.0f * powf(keep, animDt));
   for (uint16_t i = 0; i < NUM_LEDS; i++) tw[i] = (tw[i] * k) >> 8;
-  int spawn = (int)(animDt * Pr(0, 40, 5, 60) + frand(0, 1));
+  int spawn = (int)(animDt * Pr(0, 40, 5, 60) * max(1.0f, NUM_LEDS / 250.0f) + frand(0, 1));   // meer leds: meer sterren
   while (spawn-- > 0) tw[esp_random() % NUM_LEDS] = 200 + esp_random() % 56;
   float nr, ng, nb; hsvF(P(2, 170) * 256, nr, ng, nb);
-  nr *= 0.12f; ng *= 0.12f; nb *= 0.12f;                            // donkere nacht in de gekozen kleur
+  nr *= 0.3f; ng *= 0.3f; nb *= 0.3f;                               // donkere nacht in de gekozen kleur
   // af en toe een lange vallende ster: 1,2 s over het hele beeld
   float every = Pr(1, 40, 2, 15), cyc = fmodf(tsec(), every), hx = 0, hy = 0;
   bool star = cyc < 1.2f;
@@ -192,10 +192,10 @@ static void animLava() {
     float v = clamp01((field - 0.5f) * 1.5f), r, g, b;
     uint16_t hue;
     switch (pal) {
-      case 1: hue = (who * 2300 + (uint16_t)(t * 300)) % 10000; break;          // warm
-      case 2: hue = 30000 + (who * 2600 + (uint16_t)(t * 300)) % 15000; break;  // koud
+      case 1: hue = (who * 2300 + hueOf(t * 300)) % 10000; break;          // warm
+      case 2: hue = 30000 + (who * 2600 + hueOf(t * 300)) % 15000; break;  // koud
       case 3: hue = who % 3 == 0 ? 0 : (who % 3 == 1 ? 21845 : 7000); break;    // kerst
-      default: hue = blobs[who].hue + (uint16_t)(t * 800);                      // regenboog
+      default: hue = blobs[who].hue + hueOf(t * 800);                      // regenboog
     }
     hsvF(hue, r, g, b);
     fbSet(i, br + r * v, bg + g * v, bb + b * v);
@@ -217,7 +217,7 @@ static void animPlasma() {
       case 1: hsvF((uint16_t)(u * 9000), r, g, b); break;                         // vuur
       case 2: hsvF((uint16_t)(30000 + u * 14000), r, g, b, 140 + u * 115); break; // ijs
       case 3: hsvF(u < 0.5f ? 0 : 21845, r, g, b, 255); { float m = fabsf(u - 0.5f) * 2; r *= m; g *= m; b *= m; } break;   // kerst
-      default: hsvF((uint16_t)(u * 65535 + t * 2000), r, g, b);
+      default: hsvF(hueOf(u * 65535 + t * 2000), r, g, b);
     }
     fbSet(i, r * bright, g * bright, b * bright);
   }
@@ -233,7 +233,7 @@ static void animColorWheel() {
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     float dx = posX(i) - cx, dy = posY(i) - cy;
     float a = atan2f(dy, dx) + rot, d = sqrtf(dx * dx + dy * dy);
-    float r, g, b; hsvF((uint16_t)(a / TWO_PI * 65536 * rounds), r, g, b);
+    float r, g, b; hsvF(hueOf(a / TWO_PI * 65536 * rounds), r, g, b);
     float v = max(0.25f, 1 - d / D);
     fbSet(i, r * v, g * v, b * v);
   }
@@ -359,9 +359,20 @@ static void animSnake() {
   }
   roundT += animDt;
   w.acc += animDt * rate;
+  static uint8_t occ[(MAX_LEDS + 7) / 8];
   while (w.acc >= 1) {
     w.acc -= 1;
-    walkStep(w, 30);
+    memset(occ, 0, sizeof(occ));                        // het lijf, zonder het puntje van de staart (dat schuift door)
+    for (uint16_t k = 0; k + 1 < len; k++) { uint16_t i = body[(head + MAXL - k) % MAXL]; occ[i >> 3] |= 1 << (i & 7); }
+    if (!walkStep(w, 30, occ)) {
+      bool deadEnd = true;                              // eind van een los stuk slang (bv. een letter): niet dood,
+      for (uint8_t k = 0; k < nbCount[w.cur]; k++)      // maar ergens anders verder (zoals door de rand in Snake)
+        if (nb[w.cur][k] != w.prev) deadEnd = false;
+      if (!deadEnd) { flash = 0.4f; break; }            // echt ingesloten door het eigen lijf: game over
+      uint16_t j = esp_random() % NUM_LEDS;
+      for (uint16_t tries = 0; tries < 50 && occAt(occ, j); tries++) j = esp_random() % NUM_LEDS;
+      walkerStart(w, j);
+    }
     head = (head + 1) % MAXL; body[head] = w.cur;
     for (uint8_t k = 0; k < napples; k++)
       if (apples[k] == w.cur) { len = min<uint16_t>(MAXL - 1, len + 4); apples[k] = esp_random() % NUM_LEDS; }
@@ -551,7 +562,7 @@ static void animRainbowOpt() {
       case 3: pos = (atan2f(posY(i) - bellyY, posX(i) - bellyX) + PI) / TWO_PI * width; break;   // rond
       default: pos = i;                                                       // langs de strip
     }
-    uint16_t hue = (uint16_t)(t + pos * 65536.0f / width);
+    uint16_t hue = hueOf(t + pos * 65536.0f / width);
     float r, g, b; hsvF(hue, r, g, b, 255 * sat);
     fbSet(i, r, g, b);
   }

@@ -137,6 +137,10 @@ uint32_t showCount = 0, lastShowUs = 0;   // lastShowUs: zo lang wachtte de laat
 
 // Stroomlimiet (NVS "maxma", 0 = uit): het beeld wordt omlaag geschaald als de schatting erboven komt
 uint16_t powerMaxMa = 0;
+// Voeding (alleen voor de berekening op de pagina en de schatting): vermogen in W (0 = onbekend),
+// spanning in V, en wat één led op vol wit trekt in mA (WS2812B ~60 mA). NVS "psuw", "volt", "ledma".
+uint16_t psuWatt = 0;
+uint8_t  psuVolt = 5, ledFullMa = 60;
 uint32_t powerLastMa = 0;       // laatste schatting in mA, na begrenzing
 bool     powerLimited = false;
 
@@ -161,6 +165,26 @@ uint8_t  mapX[MAX_LEDS], mapY[MAX_LEDS];
 // posX/posY lezen via deze wijzers: een laag in een scène kan zijn groep "uitrekken"
 // naar 0..255 door tijdelijk andere tabellen te gebruiken.
 uint8_t *curX = mapX, *curY = mapY;
+// Kaart voor animaties. Is het ontwerp veel breder dan hoog (of andersom, bv. 100x10), dan wordt het
+// uitgerekt naar 0..255 in beide richtingen; anders lopen boven->onder, stuiterbal enz. maar over een
+// smal strookje en lijkt alles tegelijk aan te gaan. Ontwerpen die ongeveer vierkant zijn blijven gelijk.
+uint8_t  animX[MAX_LEDS], animY[MAX_LEDS];
+float    stX0 = 0, stXs = 1, stY0 = 0, stYs = 1;  // kaart -> animatie: (x - stX0) * stXs
+static void buildAnimMap() {
+  uint8_t x0 = 255, x1 = 0, y0 = 255, y1 = 0;
+  for (uint16_t i = 0; i < NUM_LEDS; i++) {
+    x0 = min(x0, mapX[i]); x1 = max(x1, mapX[i]); y0 = min(y0, mapY[i]); y1 = max(y1, mapY[i]);
+  }
+  float w = x1 > x0 ? x1 - x0 : 1, h = y1 > y0 ? y1 - y0 : 1;
+  bool stretch = NUM_LEDS > 1 && (w > 2 * h || h > 2 * w);
+  if (stretch) { stX0 = x0; stXs = 255.0f / w; stY0 = y0; stYs = 255.0f / h; }
+  else { stX0 = 0; stXs = 1; stY0 = 0; stYs = 1; }
+  for (uint16_t i = 0; i < NUM_LEDS; i++) {
+    animX[i] = constrain(lroundf((mapX[i] - stX0) * stXs), 0, 255);
+    animY[i] = constrain(lroundf((mapY[i] - stY0) * stYs), 0, 255);
+  }
+  curX = animX; curY = animY;
+}
 bool     haveMap = false;
 const char *mapSource = "geen";
 
@@ -177,7 +201,7 @@ extern uint8_t mode;
 static void addTap(float x, float y, uint16_t hue) {
   Tap *slot = &taps[0];
   for (auto &t : taps) { if (!t.on) { slot = &t; break; } if (t.t0 < slot->t0) slot = &t; }
-  *slot = {true, x, y, millis(), hue};
+  *slot = {true, (x - stX0) * stXs, (y - stY0) * stYs, millis(), hue};   // in animatie-coördinaten
 }
 
 static void applyTaps() {
@@ -228,14 +252,14 @@ static void xfStop() { xfOn = false; }
 static void powerLimit(uint8_t *buf, uint16_t n) {
   uint32_t n3 = (uint32_t)n * 3, sum = 0;
   for (uint32_t k = 0; k < n3; k++) sum += buf[k];
-  uint32_t idleUa = (uint32_t)n * 600, chanUa = sum * 1000UL / 17;   // 15000/255 = 1000/17
+  uint32_t idleUa = (uint32_t)n * 600, chanUa = (uint64_t)sum * ledFullMa * 1000UL / 765;   // per kanaal 1/3 van vol wit, 765 = 3*255
   powerLimited = false;
   if (powerMaxMa && idleUa + chanUa > (uint32_t)powerMaxMa * 1000) {
     uint32_t maxUa = (uint32_t)powerMaxMa * 1000;
     uint32_t scale = maxUa > idleUa ? (uint32_t)(((uint64_t)(maxUa - idleUa) << 16) / chanUa) : 0;   // < 65536
     uint32_t sum2 = 0;
     for (uint32_t k = 0; k < n3; k++) { uint8_t v = (buf[k] * scale) >> 16; buf[k] = v; sum2 += v; }
-    chanUa = sum2 * 1000UL / 17;
+    chanUa = (uint64_t)sum2 * ledFullMa * 1000UL / 765;
     powerLimited = true;
   }
   powerLastMa = (idleUa + chanUa + 500) / 1000;
@@ -677,7 +701,7 @@ static void setBrightness(int b) {
 static void rebuildGeometry() {
   if (!haveMap)                                         // zonder kaart: led-nummer over de diagonaal
     for (uint16_t i = 0; i < NUM_LEDS; i++) mapX[i] = mapY[i] = (uint32_t)i * 255 / max(1, NUM_LEDS - 1);
-  curX = mapX; curY = mapY;
+  buildAnimMap();
   initGeometry();
   buildGraph();
   LOG("geometrie: %u groepen, %u wielen, midden (%.0f,%.0f), top (%.0f,%.0f)\n", numGroups, numWheels,
@@ -973,6 +997,7 @@ static void sendJsonStatus() {
              ",\"cat_off\":\"" + prefs.getString("catoff", "") + "\",\"profile\":\"" + profName + "\",\"sim\":" + (simMode ? "true" : "false") + ",\"roles\":" + String(rolesPresent) + ",\"scene\":" + String(curScene) +
              ",\"scene_name\":\"" + activeSceneName() + "\"" + scenePosJson() + previewStatusJson() +
              ",\"amps\":" + String(powerLastMa / 1000.0f, 2) + ",\"max_ma\":" + String(powerMaxMa) +
+             ",\"psu_w\":" + String(psuWatt) + ",\"volt\":" + String(psuVolt) + ",\"led_ma\":" + String(ledFullMa) +
              ",\"limited\":" + (powerLimited ? "true" : "false") + extrasStatusJson() + progStatusJson() + "}";
   server.send(200, "application/json", j);
 }
@@ -1030,12 +1055,19 @@ static void setupWeb() {
     prefs.putUShort("speed", animSpeed);
     sendJsonStatus();
   });
-  server.on("/api/power", HTTP_POST, [] {              // ?max_ma=N (0 = geen limiet)
+  server.on("/api/power", HTTP_POST, [] {              // ?max_ma=N (0 = geen limiet) [&psu_w=W&volt=V&led_ma=mA]
     if (!server.hasArg("max_ma")) { server.send(400, "text/plain", "max_ma ontbreekt"); return; }
     long v = server.arg("max_ma").toInt();
     if (v < 0 || v > 60000) { server.send(400, "text/plain", "max_ma moet 0..60000 zijn"); return; }
-    powerMaxMa = v;
-    prefs.putUShort("maxma", powerMaxMa);
+    long w = server.hasArg("psu_w") ? server.arg("psu_w").toInt() : psuWatt;
+    long u = server.hasArg("volt") ? server.arg("volt").toInt() : psuVolt;
+    long m = server.hasArg("led_ma") ? server.arg("led_ma").toInt() : ledFullMa;
+    if (w < 0 || w > 2000) { server.send(400, "text/plain", "voeding moet 0..2000 W zijn"); return; }
+    if (u < 3 || u > 24) { server.send(400, "text/plain", "spanning moet 3..24 V zijn"); return; }
+    if (m < 5 || m > 200) { server.send(400, "text/plain", "per led 5..200 mA"); return; }
+    powerMaxMa = v; psuWatt = w; psuVolt = u; ledFullMa = m;
+    prefs.putUShort("maxma", powerMaxMa); prefs.putUShort("psuw", psuWatt);
+    prefs.putUChar("volt", psuVolt); prefs.putUChar("ledma", ledFullMa);
     LOG("stroomlimiet: %s\n", powerMaxMa ? (String(powerMaxMa) + " mA").c_str() : "uit");
     sendJsonStatus();
   });
@@ -1161,7 +1193,7 @@ static void setupWeb() {
   server.on("/api/map", HTTP_GET, [] {
     String out;
     out.reserve(NUM_LEDS * 8);
-    for (uint16_t i = 0; i < NUM_LEDS; i++) out += String(posX(i)) + " " + String(posY(i)) + "\n";
+    for (uint16_t i = 0; i < NUM_LEDS; i++) out += String(mapX[i]) + " " + String(mapY[i]) + "\n";
     server.send(200, "text/plain", out);
   });
   server.on("/api/map", HTTP_POST, [] {
@@ -1266,6 +1298,9 @@ void setup() {
   schedOn = prefs.getUShort("sched_on", 17 * 60);
   schedOff = prefs.getUShort("sched_off", 23 * 60);
   powerMaxMa = min<uint32_t>(prefs.getUShort("maxma", 0), 60000);
+  psuWatt = min<uint32_t>(prefs.getUShort("psuw", 0), 2000);
+  psuVolt = constrain(prefs.getUChar("volt", 5), 3, 24);
+  ledFullMa = constrain(prefs.getUChar("ledma", 60), 5, 200);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");   // Nederlandse tijd
   strip.begin();                                        // alleen de pixelbuffer; versturen doet leddriver.h
   if (!ledInit(DATA_PIN, MAX_LEDS)) LOG("leds: driver start niet!\n");

@@ -39,7 +39,7 @@
   // sleutel = tekst van het kopje (zonder <small>), s = hoofdstuk in de handleiding
   const H = {
     // Instellen
-    "Helderheid": ["<p>Hoe fel alle leds samen branden, van heel zwak tot vol. Geldt voor alles: animaties, scènes en shows.</p><p>Tip: binnen is 30–50% vaak genoeg en het spaart stroom. Zie ook <b>Stroomlimiet</b> bij Systeem.</p>", "instellen"],
+    "Helderheid": ["<p>Hoe fel alle leds samen branden, van heel zwak tot vol. Geldt voor alles: animaties, scènes en shows.</p><p>Tip: binnen is 30–50% vaak genoeg en het spaart stroom. Zie ook <b>Stroom en voeding</b> bij Systeem.</p>", "instellen"],
     "Snelheid": ["<p>Maakt alle animaties sneller of langzamer (25–400%). 100% is het normale tempo.</p><p>Veel animaties hebben daarnaast een eigen snelheid bij hun opties; die vermenigvuldigen met elkaar.</p>", "instellen"],
     "Kleur": ["<p>De <b>accentkleur</b>. Animaties die een kleuroptie 'accent' hebben (radar, stuiterbal, lijnen, kleurverf, ruitenwisser en veel nieuwe) gebruiken deze kleur.</p>", "instellen"],
     "Animatiegroepen": ["<p>Zet hele groepen animaties aan of uit. Een groep die uit staat verdwijnt als knop bij <b>Spelen</b> en uit de keuzelijst van de show-editor.</p><p>Handig als je alleen de animaties wilt zien die bij dit ontwerp passen. De keuze staat op RopeLight zelf, dus elke telefoon ziet hetzelfde.</p>", "instellen"],
@@ -59,6 +59,7 @@
     "Groep bewerken": ["<p>Kies leds door te <b>tikken</b> op het voorbeeld, een <b>rechthoek</b> te slepen of <b>van&ndash;tot</b> (alles tussen twee leds langs de slang). Nog eens tikken haalt een led weg.</p><p>Bij overlap wint de groep die onderaan in de lijst staat.</p>", "groepen"],
     "Leds": ["<p>Hoeveel leds er in deze groep zitten. Ze lichten op in het voorbeeld bovenaan, zodat je ziet wat je kiest.</p>", "groepen"],
     "Rollen": ["<p>Een rol vertelt animaties wat een groep <i>is</i>:</p><ul><li><b>Wiel</b>: draait rond (Wielen, Fietsen).</li><li><b>Midden</b> / <b>Focus</b>: middelpunten voor rimpels, golven, spots.</li><li><b>Top</b>: bovenkant, bv. de muts.</li><li><b>Zwaaien</b>, <b>Trappen</b>, <b>Pulseren</b>: voor de figuuranimaties.</li><li><b>Altijd uit</b>: deze leds blijven altijd donker, bv. verbindingsstukjes tussen letters.</li></ul>", "rollen"],
+    "Niet in een groep": ["<p>Leds die in geen enkele groep zitten. Vaak vergeten, of het zijn stukjes die donker moeten blijven.</p><ul><li><b>Laten knipperen</b>: ze knipperen 10 seconden op RopeLight.</li><li><b>Groep maken</b>: opent een nieuwe groep met precies deze leds.</li><li><b>Altijd uit</b>: zet ze in een groep met de rol <i>Altijd uit</i>. Is die groep er al, dan komen ze erbij.</li></ul>", "groepen"],
     "Voorstellen": ["<p>RopeLight zoekt zelf naar logische groepen in de kaart (losse stukken, cirkels die op wielen lijken). Neem over wat klopt.</p>", "groepen"],
     // scènes
     "Nieuwe scène: kies een begin": ["<p>Een sjabloon geeft een kant-en-klaar begin, zoals <b>Om de beurt pulseren</b> of <b>Verhaaltje in 3 stappen</b>. Je kunt alles daarna aanpassen. Kies <b>Leeg</b> om zelf te beginnen.</p>", "scenes"],
@@ -79,7 +80,7 @@
     // Systeem
     "Wifi": ["<p>Met welk netwerk RopeLight verbonden is en hoe goed het signaal is. Lukt verbinden niet, dan start RopeLight een eigen wifi-netwerk <b>RopeLight-Setup</b> (wachtwoord <b>ropelight123</b>) waarin je een nieuw netwerk kiest.</p>", "wifi"],
     "Ander wifi-netwerk": ["<p>Vul de naam en het wachtwoord van een ander netwerk in. RopeLight herstart en probeert daarna dat netwerk.</p>", "wifi"],
-    "Stroomlimiet": ["<p>Beschermt je voeding. RopeLight schat elke beeldje hoeveel stroom de leds trekken. Komt dat boven de limiet, dan wordt het beeld vanzelf iets donkerder (label <b>begrensd</b>).</p><p>Neem ongeveer 80% van wat op je 5V-voeding staat. 0 = geen limiet.</p>", "stroom"],
+    "Stroom en voeding": ["<p>Beschermt je voeding. Vul in hoeveel watt je voeding levert, de spanning (WS2812B: 5 V) en wat één led op vol wit trekt (meestal 60 mA). De pagina rekent dan uit hoeveel leds tegelijk vol wit kunnen.</p><p><b>Liefst maximaal</b> is de limiet: komt het geschatte verbruik daarboven, dan wordt het beeld vanzelf iets donkerder (label <b>begrensd</b>). Neem ongeveer 80% van je voeding; 0 = geen limiet.</p>", "stroom"],
     "Wachtwoord": ["<p>Met een wachtwoord vraagt de pagina om in te loggen (gebruiker <b>ropelight</b>). Ook firmware bijwerken en de API zitten er dan achter.</p><p>Vergeten? Typ <code>wachtwoord wissen</code> in de seriële monitor (115200).</p>", "veilig"],
     "Back-up": ["<p><b>Volledig</b>: alle instellingen, favorieten en alle ontwerpen met groepen, scènes, shows en posities, in één tekstbestand. Wifi en wachtwoord zitten er niet in.</p><p><b>Alleen instellingen</b>: helderheid, opties per animatie, favorieten, tijdschema.</p>", "backup"],
     "Alleen instellingen": ["<p>Helderheid, snelheid, opties per animatie, favorieten en tijdschema, zonder de ontwerpen.</p>", "backup"],
@@ -403,8 +404,11 @@
 <p>Werkt <code>ropelight-studio.local</code> niet (sommige Android-telefoons)? Gebruik het IP-adres uit de router of de seriële monitor.</p>`],
 
     ["stroom", "Stroom en voeding", `
-<p>Een WS2812B-led op vol wit trekt ongeveer 60 mA; 516 leds zijn dan samen ruim 30 A. In de praktijk is het veel minder, omdat animaties zelden alles wit en fel maken.</p>
-<p>Stel bij Systeem een <b>stroomlimiet</b> in van ongeveer 80% van wat je voeding kan leveren. RopeLight schat elk beeldje de stroom en dimt vanzelf als het te veel wordt. De geschatte stroom zie je bij Systeem &rarr; Live.</p>`],
+<p>Een WS2812B-led op vol wit trekt ongeveer 60 mA, dat is 0,3 W op 5 V. 1000 leds zijn dan samen 300 W (60 A). In de praktijk is het veel minder: de meeste animaties gebruiken 10&ndash;30% daarvan.</p>
+<p>Vul bij <b>Systeem &rarr; Stroom en voeding</b> het vermogen van je voeding in en wat je <b>liefst maximaal</b> wilt gebruiken (knop <i>80% van de voeding</i>). De pagina laat zien hoeveel leds tegelijk vol wit kunnen. RopeLight schat elk beeldje het verbruik en dimt vanzelf als het boven je limiet komt.</p>
+<p>Voorbeeld: een voeding van 100 W op 5 V levert 20 A. Met een limiet van 80 W kunnen ongeveer 266 leds tegelijk vol wit; bij gewone animaties merk je van de limiet weinig.</p>
+<p><b>Hoeveel leds?</b> De firmware kan er 1000 aan. Een led kost 30 &micro;s per beeld, dus 1000 leds halen ongeveer 33 beelden per seconde. Boven ongeveer 1200 leds wordt het zichtbaar minder vloeiend.</p>
+<p>Bij meer dan 10 A: voed de strip elke 150&ndash;300 leds bij en gebruik dikke draden, anders zakt de spanning en worden de leds aan het eind oranje.</p>`],
 
     ["veilig", "Wachtwoord en veiligheid", `
 <p>Zonder wachtwoord kan iedereen in je wifi RopeLight bedienen. Met een wachtwoord vraagt de browser om in te loggen (gebruiker <b>ropelight</b>); dat geldt ook voor firmware bijwerken en de API.</p>
@@ -440,7 +444,7 @@
 <p>De firmware draait op een ESP32-C3 en doet elk beeldje (tot ongeveer 66 per seconde) dit:</p>
 <ol><li><b>Rekenen</b>: de gekozen animatie of scène rekent voor elke led een kleur uit, met de posities uit de kaart.</li>
 <li><b>Nabewerken</b>: helderheid, overgangen tussen showonderdelen (via zwart of mengen), groepen met rol 'Altijd uit' worden zwart.</li>
-<li><b>Stroomlimiet</b>: de stroom wordt geschat en zo nodig gedimd.</li>
+<li><b>Stroom en voeding</b>: het verbruik wordt geschat (in watt) en zo nodig gedimd.</li>
 <li><b>Versturen</b>: de led-driver stuurt de kleuren via de RMT-hardware naar de strip, op de achtergrond, terwijl het volgende beeldje al gerekend wordt.</li></ol>
 <p>Daarnaast draait er een webserver (deze pagina, gecomprimeerd in de firmware), mDNS voor <code>ropelight-studio.local</code>, een NTP-klok voor het tijdschema en draadloos bijwerken.</p>
 <h3>Opslag</h3>

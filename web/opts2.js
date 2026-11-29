@@ -6,7 +6,7 @@ Object.assign(OPTS, {
   71: [["Looptijd", "S", 40], ["Zandkleur", "C", 28], ["Glas zichtbaar", "A", 1], ["Omdraaien laten zien", "A", 1]],
   72: [["Getijdeduur", "S", 40], ["Golfhoogte", "S", 40], ["Hoogste stand", "S", 75], ["Laagste stand", "S", 20], ["Waterkleur", "K", 0, ["Zee", "Tropisch", "Accent"]]],
   73: [["Draaisnelheid", "S", 40], ["Bundelbreedte", "S", 40], ["Aantal echo's", "N", 5, [1, 8]], ["Echo's blijven", "S", 50], ["Middelpunt", "K", 0, ["Midden figuur", "Middelpunt", "Focus"]]],
-  74: [["Slagen per minuut", "N", 70, [40, 160]], ["Snelheid spoor", "S", 50], ["Weergave", "K", 0, ["Strip-volgorde", "Lijn over de figuur"]], ["Flits bij piek", "A", 1], ["Kleur", "C", 85]],
+  74: [["Slagen per minuut", "N", 70, [40, 160]], ["Snelheid spoor", "S", 50], ["Weergave", "K", 0, ["Lijn met pulsen", "Langs de strip"]], ["Flits bij piek", "A", 1], ["Kleur", "C", 85]],
   75: [["Snelheid", "S", 50], ["Lijndikte", "S", 30], ["Kleur", "K", 0, ["Rood", "Groen", "Blauw", "Accent", "Regenboog"]], ["Nagloeien", "S", 50], ["Lijnen", "K", 0, ["Beide", "Alleen liggend", "Alleen staand"]]],
   76: [["Hoeveelheid", "S", 40], ["Heftigheid", "S", 50], ["Basis", "K", 0, ["Eigen kleuren", "Accent", "Regenboog"]], ["Ruis", "A", 1], ["Kleurverschuiving", "A", 1]],
   77: [["Laadtijd", "S", 40], ["Richting", "K", 1, ["Strip-volgorde", "Onder naar boven", "Links naar rechts", "Vanuit middelpunt"]], ["Kleur", "K", 0, ["Rood-geel-groen", "Accent", "Regenboog"]], ["Flits als vol", "A", 1], ["In stapjes (10%)", "A", 0]],

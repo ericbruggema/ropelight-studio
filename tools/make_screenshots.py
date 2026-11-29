@@ -111,7 +111,7 @@ def phone(s):
     # ---------------- Instellen en Systeem
     s.fresh(); s.tab("t-set"); s.top(); s.shot("17-instellen")
     s.scroll("#schedOn", "start"); s.shot("18-tijdschema")
-    s.tab("t-debug"); s.scroll("#pwIn", "center"); s.shot("19-stroomlimiet")
+    s.tab("t-debug"); s.scroll("#pwPsu", "center"); s.shot("19-stroomlimiet")
     s.scroll("#bkFull", "start"); s.shot("20-backup-firmware")
     s.scroll("#about", "start"); s.shot("31-over-logo")
     s.scroll("#cRssi", "center"); s.shot("21-systeem-live")

@@ -457,7 +457,7 @@
         <button class="btn sm" data-act="edit" title="bewerken">&#9998;</button><button class="btn sm" data-act="more" title="meer">&#8942;</button>`;
       r.onclick = e => {
         const b = e.target.closest("[data-act]"), act = b ? b.dataset.act : "edit";
-        if (act === "sim") simPlay(p.code);
+        if (act === "sim") simPlay(p.code, i, p.name);    // bewaarde demo: op nummer, dan klopt de naam
         else if (act === "play") i === playing ? stopDev() : post("/api/prog/play?i=" + i);
         else if (act === "more") { menuOpen = menuOpen === i ? -1 : i; renderList(); }
         else openEditor(i);
@@ -1055,11 +1055,15 @@
     ed.runCode = saved ? null : code;
     load();
   }
-  async function simPlay(code) {
+  async function simPlay(code, idx, name) {
     if (!hasSim()) return;
     try {
       simStop();
-      await window.Sim.play({code});
+      let byIdx = false;
+      if (idx >= 0) {                                  // alleen als de simulatie dezelfde demo onder dit nummer heeft
+        try { await window.Sim.play({prog: idx}); const st = window.Sim.status(); byIdx = st.prog === idx && st.prog_name === name; } catch (e) {}
+      }
+      if (!byIdx) await window.Sim.play({code});
       simRun = true; simSt = null;
       if (ed) ed.simCode = code;
       if (typeof window.Sim.status === "function") simTimer = setInterval(() => { try { simSt = window.Sim.status(); } catch (e) { simSt = null; } applyRun(); }, 300);

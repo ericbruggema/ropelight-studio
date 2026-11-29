@@ -302,7 +302,7 @@ static void anim5HeartMonitor() {
   if (!ecgBuilt5) buildEcg5();
   if (animFresh) { flash = 0; lastPh = 0; }
   float T = 60.0f / constrain(P(0, 70), 40, 160), sp = Ps(1, 50);
-  uint8_t view = P(2, 0);
+  uint8_t view = P(2, 0);                                  // 0 = lijn met pulsen over de figuur, 1 = langs de strip
   bool flashOn = Pb(3, true);
   float cr, cg, cb; hsvF(P(4, 85) * 256, cr, cg, cb);
   float t = tsec(), ph = fmodf(t, T) / T;
@@ -310,7 +310,7 @@ static void anim5HeartMonitor() {
   lastPh = ph;
   flash *= powf(0.004f, animDt);
   float fl = flashOn ? flash : 0;
-  if (view == 0) {                                         // langs de strip-volgorde
+  if (view == 1) {                                         // langs de strip-volgorde
     float v = 20 + sp * 180, N = max(1, (int)NUM_LEDS), h = fmodf(t * v, N), tr = N * 0.35f;
     for (uint16_t i = 0; i < NUM_LEDS; i++) {
       float d = h - i; if (d < 0) d += N;
@@ -323,7 +323,7 @@ static void anim5HeartMonitor() {
     a5Bounds();
     float W = a5X1 - a5X0 + 1, H = a5Y1 - a5Y0, vx = 20 + sp * 180;
     float hx = a5X0 + fmodf(t * vx, W), amp = H * 0.42f, midY = (a5Y0 + a5Y1) * 0.5f + amp * 0.25f;
-    float thick = max(2.5f, H / 30), ds = 1.5f / vx;
+    float thick = max(max(2.5f, H / 30), 0.8f * ledStep * stYs), ds = 1.5f / vx;   // uitgerekt: minstens een halve rij
     for (uint16_t i = 0; i < NUM_LEDS; i++) {
       float x = posX(i), y = posY(i), d = hx - x;
       if (d < 0) d += W;
@@ -524,7 +524,8 @@ static Tagger5 tag5[7];
 
 static void anim5Tag() {
   static uint8_t itIdx = 0, lastN = 0;
-  static float flash = 0; static uint16_t flashAt = 0;
+  static float flash = 0, immune = 0; static uint16_t flashAt = 0;
+  static uint8_t immuneIdx = 255;                          // wie net tikte mag even niet terug getikt worden
   float speed = Pr(0, 50, 4, 40), keep = Pr(2, 50, 0.002f, 0.5f);
   uint8_t n = constrain(P(1, 3), 1, 6) + 1;
   float ir, ig, ib, rr, rg, rb;
@@ -534,9 +535,11 @@ static void anim5Tag() {
   for (uint8_t k = 0; k < n; k++) bad |= tag5[k].cur >= NUM_LEDS;
   if (animFresh || n != lastN || bad) {
     for (uint8_t k = 0; k < n; k++) { uint16_t j = a5RandLed(); tag5[k] = {j, j, 0, 0}; }
-    itIdx = 0; tag5[0].freeze = 0.6f; lastN = n; flash = 0; fbClear();
+    itIdx = 0; tag5[0].freeze = 0.6f; lastN = n; flash = 0; immune = 0; immuneIdx = 255; fbClear();
   }
   fbFade(keep);
+  if (immune > 0) immune -= animDt;
+  auto tagable = [&](uint8_t q) { return q != itIdx && !(immune > 0 && q == immuneIdx); };
   uint16_t ns[MAXNB + 2];
   for (uint8_t k = 0; k < n; k++) {
     Tagger5 &w = tag5[k];
@@ -549,7 +552,7 @@ static void anim5Tag() {
       uint16_t best = ns[esp_random() % m];
       if (k == itIdx) {                                     // jagen: naar de dichtstbijzijnde loper
         int bestT = -1, bd = 0x7FFFFFFF;
-        for (uint8_t q = 0; q < n; q++) if (q != itIdx) { int d = a5D2(w.cur, tag5[q].cur); if (d < bd) { bd = d; bestT = q; } }
+        for (uint8_t q = 0; q < n; q++) if (tagable(q)) { int d = a5D2(w.cur, tag5[q].cur); if (d < bd) { bd = d; bestT = q; } }
         if (bestT >= 0 && esp_random() % 100 >= 15) {
           int bb = 0x7FFFFFFF;
           for (uint8_t c = 0; c < m; c++) { int d = a5D2(ns[c], tag5[bestT].cur); if (d < bb) { bb = d; best = ns[c]; } }
@@ -559,7 +562,8 @@ static void anim5Tag() {
         if (dIt < 90 * 90) {
           float bs = -1e9;
           for (uint8_t c = 0; c < m; c++) {
-            float s = a5D2(ns[c], tag5[itIdx].cur) + frand(0, 60) - (ns[c] == w.prev ? 400 : 0);
+            uint16_t tmp[MAXNB + 2];                        // liever niet de hoek in: plekken met veel buren tellen mee
+            float s = a5D2(ns[c], tag5[itIdx].cur) + frand(0, 60) - (ns[c] == w.prev ? 400 : 0) + a5Nbs(ns[c], tmp) * ledStep * ledStep * 2;
             if (s > bs) { bs = s; best = ns[c]; }
           }
         } else {                                            // tikker ver weg: rustig rondlopen
@@ -573,10 +577,10 @@ static void anim5Tag() {
   Tagger5 &it = tag5[itIdx];
   uint8_t m = a5Nbs(it.cur, ns);
   for (uint8_t q = 0; q < n; q++) {
-    if (q == itIdx || tag5[q].freeze > 0) continue;
+    if (!tagable(q) || tag5[q].freeze > 0) continue;
     bool hit = a5D2(it.cur, tag5[q].cur) <= 16;
     for (uint8_t c = 0; c < m && !hit; c++) hit = ns[c] == tag5[q].cur;
-    if (hit) { flash = 1; flashAt = tag5[q].cur; itIdx = q; tag5[q].freeze = 0.8f; break; }
+    if (hit) { flash = 1; flashAt = tag5[q].cur; immuneIdx = itIdx; immune = 2.5f; itIdx = q; tag5[q].freeze = 0.8f; break; }
   }
   if (flash > 0) {
     float v = flash * 255; fbAdd(flashAt, v, v, v);
@@ -958,11 +962,12 @@ static void anim5Halloween() {
       r += 30 * gI; g += 30 * gI; b += 40 * gI;
     }
     if (eye) {
-      float dx = (x - faceX) / 10, dy = (y - faceY) / (6 * max(open, 0.05f));
+      float ex = max(10.0f, ledStep * 1.6f), ey = max(6.0f, ledStep * 1.1f);   // nooit kleiner dan de afstand tussen leds
+      float dx = (x - faceX) / ex, dy = (y - faceY) / (ey * max(open, 0.05f));
       float d = dx * dx + dy * dy;
       if (d < 1 && open > 0.1f) {
         float v = clamp01((1 - d) * 3) * (0.8f + 0.2f * sinf(tsec() * 3));
-        if (fabsf(x - faceX) < 1.8f) v *= 0.15f;           // spleetpupil
+        if (fabsf(x - faceX) < max(1.8f, ledStep * 0.3f)) v *= 0.15f;   // spleetpupil
         r = a5Lerp(r, e[0], v); g = a5Lerp(g, e[1], v); b = a5Lerp(b, e[2], v);
       }
     }
