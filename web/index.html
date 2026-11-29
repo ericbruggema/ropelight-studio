@@ -110,6 +110,9 @@ small,.muted{color:#999}
   .pwCalc .bar { height: 10px; border-radius: 5px; background: #222431; overflow: hidden; margin: 4px 0 6px; position: relative }
   .pwCalc .bar i { position: absolute; top: 0; bottom: 0; left: 0; display: block }
   .pwCalc .warn { color: #ffb347 } .pwCalc .bad { color: #ff5a4f }
+  .xClose { float: right; margin: -2px 0 0 8px; width: 32px; height: 30px; border-radius: 8px; border: 1px solid #3a3a46; background: #22222b;
+    color: #ddd; font-size: 20px; line-height: 1; cursor: pointer; padding: 0; flex: none }
+  .xClose:hover { background: #33333f; color: #fff }
 </style></head><body>
 <div id="view"><canvas id="live" width="600" height="600"></canvas><div id="hint">tik voor een rimpeling</div>
 </div>
@@ -158,7 +161,7 @@ small,.muted{color:#999}
         <small id="mapOpInfo"></small>
         <label class="sw"><input type="checkbox" id="mEdit"> Posities met de hand verbeteren</label>
         <div id="mEditBox" hidden>
-          <p class="muted">Alle leds staan als stip in het voorbeeld. Wijs of tik een stip aan voor het nummer (rood = led ervoor,
+          <p class="muted"><button type="button" class="xClose" data-x="#mEditDone" title="sluiten" aria-label="sluiten">&times;</button>Alle leds staan als stip in het voorbeeld. Wijs of tik een stip aan voor het nummer (rood = led ervoor,
             blauw = led erna) en sleep hem naar de juiste plek. Elke verplaatsing wordt meteen opgeslagen.</p>
           <small id="mEditInfo"></small>
           <button class="btn" id="mEditDone" style="width:100%;margin-top:6px">Klaar</button>
@@ -285,6 +288,20 @@ const groups = [
 // ontwerp, niet in de algemene lijst: je gebruikt ze als laag in een scène (tabblad Ontwerp).
 const ROLE_ANIMS = [[7, "Zwaaien"], [8, "Wielen"], [9, "Fietsen"], [23, "Ho-ho-ho"]];
 const $ = id => document.getElementById(id);
+// Sluitknop (x) voor elke pop-up/editor, rechtsboven. xBtn("idVanAnnuleren") klikt die knop aan; xBtn(functie) roept hem aan.
+const xFns = [];
+window.xBtn = (what, title) => {
+  const k = typeof what === "function" ? "f" + (xFns.push(what) - 1) : "#" + what;
+  return `<button type="button" class="xClose" data-x="${k}" title="${title || "sluiten"}" aria-label="sluiten">&times;</button>`;
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest(".xClose[data-x]");
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.x;
+  if (k[0] === "#") { const t = document.getElementById(k.slice(1)); if (t) t.click(); }
+  else { const f = xFns[+k.slice(1)]; if (f) f(); }
+}, true);
 let curMode = -1, favs = [], favPlaying = -1, editFavs = false;
 const FAVG = -1;                                   // groepnummer van "Favorieten"
 const SHOWG = -3;                                  // groepnummer van "Shows"

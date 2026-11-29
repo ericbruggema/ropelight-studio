@@ -226,7 +226,7 @@ function wizard(step) {
   const head = `<div class="steps">${steps.map((s, k) => `<span class="${k + 1 === step ? "sel" : k + 1 < step ? "done" : ""}">${k + 1}. ${s}</span>`).join("")}</div>`;
   if (step === 1) {
     const copy = dzProfiles.list.map(p => `<option value="${p.i}">${esc(p.name)} (${p.leds} leds)</option>`).join("");
-    box.innerHTML = `<div class="card">${head}<h3>Nieuw ontwerp</h3>
+    box.innerHTML = `<div class="card">${xBtn("wCancel")}${head}<h3>Nieuw ontwerp</h3>
       <input id="wName" placeholder="naam, bv. Rendier">
       <div class="opt"><div class="lab"><span>Soort</span></div><select id="wKind"><option value="free">Lichtslang in een eigen vorm (posities scannen)</option><option value="grid">Raster / ledmatrix (posities worden uitgerekend)</option></select></div>
       <div id="wGrid" hidden>
@@ -267,7 +267,7 @@ function wizard(step) {
       wizard(dz.have_map ? 3 : 2);
     };
   } else if (step === 2) {
-    box.innerHTML = `<div class="card">${head}<h3>Posities scannen</h3>
+    box.innerHTML = `<div class="card">${xBtn(() => box.innerHTML = "")}${head}<h3>Posities scannen</h3>
       <p class="muted" style="font-size:13px">Hang de lichtslang in zijn vorm, open de scanner en film het knipperpatroon (zie Maken &rarr; Ontwerp &rarr; Posities scannen).
         De scanner stuurt de posities naar dit ontwerp.</p>
       <div class="mini"><a class="btn" href="/scan" target="_blank" style="flex:1;padding:8px 4px;font-size:13px;background:#b22">Scanner openen</a>
@@ -279,7 +279,7 @@ function wizard(step) {
     };
     $("wSkip").onclick = () => wizard(3);
   } else if (step === 3) {
-    box.innerHTML = `<div class="card">${head}<h3>Groepen maken</h3>
+    box.innerHTML = `<div class="card">${xBtn(() => box.innerHTML = "")}${head}<h3>Groepen maken</h3>
       <p class="muted" style="font-size:13px">Groepen zijn de onderdelen van je ontwerp (bv. kop, wielen, slee). Geef ze een kleur en,
         waar het past, een rol: dan werken ook de speciale animaties.</p>
       <div class="mini"><button class="btn" id="wSug">Voorstellen zoeken</button><button class="btn" id="wGrp">Zelf tekenen</button></div>
@@ -289,7 +289,7 @@ function wizard(step) {
     $("wDone").onclick = () => wizard(4);
   } else {
     const off = Object.keys(MODE_NEEDS).filter(m => modeOff(+m, dz.roles_present)).map(m => modeName(+m)).join(", ");
-    box.innerHTML = `<div class="card">${head}<h3>Klaar</h3>
+    box.innerHTML = `<div class="card">${xBtn("wClose")}${head}<h3>Klaar</h3>
       <p style="font-size:13px">Alle algemene animaties werken nu op "${esc(dz.name)}". ${off ? `Nog verborgen (rol ontbreekt): ${off}.` : "Alle speciale animaties zijn beschikbaar."}</p>
       <p class="muted" style="font-size:13px">Maak bij Scènes je eigen combinaties per groep en zet ze bij Shows achter elkaar.</p>
       <div class="mini"><button class="btn" id="wScn">Naar scènes</button><button class="btn" id="wClose">Sluiten</button></div></div>`;
@@ -384,7 +384,7 @@ function stopEditGroup() {
 }
 function renderEditor() {
   const box = $("d-grp");
-  box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}<button class="btn sm" id="eX" title="sluiten (zoals annuleren)" style="float:right;padding:2px 10px;font-size:18px;line-height:1">&times;</button></h3>
+  box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}${xBtn("eCancel")}</h3>
     <input id="eName" placeholder="naam, bv. Voorwiel" value="${esc(ed.name)}">
     <div class="row"><label class="sw" style="margin:4px 0"><input type="checkbox" id="eHasC" ${ed.hasColor ? "checked" : ""}> eigen kleur</label>
       <input type="color" id="eCol" value="#${ed.color}" style="width:60px;height:34px;padding:2px"></div>
@@ -418,7 +418,6 @@ function renderEditor() {
   $("eInv").onclick = () => { const n = new Set(); for (let i = 0; i < pos.length; i++) if (!ed.sel.has(i)) n.add(i); ed.sel = n; selChanged(); };
   $("eRanges").onchange = e => { ed.sel = parseRanges(e.target.value); selChanged(); };
   $("eCancel").onclick = () => { stopEdit(); renderGroups(); };
-  $("eX").onclick = () => $("eCancel").click();
   if ($("eDel")) $("eDel").onclick = async () => {
     if (!confirm(`Groep "${ed.name}" verwijderen? Lagen in scènes die hem gebruikten gaan naar "alle leds".`)) return;
     const i = ed.i; stopEdit();
@@ -547,7 +546,7 @@ function suggest() {
   }
   const box = $("sug") || (openSub("grp"), $("sug"));
   if (!out.length) { box.innerHTML = '<p class="muted">Geen duidelijke stukken of cirkels gevonden.</p>'; return; }
-  box.innerHTML = `<div class="card"><h3>Voorstellen</h3><div id="sugList"></div>
+  box.innerHTML = `<div class="card"><h3>Voorstellen${xBtn(() => box.innerHTML = "")}</h3><div id="sugList"></div>
     <div class="mini"><button class="btn" id="sugAdd" style="background:#b22">Gekozen toevoegen</button></div>
     <small>Je kunt ze daarna nog hernoemen, kleuren en bijwerken.</small></div>`;
   out.forEach((s, k) => {
@@ -658,7 +657,7 @@ function doUndo() {
 function edit(key, fn, rerender = true) {
   pushUndo(key); fn();
   if (rerender) renderSceneEditor();
-  else { const u = $("sUndo"); if (u) { u.disabled = false; u.innerHTML = `&#8630; ${undo.length}`; } }
+  else { const u = $("sUndo"); if (u) { u.disabled = false; u.innerHTML = `&#8630; Ongedaan (${undo.length})`; } }
   schedulePreview();
 }
 document.addEventListener("keydown", e => {
@@ -774,7 +773,7 @@ const TEMPLATES = [
 ];
 function renderTemplates() {
   const box = $("d-scn");
-  box.innerHTML = `<div class="card"><h3>Nieuwe scène: kies een begin</h3>
+  box.innerHTML = `<div class="card"><h3>Nieuwe scène: kies een begin${xBtn("tplCancel")}</h3>
     <small class="muted">Daarna kun je alles nog aanpassen. Het voorbeeld speelt meteen op RopeLight.</small>
     <div id="tplList"></div><div class="mini"><button class="btn" id="tplCancel">Annuleren</button></div></div>`;
   TEMPLATES.forEach(([name, info, make, need]) => {
@@ -793,8 +792,7 @@ function renderTemplates() {
 function renderSceneEditor() {
   const box = $("d-scn"), cyc = cycleSec();
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">
-      <h3 style="margin:2px 0">${sc.i < 0 ? "Nieuwe scène" : "Scène bewerken"}</h3>
-      <button class="btn sm" id="sUndo" title="Ongedaan maken (Ctrl+Z)" ${undo.length ? "" : "disabled"}>&#8630; ${undo.length || ""}</button></div>
+      <h3 style="margin:2px 0">${sc.i < 0 ? "Nieuwe scène" : "Scène bewerken"}</h3>${xBtn("sCancel")}</div>
     <input id="sName" placeholder="naam" maxlength="16" value="${esc(sc.name)}">
     <small>${totalLayers()} van ${MAX_LAYERS} lagen${cyc ? ` &middot; herhaalt na ${fmtS(cyc)}` : ""}</small><br><small class="ok" id="sPv">${pvText()}</small></div>
   <div class="card"><h3>Altijd aan</h3><small class="muted">Lagen die de hele tijd spelen, bijvoorbeeld een achtergrond.</small>
@@ -805,6 +803,7 @@ function renderSceneEditor() {
       <button class="btn sm" id="sSeq">Netjes achter elkaar zetten</button></div>` : ""}
     <div id="sTl"></div><div id="sSteps"></div>
     <div class="mini"><button class="btn" id="sAddS">+ Stap</button></div></div>
+  <div class="mini"><button class="btn" id="sUndo" title="Ongedaan maken (Ctrl+Z)" ${undo.length ? "" : "disabled"}>&#8630; Ongedaan${undo.length ? " (" + undo.length + ")" : ""}</button></div>
   <div class="mini"><button class="btn" id="sCancel">Annuleren</button><button class="btn" id="sSave">Opslaan</button>
     <button class="btn" id="sPlay" style="background:#b22">Opslaan en afspelen</button></div>`;
   $("sUndo").onclick = doUndo;
@@ -1134,7 +1133,7 @@ function renderPalettes() {
     const p = P.find(x => x.i === i) || {i, name: "", colors: ""}, r = document.createElement("div");
     if (palEd && palEd.i === i) {
       r.className = "dzPalEd";
-      r.innerHTML = `<input class="pN" maxlength="16" placeholder="naam" value="${esc(palEd.name)}">
+      r.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input class="pN" maxlength="16" placeholder="naam" value="${esc(palEd.name)}" style="flex:1">${xBtn(() => r.querySelector(".pCan").click())}</div>
         <div class="row">${palEd.colors.map((c, k) => `<span class="dzCi"><input type="color" value="#${c}" data-k="${k}">${palEd.colors.length > 2 ? `<button data-k="${k}">&times;</button>` : ""}</span>`).join("")}
         ${palEd.colors.length < 8 ? '<button class="btn sm pAddC">+</button>' : ""}</div>
         <div class="mini"><button class="btn pCan">Annuleren</button>${p.colors ? '<button class="btn pDel" style="background:#5a1a17">Wissen</button>' : ""}<button class="btn pSave" style="background:#b22">Opslaan</button></div>`;
@@ -1217,7 +1216,7 @@ function renderShowEditor() {
   const fvOpts = showFavs().map(f => `<option value="${100 + f.i}">&#9733; ${esc(f.name)}</option>`).join("");
   const scOpts = dz.scenes.map((s, i) => `<option value="${140 + i}">&#127916; ${esc(s.name)}</option>`).join("");
   const prOpts = (dz.progs || []).map((p, i) => `<option value="${160 + i}">&#129513; ${esc(p.name)}</option>`).join("");   // demo's: 160+
-  box.innerHTML = `<div class="card"><h3>${sh.i < 0 ? "Nieuwe show" : "Show bewerken"}</h3>
+  box.innerHTML = `<div class="card"><h3>${sh.i < 0 ? "Nieuwe show" : "Show bewerken"}${xBtn("hCancel")}</h3>
     <input id="hName" placeholder="naam, bv. Avond" value="${esc(sh.name)}">
     <div class="row"><label class="row" style="gap:4px">seconden per onderdeel <input id="hSecs" type="number" min="5" max="3600" value="${sh.secs}" style="width:90px"></label></div>
     <label class="sw"><input type="checkbox" id="hRand" ${sh.rand ? "checked" : ""}> willekeurige volgorde</label>

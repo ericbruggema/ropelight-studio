@@ -184,8 +184,9 @@
     if (h.querySelector(".hlpI")) return;
     const b = document.createElement("button");
     b.className = "hlpI"; b.type = "button"; b.textContent = "i"; b.title = "Uitleg";
-    const box = document.createElement("div"); box.className = "hlpBox"; box.innerHTML = html; box.hidden = true;
+    const box = document.createElement("div"); box.className = "hlpBox"; box.hidden = true;
     const set = on => { box.hidden = !on; b.classList.toggle("on", on); on ? opened.add(key) : opened.delete(key); };
+    box.innerHTML = window.xBtn(() => set(false)) + html;
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); set(box.hidden); };
     const small = h.querySelector("small,.badge");
     small ? h.insertBefore(b, small) : h.appendChild(b);
@@ -215,12 +216,13 @@
     row.innerHTML = '<button type="button" class="tI">&#9432; Wat kan ik hier?</button><button type="button" class="tD">&#128214; Handleiding</button>';
     const box = document.createElement("div"); box.className = "hlpBox"; box.hidden = true;
     const key = () => sec.id === "t-design" ? (typeof dzSub === "string" ? dzSub : "prof") : sec.id;
-    row.querySelector(".tI").onclick = () => { box.innerHTML = TAB[key()] + more(TAB_S[key()]); box.hidden = !box.hidden; };
+    const fill = () => { box.innerHTML = window.xBtn(() => box.hidden = true) + TAB[key()] + more(TAB_S[key()]); };
+    row.querySelector(".tI").onclick = () => { fill(); box.hidden = !box.hidden; };
     row.querySelector(".tD").onclick = () => openDoc(TAB_S[key()]);
     after ? after.after(row) : sec.prepend(row);
     row.after(box);
     if (sec.id === "t-design") document.querySelectorAll("#dSeg button").forEach(b => b.addEventListener("click", () => {
-      if (!box.hidden) box.innerHTML = TAB[key()] + more(TAB_S[key()]);
+      if (!box.hidden) fill();
     }));
   }
   ["t-anim", "t-set", "t-debug"].forEach(id => $(id) && tabLine($(id)));
@@ -475,7 +477,7 @@
   let doc = null;
   function buildDoc() {
     doc = document.createElement("div"); doc.id = "hlpDoc"; doc.hidden = true;
-    doc.innerHTML = `<header><b><span id="hlpLogo" style="display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:6px"></span>Handleiding</b><input id="hlpFind" type="search" placeholder="zoeken"><button type="button" id="hlpClose">Sluiten</button></header>
+    doc.innerHTML = `<header><b><span id="hlpLogo" style="display:inline-block;width:22px;height:22px;vertical-align:-5px;margin-right:6px"></span>Handleiding</b><input id="hlpFind" type="search" placeholder="zoeken"><button type="button" id="hlpClose" class="xClose" style="float:none;margin:0" title="sluiten" aria-label="sluiten">&times;</button></header>
 <div class="hlpDoc" id="hlpBody"><div class="hlpToc">${DOC.map(([id, t]) => `<a data-to="${id}">${t}</a>`).join("")}</div>
 ${DOC.map(([id, t, h]) => `<section data-id="${id}"><h2 id="hd-${id}">${t}</h2>${h}</section>`).join("")}</div>`;
     document.body.appendChild(doc);

@@ -465,7 +465,7 @@
       list.appendChild(r);
       if (menuOpen === i) {
         const m = document.createElement("div"); m.className = "bxMenu"; m.dataset.prgMenu = i;
-        m.innerHTML = `<button class="btn" data-act="dup">Dupliceren</button><a class="btn" data-act="export" download href="/api/prog/export?i=${i}">Exporteren</a>
+        m.innerHTML = `${xBtn(() => { menuOpen = -1; renderList(); })}<button class="btn" data-act="dup">Dupliceren</button><a class="btn" data-act="export" download href="/api/prog/export?i=${i}">Exporteren</a>
           <button class="btn del" data-act="del">Verwijderen</button>`;
         m.querySelector('[data-act="dup"]').onclick = () => dupProg(i);
         m.querySelector('[data-act="del"]').onclick = () => delProg(i);
@@ -480,7 +480,7 @@
     $("prgEx").onclick = () => { exOpen = !exOpen; renderList(); };
     $("prgImp").onchange = e => importFile("/api/prog/import", e.target);
     if (exOpen) {
-      $("prgExBox").innerHTML = `<div class="card" id="prgExCard"><h3>Voorbeelden</h3>` + EXAMPLES.map(([n, d], k) =>
+      $("prgExBox").innerHTML = `<div class="card" id="prgExCard"><h3>Voorbeelden${xBtn(() => $("prgExBox").innerHTML = "")}</h3>` + EXAMPLES.map(([n, d], k) =>
         `<div class="bxEx"><div><b>${H(n)}</b><br>${H(d)}</div><button class="btn sm" data-ex="${k}">Openen</button></div>`).join("") +
         '<p class="muted" style="font-size:12px">Ze werken bij elk ontwerp. Pas ze aan en tik Opslaan.</p></div>';
       $("prgExBox").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
@@ -537,12 +537,12 @@
     const box = $("d-prg"), keep = $("panel").scrollTop;
     const sim = hasSim();
     box.innerHTML = `<div class="bxHead"><span class="bxT">&#129513;<input id="bxName" maxlength="16" value="${H(ed.name)}" aria-label="naam"></span>
-        <button class="bxB" id="bxUndo" title="ongedaan maken">&#8630;</button>
         ${sim ? '<button class="bxB or" id="bxSim" title="speel in de simulatie">&#9654;&#128065;</button>' : ""}
-        <button class="bxB red" id="bxPlay" title="speel op RopeLight">&#9654;&#128161;</button></div>
+        <button class="bxB red" id="bxPlay" title="speel op RopeLight">&#9654;&#128161;</button>${xBtn("bxClose")}</div>
       <div class="bxRunRow" id="bxRunRow" hidden><button class="btn" id="bxStop">&#9632; Stop</button>
         <button class="btn" id="bxToDev" style="background:#b22" hidden>Naar RopeLight</button><span id="bxRunInfo"></span></div>
       <div id="bxWs"></div>
+      <div class="mini"><button class="btn" id="bxUndo" title="ongedaan maken">&#8630; Ongedaan</button></div>
       <div class="mini"><button class="btn" id="bxClose">Sluiten</button><button class="btn" id="bxText">${showText ? "Blokken" : "Als tekst"}</button>
         <button class="btn" id="bxSave" style="background:#b22">Opslaan</button></div>
       <div class="card" id="bxTextCard" ${showText ? "" : "hidden"}><h3>Als tekst</h3>
@@ -631,7 +631,7 @@
       h += `<div class="bxC" style="--c:${CAT.Starten};margin-top:16px"><div class="bx hat" data-hat="tap" data-sid="${sid}">bij tik op RopeLight</div><div class="bxIn">${listH(ed.prog.tap, "tap", "kids")}</div><div class="bxEnd"></div></div>`;
     }
     ws.innerHTML = h;
-    const u = $("bxUndo"); if (u) { u.disabled = !undoStack.length; u.innerHTML = "&#8630;" + (undoStack.length ? `<small> ${undoStack.length}</small>` : ""); }
+    const u = $("bxUndo"); if (u) { u.disabled = !undoStack.length; u.innerHTML = "&#8630; Ongedaan" + (undoStack.length ? ` (${undoStack.length})` : ""); }
     const t = $("bxTxt"); if (t && showText && document.activeElement !== t) t.value = print(ed.prog);
     applyRun();
   }
@@ -798,8 +798,8 @@
     const col = n ? colorOf(n) : CAT.Starten;
     sh.innerHTML = `<div class="bxGrab"></div>
       <div class="bx${sheet.hat ? " hat" : ""}" style="--c:${col};margin:0 0 6px;cursor:default;padding-left:10px">${H(TITLE[key] || key)}
-        <span style="flex:1"></span><button type="button" class="hlpI" id="bsInfo" title="Uitleg">i</button></div>
-      <div class="hlpBox" id="bsHelp" hidden>${blockHelp(key) || "<p>Geen uitleg.</p>"}</div>
+        <span style="flex:1"></span><button type="button" class="hlpI" id="bsInfo" title="Uitleg">i</button>${xBtn("bsOk")}</div>
+      <div class="hlpBox" id="bsHelp" hidden>${xBtn(() => $("bsInfo").click())}${blockHelp(key) || "<p>Geen uitleg.</p>"}</div>
       <div id="bsBody"></div>
       <div class="mini" style="margin-top:14px">
         ${sheet.hat === "main" ? "" : '<button class="btn" id="bsDel" style="background:#3a1715">Verwijderen</button>'}
