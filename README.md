@@ -30,8 +30,9 @@ In het kort:
 
 ## Screenshots
 
-Gemaakt op een telefoon (375 px breed), rechtstreeks van de kerstman. Bovenaan staat steeds het
-live voorbeeld: de echte led-kleuren op hun gescande plek.
+Gemaakt op een telefoon (375 px breed), rechtstreeks van RopeLight met de kerstman als ontwerp
+(`python tools/make_screenshots.py`). Bovenaan staat steeds het live voorbeeld: de echte led-kleuren op hun
+gescande plek.
 
 ### Spelen
 
@@ -39,6 +40,11 @@ live voorbeeld: de echte led-kleuren op hun gescande plek.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-spelen.jpg" width="230"> | <img src="docs/screenshots/02-opties.jpg" width="230"> | <img src="docs/screenshots/03-spelen-shows.jpg" width="230"> |
 | Groepen als knoppen; tik om te spelen. | Per animatie eigen instellingen, ook als favoriet te bewaren. | Afspeellijsten van het ontwerp. |
+
+| Demo's spelen |
+|:---:|
+| <img src="docs/screenshots/25-spelen-demos.jpg" width="230"> |
+| Je eigen demo's staan ook bij Spelen. |
 
 ### Maken: ontwerpen en groepen
 
@@ -69,6 +75,18 @@ live voorbeeld: de echte led-kleuren op hun gescande plek.
 | <img src="docs/screenshots/16-show-editor.jpg" width="230"> |
 | Onderdelen met eigen duur; overgang hard, via zwart of mengen. |
 
+### Maken: demo's met blokken
+
+| Demo's | Blokkeneditor | De lade |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/26-demos.jpg" width="230"> | <img src="docs/screenshots/27-blokken-editor.jpg" width="230"> | <img src="docs/screenshots/28-blokken-lade.jpg" width="230"> |
+| Spelen in de simulatie (&#9654;&#128065;) of op RopeLight (&#9654;&#128161;); voorbeelden om mee te beginnen. | Blokken stapelen zoals in Scratch; de witte lijn is waar een nieuw blok komt. | Vijf soorten: starten, afspelen, licht, besturing, tellen. |
+
+| Een blok instellen | Een demo speelt |
+|:---:|:---:|
+| <img src="docs/screenshots/29-blok-instellen.jpg" width="230"> | <img src="docs/screenshots/30-demo-speelt.jpg" width="230"> |
+| Animatie, duur, groep en de opties van die animatie. | Het blok dat speelt licht wit op; hier in de simulatie. |
+
 ### Instellen en Systeem
 
 | Instellen | Tijdschema en tijdvakken | Stroomlimiet |
@@ -81,12 +99,23 @@ live voorbeeld: de echte led-kleuren op hun gescande plek.
 | <img src="docs/screenshots/20-backup-firmware.jpg" width="230"> | <img src="docs/screenshots/21-systeem-live.jpg" width="230"> |
 | Volledige back-up en firmware bijwerken vanuit de pagina. | Wifi, geheugen, beelden per seconde, stroom. |
 
-### Simulatie: andere ontwerpen zonder ledstrip
+| Over RopeLight Studio | Handleiding |
+|:---:|:---:|
+| <img src="docs/screenshots/31-over-logo.jpg" width="230"> | <img src="docs/screenshots/32-handleiding.jpg" width="230"> |
+| Logo en versie bij Systeem. | Volledige handleiding met zoeken; achter elk kopje een &#9432;-knop. |
+
+### Simulatie in de browser: andere ontwerpen zonder ledstrip
+
+De simulatie draait in je telefoon; RopeLight speelt ondertussen door (klein beeld rechtsonder).
 
 | Tekst "Eric" (één streng) | Raster 25×25 | Raster 100×10 |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/22-simulatie-eric.jpg" width="230"> | <img src="docs/screenshots/23-raster-25x25.jpg" width="230"> | <img src="docs/screenshots/24-raster-100x10.jpg" width="230"> |
 | De verbindingen tussen de letters zijn leds met de rol "Altijd uit" (de vage puntjes). | Caleidoscoop op 625 gesimuleerde leds. | Koningsdag op 1000 gesimuleerde leds. |
+
+Op een pc of tablet naast elkaar: links RopeLight live, in het midden de simulatie.
+
+<img src="docs/screenshots/33-naast-elkaar.jpg" width="700">
 
 ## Demo's met blokken
 
