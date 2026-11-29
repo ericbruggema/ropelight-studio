@@ -1,0 +1,346 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voorstel: simuleren naast de kerstman en demo's met blokken</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:#eee;font-family:system-ui,sans-serif}
+.gal{display:flex;flex-wrap:wrap;gap:34px 26px;padding:24px;justify-content:center}
+.fr{display:flex;flex-direction:column;gap:8px;width:375px}.fr.wide{width:900px}
+.cap{font-size:14px;color:#bbb;line-height:1.4}.cap b{color:#ff6a5f;font-size:15px;display:block}
+body.one{background:#111}body.one .gal{padding:0;gap:0;display:block}body.one .cap{display:none}
+body.one .fr{display:none}body.one .fr.show{display:block;width:auto}body.one .ph{border:0;border-radius:0}
+h1{font-size:20px;text-align:center;margin:20px 0 0;color:#fff}body.one h1{display:none}
+/* telefoon */
+.ph{width:375px;height:812px;display:flex;flex-direction:column;background:#111;border:1px solid #333;border-radius:18px;overflow:hidden;position:relative}
+.wide .ph{width:900px;height:560px;display:grid;grid-template-columns:1fr 1fr 380px;grid-template-rows:1fr auto}
+.view{flex:none;background:#000;position:relative;height:325px;display:flex;align-items:center;justify-content:center}
+.view canvas{height:100%;aspect-ratio:1;max-width:100%}
+.q{position:absolute;left:8px;top:6px;width:26px;height:26px;border-radius:13px;border:1px solid #444;color:#bbb;font:600 15px system-ui;display:flex;align-items:center;justify-content:center}
+.simtag{position:absolute;left:42px;top:7px;background:#b86a00;color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:2px 8px;letter-spacing:.5px}
+.pip{position:absolute;right:8px;bottom:8px;width:92px;height:92px;border:1px solid #555;border-radius:8px;background:#000;overflow:hidden}
+.pip canvas{width:100%;height:100%}.pip span{position:absolute;left:0;right:0;bottom:0;font-size:9px;text-align:center;background:#000a;color:#ccc;padding:1px}
+.bar{flex:none;background:#161616;border-top:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;padding:5px 10px 6px;font-size:12px;color:#aaa;line-height:1.45}
+.bar .now{font-size:15px;color:#fff;font-weight:600}
+.tag{display:inline-block;background:#2a2a2a;border-radius:9px;padding:0 7px;margin-left:5px;font-size:11px;color:#ccc}
+.tag.red{background:#5a1a17;color:#fff}.tag.or{background:#6a3c00;color:#fff}
+.bar>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:6px;background:#3a3a3a;border-radius:3px;margin:4px 0 3px;overflow:hidden}.prog i{display:block;height:100%;background:#d33}
+.prog.or i{background:#e08a1e}
+.live2{color:#8c8}
+.panel{flex:1;overflow:hidden;padding:10px 12px 16px;position:relative}
+.nav{flex:none;display:flex;border-top:1px solid #2a2a2a;background:#161616}
+.nav span{flex:1;color:#999;font-size:12px;padding:8px 0 9px;text-align:center}.nav b{display:block;font-size:20px;line-height:1.2;font-weight:400}
+.nav span.sel{color:#ff5a4f}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips span{border:1px solid #333;background:#1c1c1c;color:#ccc;border-radius:16px;padding:6px 12px;font-size:14px}
+.chips span.sel{background:#3a1715;border-color:#b22;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid span,.btn{border:0;border-radius:8px;background:#2a2a2a;color:#eee;font-size:14px;padding:12px 4px;text-align:center;display:block}
+.grid span.on{background:#b22}.grid span.onsim{background:#8a4a00}
+.mini{display:flex;gap:6px;margin:6px 0}.mini .btn{flex:1;padding:8px 4px;font-size:13px}
+.card{background:#181818;border:1px solid #262626;border-radius:10px;padding:8px 10px;margin:10px 0}
+h3{font-size:13px;color:#999;font-weight:500;margin:8px 0 6px}
+.seg{display:flex;margin:4px 0 8px;border:1px solid #333;border-radius:8px;overflow:hidden}
+.seg span{flex:1;background:#1c1c1c;color:#bbb;padding:8px 2px;font-size:13px;text-align:center}
+.seg span.sel{background:#3a1715;color:#fff}.seg.or span.sel{background:#6a3c00}
+.lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #222;font-size:14px}
+.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm{border:0;border-radius:8px;background:#2a2a2a;color:#eee;min-width:34px;padding:6px 8px;font-size:13px;text-align:center}
+.sm.red{background:#b22}.sm.or{background:#8a4a00}.sm.del{background:#3a1715}
+.badge{display:inline-block;background:#5a1a17;color:#fff;border-radius:9px;padding:0 7px;margin-left:4px;font-size:11px;vertical-align:middle}
+.badge.or{background:#6a3c00}.badge.gr{background:#1f4a25}
+small,.muted{color:#999}
+.banner{background:#2a1a00;border:1px solid #6a3c00;border-radius:8px;padding:6px 9px;font-size:12.5px;color:#fc9;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.banner b{color:#fff}
+.opt{margin:8px 0}.opt .lab{display:flex;justify-content:space-between;font-size:13px;color:#bbb;margin-bottom:3px}
+.rng{height:6px;background:#333;border-radius:3px;position:relative;margin:9px 0}.rng i{position:absolute;left:0;top:0;bottom:0;background:#d33;border-radius:3px}
+.rng b{position:absolute;top:-6px;width:18px;height:18px;border-radius:9px;background:#eee}
+.sel2{background:#1c1c1c;border:1px solid #333;border-radius:6px;padding:7px;font-size:15px;color:#eee}
+/* blokken */
+.blk{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#fff;font-size:13.5px;padding:6px 8px 6px 4px;border-radius:7px;margin:3px 0;
+ box-shadow:inset 0 -2px rgba(0,0,0,.25);position:relative;line-height:1.5}
+.blk .g{color:#fff7;font-size:12px;letter-spacing:-2px;width:12px}
+.blk .f{background:rgba(0,0,0,.3);border-radius:10px;padding:0 8px;font-weight:600}
+.blk .w{background:#fff;color:#222;border-radius:10px;padding:0 8px;font-weight:600}
+.blk.hat{border-radius:18px 18px 7px 7px;padding-top:8px}
+.c-y{background:#b8930a}.c-p{background:#7d4fcc}.c-r{background:#c8443a}.c-o{background:#d47a12}.c-g{background:#2f8f50}
+.cb{margin:3px 0}.cb>.blk{margin:0;border-radius:7px 7px 0 0}
+.cb>.in{border-left:14px solid;padding:1px 0 1px 6px;min-height:14px}
+.cb>.end{height:11px;border-radius:0 0 7px 7px}
+.cb.o>.in{border-color:#d47a12}.cb.o>.end{background:#d47a12}
+.cb.y>.in{border-color:#b8930a}.cb.y>.end{background:#b8930a}
+.cur{display:flex;align-items:center;gap:6px;color:#fff;font-size:11px;margin:4px 0}
+.cur:before{content:"";flex:1;height:3px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.blk.run{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 14px #fff8}
+.blk.done{opacity:.55}
+.ed{height:100%;overflow:hidden}
+.drawer{position:absolute;left:0;right:0;bottom:0;background:#1a1a1a;border-top:1px solid #333;border-radius:14px 14px 0 0;padding:8px 10px 10px;box-shadow:0 -8px 20px #000a}
+.drawer .tabs{display:flex;gap:4px;margin-bottom:6px;overflow:hidden}
+.drawer .tabs span{flex:1;font-size:11px;color:#aaa;text-align:center;padding:5px 0;border-radius:6px;background:#222;white-space:nowrap}
+.drawer .tabs span i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:3px;vertical-align:-1px}
+.drawer .tabs span.sel{color:#fff;background:#333}
+.grab{width:40px;height:4px;border-radius:2px;background:#555;margin:0 auto 7px}
+.edhead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.edhead .t{flex:1;font-weight:600;font-size:15px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a1a1a;border-top:1px solid #444;border-radius:14px 14px 0 0;padding:8px 12px 12px;box-shadow:0 -10px 30px #000c}
+.dim{position:absolute;inset:0;background:#0008}
+.wide .view{grid-row:1;height:auto;overflow:hidden;min-width:0}.wide .view canvas{height:auto;width:100%;max-height:100%;max-width:100%;object-fit:contain}.wide .bar{grid-column:1/3;grid-row:2}.wide .side{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;border-left:1px solid #2a2a2a}
+.vlab{position:absolute;left:10px;bottom:8px;font-size:12px;color:#ccc;background:#000a;padding:2px 8px;border-radius:9px}
+.code{font:11.5px ui-monospace,monospace;color:#9c9;background:#0c0c0c;border-radius:6px;padding:6px;white-space:pre-wrap;line-height:1.35}
+</style></head><body>
+<h1>Voorstel: simuleren naast de kerstman &amp; demo's met blokken</h1>
+<div class="gal">
+
+<!-- 1 -->
+<div class="fr" data-s="1"><div class="cap"><b>1. Ontwerpen: elk ontwerp kan simuleren</b>Bij Maken &rarr; Ontwerp krijgt elk ontwerp de knop &#128065; Simuleren. De kerstman blijft het actieve ontwerp spelen; de simulatie draait op je telefoon.</div>
+<div class="ph">
+  <div class="view" style="height:250px"><canvas data-m="kerst" data-p="groups" width="600" height="600"></canvas><div class="q">?</div></div>
+  <div class="bar"><div><span class="now">&#9654; Sneeuw</span><span class="tag red">Show Alles 3/14</span></div>
+    <div class="prog"><i style="width:38%"></i></div><div>speelt 1:54 &middot; nog 3:06 tot de volgende</div><div>&#9728; 45% &middot; &#9193; 100% &middot; 20:41 &middot; wifi: verbonden</div></div>
+  <div class="panel">
+    <div class="seg"><span class="sel">Ontwerp</span><span>Groepen</span><span>Sc&egrave;nes</span><span>Shows</span><span>Demo's</span></div>
+    <div class="card"><h3>Op de kerstman <span class="badge gr">speelt</span></h3>
+      <div class="lrow" style="border:0"><span class="nm"><b>Kerstman</b> <small>516 leds &middot; pin 5</small></span><span class="sm">Bewerken</span></div></div>
+    <div class="card"><h3>Alle ontwerpen</h3>
+      <div class="lrow"><span class="nm"><b>Kerstman</b> <span class="badge gr">actief</span></span></div>
+      <div class="lrow"><span class="nm"><b>Tekst Eric</b> <small>192 leds</small></span><span class="sm or">&#128065; Simuleren</span><span class="sm">Gebruiken</span></div>
+      <div class="lrow"><span class="nm"><b>Raster 10x10</b> <small>100</small></span><span class="sm or">&#128065; Simuleren</span><span class="sm">Gebruiken</span></div>
+      <div class="lrow"><span class="nm"><b>Raster 25x25</b> <small>625</small></span><span class="sm or">&#128065; Simuleren</span><span class="sm">Gebruiken</span></div>
+      <div class="lrow"><span class="nm"><b>Raster 100x10</b> <small>1000</small></span><span class="sm or">&#128065; Simuleren</span><span class="sm">Gebruiken</span></div>
+      <div class="mini"><span class="btn" style="background:#b22">+ Nieuw ontwerp</span><span class="btn">Importeren</span></div></div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 2 -->
+<div class="fr" data-s="2"><div class="cap"><b>2. Simulatie loopt, kerstman speelt door</b>Het voorbeeld toont het gesimuleerde ontwerp (label SIMULATIE); rechtsonder een klein beeld van wat de kerstman echt doet. Bij Spelen kies je met de schakelaar waarvoor je kiest.</div>
+<div class="ph">
+  <div class="view"><canvas data-m="Raster 25x25" data-p="kaleido" width="600" height="600"></canvas><div class="q">?</div><div class="simtag">SIMULATIE</div>
+    <div class="pip"><canvas data-m="kerst" data-p="snow" width="200" height="200"></canvas><span>kerstman live</span></div></div>
+  <div class="bar"><div><span class="now">&#9654; Caleidoscoop</span><span class="tag or">Raster 25x25</span></div>
+    <div class="prog or"><i style="width:100%"></i></div>
+    <div class="live2">&#9679; kerstman speelt door: Sneeuw &middot; Show Alles 3/14</div><div>simulatie op je telefoon &middot; 60 beelden/s</div></div>
+  <div class="panel">
+    <div class="banner"><span style="flex:1">Je kiest nu voor <b>de simulatie</b>.</span><span class="sm">Stoppen</span><span class="sm red">Naar kerstman</span></div>
+    <div class="seg or"><span class="sel">&#128065; Simulatie</span><span>&#127877; Kerstman</span></div>
+    <div class="chips"><span>&#11088; Favorieten</span><span>Vorm</span><span>Winter</span><span>Kleur</span><span class="sel">Ruimte</span><span>Natuur</span><span>Feest</span><span>Spel</span></div>
+    <div class="grid"><span>Warp-snelheid</span><span>Zwart gat</span><span>Pulsar</span><span class="onsim">Caleidoscoop</span><span>Vuurtoren</span></div>
+  </div>
+  <div class="nav"><span class="sel"><b>&#10024;</b>Spelen</span><span><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 3 -->
+<div class="fr wide" data-s="3"><div class="cap"><b>3. Op pc of tablet: naast elkaar</b>Links de echte kerstman, midden de simulatie. Handig om een scène of demo eerst op een ander ontwerp te proberen.</div>
+<div class="ph">
+  <div class="view" style="grid-column:1"><canvas data-m="kerst" data-p="snow" width="600" height="600"></canvas><div class="vlab">&#127877; Kerstman (live)</div></div>
+  <div class="view" style="grid-column:2;border-left:1px solid #222"><canvas data-m="Tekst Eric" data-p="rainbow" width="600" height="600"></canvas><div class="simtag" style="left:10px">SIMULATIE</div><div class="vlab">Tekst Eric</div></div>
+  <div class="bar"><div><span class="now">&#9654; Sneeuw</span><span class="tag red">Show Alles 3/14</span> &nbsp; &middot; &nbsp; <span class="now" style="font-size:14px">&#9654; Regenboog</span><span class="tag or">simulatie: Tekst Eric</span></div>
+    <div class="prog"><i style="width:38%"></i></div><div>&#9728; 45% &middot; 20:41 &middot; 57 verbindingsleds blijven uit (rol Altijd uit)</div></div>
+  <div class="side"><div class="panel">
+    <div class="seg or"><span class="sel">&#128065; Simulatie</span><span>&#127877; Kerstman</span><span>Beide</span></div>
+    <div class="chips"><span>Vorm</span><span>Winter</span><span class="sel">Kleur</span><span>Beweging</span><span>Natuur</span></div>
+    <div class="grid"><span class="onsim">Regenboog</span><span>Lavalamp</span><span>Plasma</span><span>Kleurenwiel</span><span>Discobal</span><span>Spotlicht</span></div>
+    <div class="opt"><div class="lab"><span>Breedte</span><span>60%</span></div><div class="rng"><i style="width:60%"></i><b style="left:56%"></b></div></div>
+  </div><div class="nav"><span class="sel"><b>&#10024;</b>Spelen</span><span><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div></div>
+</div></div>
+
+<!-- 4 -->
+<div class="fr" data-s="4"><div class="cap"><b>4. Een ander ontwerp bewerken</b>Groepen, scènes, shows en demo's van een niet-actief ontwerp bewerk je in de simulatie. De oranje balk laat zien dat de kerstman er niets van merkt.</div>
+<div class="ph">
+  <div class="view" style="height:260px"><canvas data-m="Tekst Eric" data-p="hl" width="600" height="600"></canvas><div class="q">?</div><div class="simtag">SIMULATIE</div>
+    <div class="pip"><canvas data-m="kerst" data-p="snow" width="200" height="200"></canvas><span>kerstman live</span></div></div>
+  <div class="bar"><div><span class="now">&#9998; Groep: Letter E</span><span class="tag or">Tekst Eric</span></div>
+    <div class="prog or"><i style="width:100%"></i></div><div class="live2">&#9679; kerstman speelt door: Sneeuw</div><div>48 leds gekozen</div></div>
+  <div class="panel">
+    <div class="banner"><span style="flex:1">Je bewerkt <b>Tekst Eric</b>. Wordt bewaard in dat ontwerp.</span></div>
+    <div class="seg"><span>Ontwerp</span><span class="sel">Groepen</span><span>Sc&egrave;nes</span><span>Shows</span><span>Demo's</span></div>
+    <div class="card"><h3>Groep bewerken</h3>
+      <div style="display:flex;gap:6px"><span class="sel2" style="flex:1">Letter E</span><span class="sel2" style="width:44px;background:#e03030"></span></div>
+      <h3>Leds <small>48</small></h3>
+      <div class="seg"><span class="sel">Tikken</span><span>Rechthoek</span><span>Van&ndash;tot</span></div>
+      <h3>Rollen</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:13px"><span>&#9744; Wiel</span><span>&#9745; Midden</span><span>&#9744; Focus</span><span>&#9744; Top</span><span>&#9744; Altijd uit</span></div>
+      <div class="mini"><span class="btn">Annuleren</span><span class="btn" style="background:#b22">Opslaan</span></div></div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 5 -->
+<div class="fr" data-s="5"><div class="cap"><b>5. Demo's: nieuw onderdeel bij Maken</b>Een demo is een programmaatje van blokken. &#9654;&#128065; speelt hem in de simulatie, &#9654;&#127877; op de kerstman. Met voorbeelddemo's om mee te beginnen.</div>
+<div class="ph">
+  <div class="view"><canvas data-m="kerst" data-p="groups" width="600" height="600"></canvas><div class="q">?</div></div>
+  <div class="bar"><div><span class="now">&#9654; Sneeuw</span><span class="tag red">Show Alles 3/14</span></div>
+    <div class="prog"><i style="width:40%"></i></div><div>speelt 2:01 &middot; nog 2:59</div><div>&#9728; 45% &middot; 20:41</div></div>
+  <div class="panel">
+    <div class="seg"><span>Ontwerp</span><span>Groepen</span><span>Sc&egrave;nes</span><span>Shows</span><span class="sel">Demo's</span></div>
+    <p class="muted" style="font-size:13px;margin:4px 0 6px">Een demo stapelt blokken: speel dit, wacht, herhaal, kies willekeurig&hellip; Speelt ook in een show of tijdvak.</p>
+    <div class="lrow"><span class="nm"><b>Kerstavond-verhaal</b><br><small>14 blokken &middot; &plusmn; 3 min &middot; herhaalt</small></span><span class="sm or">&#9654;&#128065;</span><span class="sm red">&#9654;&#127877;</span><span class="sm">&#9998;</span><span class="sm">&#8942;</span></div>
+    <div class="lrow"><span class="nm"><b>Aftellen met finale</b><br><small>9 blokken &middot; 1 min 30</small></span><span class="sm or">&#9654;&#128065;</span><span class="sm red">&#9654;&#127877;</span><span class="sm">&#9998;</span><span class="sm">&#8942;</span></div>
+    <div class="lrow"><span class="nm"><b>Willekeurig feest</b><br><small>6 blokken &middot; altijd</small></span><span class="sm or">&#9654;&#128065;</span><span class="sm red">&#9654;&#127877;</span><span class="sm">&#9998;</span><span class="sm">&#8942;</span></div>
+    <div class="mini"><span class="btn" style="background:#b22">+ Nieuwe demo</span><span class="btn">Voorbeelden</span><span class="btn">Importeren</span></div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 6 -->
+<div class="fr" data-s="6"><div class="cap"><b>6. De blokkeneditor</b>Blokken stapelen zoals in Scratch. Kleuren per soort: geel starten, paars afspelen, rood licht, oranje besturing. De witte lijn is de plek waar een nieuw blok komt.</div>
+<div class="ph">
+  <div class="view" style="height:215px"><canvas data-m="kerst" data-p="groups" width="600" height="600"></canvas><div class="q">?</div><div class="simtag">SIMULATIE</div></div>
+  <div class="panel" style="padding-top:8px"><div class="ed">
+    <div class="edhead"><span class="t">&#129513; Kerstavond-verhaal</span><span class="sm">&#8630;</span><span class="sm or">&#9654;&#128065;</span><span class="sm red">&#9654;&#127877;</span></div>
+    <div class="cb y"><div class="blk hat c-y"><span class="g">&#8942;&#8942;</span>bij start</div><div class="in">
+      <div class="cb o"><div class="blk c-o"><span class="g">&#8942;&#8942;</span>herhaal altijd</div><div class="in">
+        <div class="blk c-p"><span class="g">&#8942;&#8942;</span>speel sc&egrave;ne <span class="f">Kerstman fietst</span> <span class="w">20 s</span></div>
+        <div class="blk c-p"><span class="g">&#8942;&#8942;</span>overgang <span class="f">mengen</span> <span class="w">1 s</span></div>
+        <div class="cb o"><div class="blk c-o"><span class="g">&#8942;&#8942;</span>herhaal <span class="w">3</span> keer</div><div class="in">
+          <div class="blk c-r"><span class="g">&#8942;&#8942;</span>groep <span class="f">Muts</span> kleur <span class="f" style="background:#f33">&nbsp;&nbsp;&nbsp;</span></div>
+          <div class="blk c-p"><span class="g">&#8942;&#8942;</span>wacht <span class="w">0,5 s</span></div>
+          <div class="blk c-r"><span class="g">&#8942;&#8942;</span>groep <span class="f">Muts</span> kleur <span class="f" style="background:#fff">&nbsp;&nbsp;&nbsp;</span></div>
+          <div class="cur">&#65291; hier</div>
+        </div><div class="end"></div></div>
+        <div class="cb o"><div class="blk c-o"><span class="g">&#8942;&#8942;</span>kies willekeurig &eacute;&eacute;n</div><div class="in">
+          <div class="blk c-p"><span class="g">&#8942;&#8942;</span>speel <span class="f">Sneeuw</span> <span class="w">30 s</span></div>
+          <div class="blk c-p"><span class="g">&#8942;&#8942;</span>speel <span class="f">Noorderlicht</span> <span class="w">30 s</span></div>
+        </div><div class="end"></div></div>
+      </div><div class="end"></div></div>
+    </div><div class="end"></div></div>
+    </div>
+    <div class="drawer"><div class="grab"></div><div class="tabs"><span><i class="c-y"></i>Starten</span><span class="sel"><i class="c-p"></i>Afspelen</span><span><i class="c-r"></i>Licht</span><span><i class="c-o"></i>Besturing</span><span><i class="c-g"></i>Tellen</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><div class="blk c-p" style="margin:0">speel &hellip;</div><div class="blk c-p" style="margin:0">wacht</div><div class="blk c-p" style="margin:0">overgang</div><div class="blk c-p" style="margin:0">speel show</div></div></div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 7 -->
+<div class="fr" data-s="7"><div class="cap"><b>7. De lade met blokken</b>Veeg de lade omhoog en tik een blok: het komt op de witte lijn. Hier de besturing: herhalen, tegelijk, willekeurig en als&hellip;dan.</div>
+<div class="ph">
+  <div class="view" style="height:215px"><canvas data-m="kerst" data-p="groups" width="600" height="600"></canvas><div class="simtag">SIMULATIE</div></div>
+  <div class="panel"><div class="ed">
+    <div class="edhead"><span class="t">&#129513; Kerstavond-verhaal</span><span class="sm">&#8630;</span><span class="sm or">&#9654;&#128065;</span><span class="sm red">&#9654;&#127877;</span></div>
+    <div class="blk hat c-y">bij start</div><div class="blk c-o">herhaal altijd</div></div>
+    <div class="dim"></div>
+    <div class="drawer" style="top:40px"><div class="grab"></div>
+      <div class="tabs"><span><i class="c-y"></i>Starten</span><span><i class="c-p"></i>Afspelen</span><span><i class="c-r"></i>Licht</span><span class="sel"><i class="c-o"></i>Besturing</span><span><i class="c-g"></i>Tellen</span></div>
+      <div class="cb o"><div class="blk c-o">herhaal <span class="w">3</span> keer</div><div class="in"></div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">herhaal altijd</div><div class="in"></div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">tegelijk</div><div class="in"></div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">kies willekeurig &eacute;&eacute;n</div><div class="in"></div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">als <span class="f">het weekend is</span> dan</div><div class="in"></div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">als <span class="f">kans</span> <span class="w">30%</span> dan</div><div class="in"></div><div class="end"></div></div>
+      <div class="blk c-o">stop de demo</div>
+    </div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 8 -->
+<div class="fr" data-s="8"><div class="cap"><b>8. Een blok instellen</b>Tik op een blok voor de instellingen: welke animatie, hoe lang en de opties van die animatie. Je ziet het meteen in de simulatie.</div>
+<div class="ph">
+  <div class="view" style="height:215px"><canvas data-m="kerst" data-p="snow" width="600" height="600"></canvas><div class="simtag">SIMULATIE</div></div>
+  <div class="panel"><div class="ed">
+    <div class="edhead"><span class="t">&#129513; Kerstavond-verhaal</span></div>
+    <div class="blk c-p run">speel <span class="f">Sneeuw</span> <span class="w">30 s</span></div><div class="blk c-p">speel <span class="f">Noorderlicht</span> <span class="w">30 s</span></div></div>
+    <div class="dim"></div>
+    <div class="sheet" style="top:70px"><div class="grab"></div>
+      <div class="blk c-p" style="margin:0 0 8px">speel animatie</div>
+      <div class="opt"><div class="lab"><span>Animatie</span></div><div class="sel2">Winter &rsaquo; Sneeuw &#9662;</div></div>
+      <div class="opt"><div class="lab"><span>Hoe lang</span><span>30 s</span></div><div class="rng"><i style="width:30%"></i><b style="left:27%"></b></div></div>
+      <div class="opt"><div class="lab"><span>Op groep</span></div><div class="sel2">Alles &#9662;</div></div>
+      <h3>Opties van Sneeuw</h3>
+      <div class="opt"><div class="lab"><span>Hoeveelheid</span><span>70%</span></div><div class="rng"><i style="width:70%"></i><b style="left:66%"></b></div></div>
+      <div class="opt"><div class="lab"><span>Wind</span><span>40%</span></div><div class="rng"><i style="width:40%"></i><b style="left:36%"></b></div></div>
+      <div class="mini" style="margin-top:12px"><span class="btn" style="background:#3a1715">Verwijderen</span><span class="btn">Dupliceren</span><span class="btn" style="background:#b22">Klaar</span></div>
+    </div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 9 -->
+<div class="fr" data-s="9"><div class="cap"><b>9. Een demo speelt</b>Het blok dat nu speelt licht wit op, gedane blokken worden vaag. In de balk zie je waar de demo is (herhaling 2 van 3). Werkt in de simulatie en op de kerstman.</div>
+<div class="ph">
+  <div class="view" style="height:215px"><canvas data-m="kerst" data-p="muts" width="600" height="600"></canvas><div class="q">?</div><div class="simtag">SIMULATIE</div></div>
+  <div class="bar"><div><span class="now">&#129513; Kerstavond-verhaal</span><span class="tag or">simulatie</span></div>
+    <div class="prog or"><i style="width:56%"></i></div><div>herhaal 2 van 3 &middot; groep Muts kleur rood</div><div class="live2">&#9679; kerstman speelt door: Sneeuw</div></div>
+  <div class="panel"><div class="ed">
+    <div class="cb o"><div class="blk c-o done">herhaal altijd</div><div class="in">
+      <div class="blk c-p done">speel sc&egrave;ne <span class="f">Kerstman fietst</span> <span class="w">20 s</span></div>
+      <div class="blk c-p done">overgang <span class="f">mengen</span> <span class="w">1 s</span></div>
+      <div class="cb o"><div class="blk c-o">herhaal <span class="w">3</span> keer <span class="badge" style="background:#000a">2/3</span></div><div class="in">
+        <div class="blk c-r run">groep <span class="f">Muts</span> kleur <span class="f" style="background:#f33">&nbsp;&nbsp;&nbsp;</span></div>
+        <div class="blk c-p">wacht <span class="w">0,5 s</span></div>
+        <div class="blk c-r">groep <span class="f">Muts</span> kleur <span class="f" style="background:#fff">&nbsp;&nbsp;&nbsp;</span></div>
+      </div><div class="end"></div></div>
+      <div class="cb o"><div class="blk c-o">kies willekeurig &eacute;&eacute;n</div><div class="in"><div class="blk c-p">speel <span class="f">Sneeuw</span> <span class="w">30 s</span></div></div><div class="end"></div></div>
+    </div><div class="end"></div></div>
+    <div class="mini"><span class="btn">&#9208; Pauze</span><span class="btn">&#9632; Stop</span><span class="btn" style="background:#b22">Naar kerstman</span></div>
+  </div></div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+<!-- 10 -->
+<div class="fr" data-s="10"><div class="cap"><b>10. Demo's in shows en tijdvakken</b>Een demo is gewoon een onderdeel van een show (&#129513;), of speelt zelf in een tijdvak. Delen gaat als tekstbestand, net als scènes.</div>
+<div class="ph">
+  <div class="view" style="height:150px"><canvas data-m="kerst" data-p="groups" width="600" height="600"></canvas><div class="q">?</div></div>
+  <div class="panel">
+    <div class="card"><h3>Show bewerken: Avond</h3>
+      <div class="lrow"><small style="width:20px">1</small><span class="nm">&#129513; Kerstavond-verhaal <small>(demo)</small></span><span class="sm">eigen tijd</span></div>
+      <div class="lrow"><small style="width:20px">2</small><span class="nm">&#127916; Rustige avond</span><span class="sm">60 s</span></div>
+      <div class="lrow"><small style="width:20px">3</small><span class="nm">&#11088; Sneeuw zacht</span><span class="sm">60 s</span></div>
+      <div class="lrow"><small style="width:20px">4</small><span class="nm">&#129513; Aftellen met finale <small>(demo)</small></span><span class="sm">eigen tijd</span></div>
+      <small class="muted">Een demo speelt tot hij klaar is ("eigen tijd") of tot de ingestelde duur.</small></div>
+    <div class="card"><h3>Tijdvakken met een show of demo</h3>
+      <div class="lrow"><span class="sel2">17:00</span>&ndash;<span class="sel2">20:00</span><span class="sel2" style="flex:1">Show Alles</span></div>
+      <div class="lrow"><span class="sel2">20:00</span>&ndash;<span class="sel2">23:00</span><span class="sel2" style="flex:1">&#129513; Kerstavond-verhaal</span></div></div>
+    <div class="card"><h3>Als tekst (delen / back-up)</h3><div class="code">prog=Kerstavond-verhaal|start
+ forever
+  scene 6 200 ; trans 2 10
+  repeat 3
+   color Muts ff0000 ; wait 5
+   color Muts ffffff
+  end
+  random ; play 18 300 ; play 26 300 ; end
+ end</div></div>
+  </div>
+  <div class="nav"><span><b>&#10024;</b>Spelen</span><span class="sel"><b>&#9999;&#65039;</b>Maken</span><span><b>&#9881;</b>Instellen</span><span><b>&#128736;</b>Systeem</span></div>
+</div></div>
+
+</div>
+<script src="maps.js"></script>
+<script>
+"use strict";
+const one = new URLSearchParams(location.search).get("s");
+if (one) { document.body.classList.add("one"); document.querySelector(`.fr[data-s="${one}"]`).classList.add("show"); }
+const hexPts = h => { const p = []; for (let i = 0; i < h.length; i += 4) p.push([parseInt(h.substr(i, 2), 16), parseInt(h.substr(i + 2, 2), 16)]); return p; };
+const rangeSet = list => { const s = new Set(); list.forEach(r => r.split(",").forEach(x => { const [a, b] = x.split("-").map(Number); for (let i = a; i <= (b ?? a); i++) s.add(i); })); return s; };
+const KG = [[0,104,"fff"],[105,119,"f00"],[120,135,"0f0"],[136,221,"f00"],[222,234,"0f0"],[235,250,"f00"],[251,252,"fff"],[253,258,"0f0"],[259,310,"fff"],[311,402,"fff"],[403,419,"fff"],[420,422,"0f0"],[423,430,"f00"],[431,433,"fff"],[434,444,"0f0"],[445,446,"fff"],[447,451,"f00"],[452,494,"fdb"],[495,506,"f00"],[507,515,"fff"]];
+const kcol = i => { const g = KG.find(([a, b]) => i >= a && i <= b) || [0, 0, "fff"]; return [...g[2]].map(c => parseInt(c, 16) * 17); };
+function hsv(h, s = 1, v = 1) { const f = n => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; }
+const PAT = {
+  groups: (i, x, y, t) => { const c = kcol(i); const b = .55 + .45 * Math.sin(t * 1.5 + i * .05); return c.map(v => v * b); },
+  snow: (i, x, y, t) => { const c = kcol(i).map(v => v * .18); const ph = ((y / 255) * 4 - t * .7 + Math.sin(i * 12.9898) * 43758 % 1 * 3) % 1; const s = ph > 0 && ph < .12 && (i * 7919 % 3 === 0) ? 255 : 0; return c.map(v => Math.max(v, s)); },
+  muts: (i, x, y, t) => i >= 495 && i <= 506 ? [255, 30, 30] : kcol(i).map(v => v * .35),
+  kaleido: (i, x, y, t) => { const dx = Math.abs(x - 128) / 128, dy = Math.abs(y - 128) / 128; const a = Math.min(dx, dy), b = Math.max(dx, dy); return hsv((a * 1.3 + b * .7 + t * .08) % 1, .9, .55 + .45 * Math.sin(b * 9 - t * 2)); },
+  rainbow: (i, x, y, t, off) => off.has(i) ? [0, 0, 0] : hsv((x / 255 * .9 + t * .1) % 1),
+  hl: (i, x, y, t, off) => off.has(i) ? [0, 0, 0] : (x < 75 ? [255, 60, 60] : [40, 40, 40]),
+};
+const cvs = [...document.querySelectorAll("canvas[data-m]")].map(cv => {
+  const m = cv.dataset.m, d = m === "kerst" ? {map: MAPS.kerst, off: []} : MAPS[m];
+  return {cv, pts: hexPts(d.map), off: rangeSet(d.off), f: PAT[cv.dataset.p]};
+});
+function frame(ms) {
+  const t = ms / 1000;
+  for (const {cv, pts, off, f} of cvs) {
+    const x = cv.getContext("2d"), S = cv.width / 256, r = Math.max(1.6, Math.min(6, 2.2 * S * Math.sqrt(500 / pts.length)));
+    x.globalCompositeOperation = "source-over"; x.fillStyle = "#000"; x.fillRect(0, 0, cv.width, cv.height);
+    x.globalCompositeOperation = "lighter";
+    pts.forEach(([px, py], i) => {
+      const c = f(i, px, py, t, off).map(v => Math.round(Math.max(0, Math.min(255, v))));
+      if (c[0] + c[1] + c[2] < 6) { x.fillStyle = "#1a1a1a"; x.beginPath(); x.arc(px * S, py * S, r * .4, 0, 7); x.fill(); return; }
+      x.fillStyle = `rgba(${c},0.25)`; x.beginPath(); x.arc(px * S, py * S, r * 1.9, 0, 7); x.fill();
+      x.fillStyle = `rgb(${c})`; x.beginPath(); x.arc(px * S, py * S, r * .8, 0, 7); x.fill();
+    });
+  }
+}
+frame(2000); setInterval(() => frame(performance.now() + 2000), 40);
+</script>
+</body></html>

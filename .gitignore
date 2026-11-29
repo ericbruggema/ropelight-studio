@@ -1,0 +1,22 @@
+# bouwbestanden
+firmware/.pio/
+build/
+*.bin
+*.elf
+*.map
+__pycache__/
+*.pyc
+
+# grote tussenresultaten van de pc-mapper (camera-opnames)
+mapper/out/*.npy
+*.mp4.part
+
+# lokale tests
+web/received_map.txt
+
+# simulatie: tijdelijke bouwmap
+firmware/sim/.build/
+
+# camerabeelden (je kamer) en tussenresultaten van de mapper niet publiceren
+mapper/out/*
+!mapper/out/ledmap.json

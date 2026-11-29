@@ -1,0 +1,19 @@
+# KerstmanLeds profiel v1
+name=Raster 10x10
+leds=100
+pin=5
+sim=1
+map=060621063c06570672068d06a806c306de06f906f921de21c321a8218d21722157213c2121210621063c213c3c3c573c723c8d3ca83cc33cde3cf93cf957de57c357a8578d57725757573c5721570657067221723c72577272728d72a872c372de72f972f98dde8dc38da88d8d8d728d578d3c8d218d068d06a821a83ca857a872a88da8a8a8c3a8dea8f9a8f9c3dec3c3c3a8c38dc372c357c33cc321c306c306de21de3cde57de72de8ddea8dec3dededef9def9f9def9c3f9a8f98df972f957f93cf921f906f9
+group=Rij 1||-|0-9
+group=Rij 2||-|10-19
+group=Rij 3||-|20-29
+group=Rij 4||-|30-39
+group=Rij 5||-|40-49
+group=Rij 6||-|50-59
+group=Rij 7||-|60-69
+group=Rij 8||-|70-79
+group=Rij 9||-|80-89
+group=Rij 10||-|90-99
+group=Rand||-|0-10,19-20,29-30,39-40,49-50,59-60,69-70,79-80,89-99
+group=Midden|midden|-|33-36,43-46,53-56,63-66
+group=Bovenrand|top|-|0-9

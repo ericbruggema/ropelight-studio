@@ -1,0 +1,737 @@
+<!doctype html><html lang="nl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%20%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231b1726%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b0b10%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22rope%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff5a4f%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ffb347%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235adcd2%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22url%28%23bg%29%22/%3E%20%3Cpath%20d%3D%22M13%2087%20C18%2052%2048%2026%2068%2036%20C90%2048%2078%2084%2052%2076%20C28%2069%2044%2022%2088%2013%22%20fill%3D%22none%22%20stroke%3D%22url%28%23rope%29%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E"><link rel="apple-touch-icon" href="data:image/png;base64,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"><meta name="theme-color" content="#0b0b10"><meta name="apple-mobile-web-app-title" content="RopeLight"><meta name="application-name" content="RopeLight Studio">
+<title>RopeLight Studio</title><style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#111;color:#eee;font-family:system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+#view{flex:none;background:#000;display:flex;align-items:center;justify-content:center;position:relative;height:40dvh}
+#live{height:100%;aspect-ratio:1;max-width:100%}
+#hint{position:absolute;right:10px;top:6px;font-size:11px;color:#555;pointer-events:none}
+#bar{flex:none;background:#161616;border-top:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;
+ padding:5px 10px 6px;font-size:12px;color:#aaa;line-height:1.45}
+#bar .now{font-size:15px;color:#fff;font-weight:600}
+#bar .tag{display:inline-block;background:#2a2a2a;border-radius:9px;padding:0 7px;margin-left:5px;font-size:11px;color:#ccc;font-weight:400}
+#bar .tag.red{background:#5a1a17;color:#fff}
+#bar>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* elke regel 1 hoog: balk springt niet */
+#bar .opts{color:#999}
+#bar .opts b{color:#ddd;font-weight:500}
+#bar .prog{height:6px;background:#3a3a3a;border-radius:3px;margin:4px 0 3px;overflow:hidden}
+#bar .prog i{display:block;height:100%;background:#d33;width:0}
+#bar .prog.loop i{width:30%!important;background:linear-gradient(90deg,transparent,#d33,transparent);animation:barloop 2.4s linear infinite}
+@keyframes barloop{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+#live{cursor:pointer;touch-action:manipulation}
+#panel{flex:1;overflow-y:auto;padding:10px 12px 16px;-webkit-overflow-scrolling:touch}
+nav{flex:none;display:flex;border-top:1px solid #2a2a2a;background:#161616;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:#999;font-size:12px;padding:8px 0 9px;cursor:pointer}
+nav button b{display:block;font-size:20px;line-height:1.2;font-weight:400}
+nav button.sel{color:#ff5a4f}
+.tab{display:none}.tab.sel{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{flex:none;border:1px solid #333;background:#1c1c1c;color:#ccc;border-radius:16px;padding:6px 12px;font-size:14px}
+.chips button.sel{background:#3a1715;border-color:#b22;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid button,.btn{border:0;border-radius:8px;background:#2a2a2a;color:#eee;font-size:14px;padding:12px 4px;cursor:pointer;text-align:center;text-decoration:none;display:block}
+.grid button.on{background:#b22}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 10px}
+.pick label{display:flex;gap:6px;align-items:center;padding:4px 0;font-size:14px}
+.pick h4{grid-column:1/-1;margin:10px 0 2px;font-size:12px;color:#888;font-weight:500}
+.mini{display:flex;gap:6px;margin:6px 0}.mini button{flex:1;padding:8px 4px;font-size:13px}
+#opts{margin-top:14px;border-top:1px solid #2a2a2a;padding-top:6px}
+.opt{margin:8px 0}.opt .lab{display:flex;justify-content:space-between;font-size:13px;color:#bbb;margin-bottom:2px}
+.opt select{width:100%;font-size:15px;padding:7px;border-radius:6px;border:1px solid #333;background:#1c1c1c;color:#eee}
+.num{display:flex;gap:6px;align-items:center}.num button{width:40px;padding:6px 0;font-size:18px}
+.num span{min-width:40px;text-align:center;font-size:16px}
+details summary{cursor:pointer;color:#999;font-size:13px;margin:8px 0}
+.hue{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;border:0;
+background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
+.fav{position:relative}.fav .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;
+background:#555;color:#fff;font-size:13px;line-height:22px;padding:0;display:none}
+.editing .fav .x{display:block}
+.card{background:#181818;border:1px solid #262626;border-radius:10px;padding:8px 10px;margin:10px 0}
+.card h3{margin:2px 0 6px}
+.kv{width:100%;border-collapse:collapse;font-size:13px}.kv td{padding:2px 0;vertical-align:top}
+.kv td:first-child{color:#888;width:45%;padding-right:8px}.kv td:last-child{color:#ddd;word-break:break-word}
+.spark{display:flex;gap:8px;flex-wrap:wrap}.spark div{flex:1;min-width:140px}
+.spark canvas{width:100%;height:44px;background:#111;border-radius:6px;display:block}
+.spark small{display:flex;justify-content:space-between}
+#log{background:#0c0c0c;color:#9c9;font:11px/1.35 ui-monospace,monospace;height:240px;overflow:auto;padding:6px;border-radius:6px;margin:4px 0;white-space:pre-wrap}
+.warn{color:#fa0}.bad{color:#f66}.ok{color:#6c6}
+#about a{color:#8cf;margin-right:10px}
+.seg{display:flex;gap:0;margin:4px 0 8px;border:1px solid #333;border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:#1c1c1c;border:0;color:#bbb;padding:8px 4px;font-size:14px;cursor:pointer}
+.seg button.sel{background:#3a1715;color:#fff}
+.lrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #222;font-size:14px;cursor:pointer}
+.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.sm{width:auto;min-width:36px;padding:6px 9px;font-size:14px;display:inline-block}
+.btn.sm:disabled{opacity:.25}.btn.del{background:#3a1715}
+.sw8{width:14px;height:14px;border-radius:7px;border:1px solid #555;flex:none}
+.steps{display:flex;gap:4px;font-size:11px;color:#666;margin-bottom:4px;flex-wrap:wrap}
+.steps span.sel{color:#ff6a5f;font-weight:600}.steps span.done{color:#6c6}
+.tl{margin:8px 0 2px}.tlr{display:flex;align-items:center;gap:6px;font-size:11px;color:#888}
+.tlr span{width:14px;text-align:right}.tlr div{flex:1;position:relative;height:12px;background:#222;border-radius:3px;margin:2px 0}
+.tlr div i{position:absolute;top:0;bottom:0;background:#b33;border-radius:3px}
+.tlr .tls{display:flex;justify-content:space-between;background:none;height:auto}
+#d-grp .pick label{align-items:flex-start;line-height:1.2}
+.ord{margin:4px 0}
+.ord .row2{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #222;font-size:14px}
+.ord .row2 .nr{width:26px;color:#777;text-align:right;font-size:12px}
+.ord .row2 .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ord .row2 button{width:34px;padding:6px 0;font-size:14px;border:0;border-radius:6px;background:#2a2a2a;color:#eee}
+.ord .row2 button:disabled{opacity:.25}
+.ord .row2 input{width:58px;margin:0;padding:5px;font-size:14px}
+.ord .row2.playing .nm{color:#ff6a5f}
+.slot{display:flex;align-items:center;gap:6px;padding:3px 0;flex-wrap:wrap}
+.slot input{margin:0;padding:6px}.slot select{flex:1;min-width:110px;font-size:15px;padding:7px;border-radius:6px;border:1px solid #333;background:#1c1c1c;color:#eee}
+.slot.act input[type=time]{border-color:#b22}
+h3{font-size:13px;color:#999;font-weight:500;margin:14px 0 6px}
+input{width:100%;font-size:16px;padding:8px;margin:4px 0;border-radius:6px;border:1px solid #333;background:#1c1c1c;color:#eee}
+input[type=range]{padding:0;accent-color:#d33}input[type=time],input[type=number]{width:auto}
+input[type=checkbox]{width:auto;margin:0}
+label.sw{display:flex;gap:8px;align-items:center;margin:8px 0}
+#hue{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;border:0;
+background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+small,.muted{color:#999}
+[hidden]{display:none!important}
+.badge{display:inline-block;background:#5a1a17;color:#fff;border-radius:9px;padding:0 7px;margin-left:6px;font-size:11px;font-weight:400;vertical-align:middle}
+.pbar{height:8px;background:#3a3a3a;border-radius:4px;margin:6px 0;overflow:hidden}.pbar i{display:block;height:100%;background:#d33;width:0}
+.card p.muted{font-size:13px;margin:2px 0 6px}
+@media (min-width:800px){            /* pc of tablet: voorbeeld links, opties rechts */
+  body{display:grid;grid-template-columns:1fr 420px;grid-template-rows:1fr auto;height:100vh}
+  #view{grid-row:1;grid-column:1;height:auto}#bar{grid-row:2;grid-column:1}
+  #panel{grid-column:2}nav{grid-column:2}
+}
+</style></head><body>
+<div id="view"><canvas id="live" width="600" height="600"></canvas><div id="hint">tik voor een rimpeling</div>
+</div>
+<div id="bar"><div><span class="now" id="bNow"></span><span id="bTags"></span></div>
+<div class="prog" id="bProg"><i></i></div><div id="bTime"></div><div class="opts" id="bOpts"></div><div id="bInfo"></div></div>
+
+<div id="panel">
+  <section class="tab sel" id="t-anim">
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="modes"></div>
+    <div id="opts"></div>
+  </section>
+
+  <section class="tab" id="t-set">
+    <h3>Helderheid</h3><input type="range" min="1" max="255" id="br">
+    <h3>Snelheid <small id="spv"></small></h3><input type="range" min="25" max="400" step="5" id="sp">
+    <h3>Kleur <small>(radar, bal, lijnen, kleurverf, ruitenwisser)</small></h3>
+    <input type="range" min="0" max="65535" step="256" id="hue">
+    <h3>Animatiegroepen</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Spelen en uit de show-editor.</p>
+    <div class="pick" id="cats"></div>
+    <h3>Tijdschema</h3>
+    <label class="sw"><input type="checkbox" id="schedOn"> Alleen aan tussen</label>
+    <div class="row"><input type="time" id="t1"> en <input type="time" id="t2"></div>
+    <h3>Tijdvakken met een show <small id="slotn"></small></h3>
+    <div id="slots"></div>
+    <small class="muted">Werkt alleen als het tijdschema aan staat. Tijdens een tijdvak speelt die show vanzelf;
+      kies je zelf iets anders, dan blijft dat zo tot het tijdvak voorbij is.</small>
+    <label class="sw"><input type="checkbox" id="ny"> Oud en nieuw: om 23:59 automatisch aftellen en vuurwerk</label>
+    <small id="clock"></small>
+    <h3>Voorbeeld</h3>
+    <label class="sw"><input type="checkbox" id="liveOn" checked> Live meekijken <small id="fps"></small></label>
+  </section>
+
+  <section class="tab" id="t-design">
+    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button></div>
+    <div id="d-prof"><div id="d-profMain"></div>
+      <div class="card"><h3>Posities scannen</h3>
+        <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
+          daarna rekent je telefoon uit waar elke led zit.</p>
+        <a class="btn" href="/scan" style="background:#b22">Scanner openen</a>
+        <p style="margin:6px 0 2px"><small id="mapinfo"></small></p>
+        <h3>Kaart aanpassen</h3>
+        <div class="mini" id="mapOps"><button class="btn" data-op="flipx">Spiegelen &harr;</button><button class="btn" data-op="flipy">Spiegelen &varr;</button>
+          <button class="btn" data-op="rot90">Draai &#8635;</button><button class="btn" data-op="rot270">Draai &#8634;</button></div>
+        <small id="mapOpInfo"></small>
+        <label class="sw"><input type="checkbox" id="mEdit"> Posities met de hand verbeteren</label>
+        <div id="mEditBox" hidden>
+          <p class="muted">Alle leds staan als stip in het voorbeeld. Wijs of tik een stip aan voor het nummer (rood = led ervoor,
+            blauw = led erna) en sleep hem naar de juiste plek. Elke verplaatsing wordt meteen opgeslagen.</p>
+          <small id="mEditInfo"></small>
+          <button class="btn" id="mEditDone" style="width:100%;margin-top:6px">Klaar</button>
+        </div>
+      </div></div>
+    <div id="d-grp" hidden></div><div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
+  </section>
+
+  <section class="tab" id="t-debug">
+    <div class="card"><h3>Wifi</h3><p style="margin:2px 0 6px"><small id="st"></small></p>
+      <h3>Ander wifi-netwerk</h3>
+      <input id="ssid" placeholder="netwerknaam"><input id="pass" type="password" placeholder="wachtwoord">
+      <button class="btn" style="width:100%;margin-top:6px" onclick="wifi()">Opslaan en herstarten</button>
+    </div>
+    <div class="card"><h3>Stroomlimiet <span class="badge" id="pwLim" hidden>begrensd</span></h3>
+      <table class="kv"><tr><td>Geschatte stroom nu</td><td id="pwNow">-</td></tr><tr><td>Ingesteld</td><td id="pwMax">-</td></tr></table>
+      <div class="row" style="margin-top:6px">Maximaal <input type="number" id="pwIn" min="0" max="60" step="0.5" style="width:90px"> A
+        <button class="btn sm" id="pwSet">Opslaan</button></div>
+      <p class="muted">0 = geen limiet. Gaat de schatting erboven, dan maakt RopeLight het beeld vanzelf wat donkerder.
+        Een 5V-voeding heeft een opgegeven stroom (bijvoorbeeld 4, 10 of 20 A); neem ongeveer 80% daarvan.
+        Een led op vol wit trekt ongeveer 60 mA. <span id="pwFull"></span></p>
+      <small id="pwInfo"></small>
+    </div>
+    <div class="card"><h3>Wachtwoord <small id="pwState"></small></h3>
+      <p class="muted">Met een wachtwoord vraagt de pagina om in te loggen. De gebruikersnaam is altijd <b>ropelight</b>.
+        Vergeten? Typ in de seri&euml;le monitor (Arduino IDE, 115200) <b>wachtwoord wissen</b>.</p>
+      <input type="password" id="pw1" maxlength="32" placeholder="nieuw wachtwoord (max. 32 tekens)" autocomplete="new-password">
+      <input type="password" id="pw2" maxlength="32" placeholder="nog een keer" autocomplete="new-password">
+      <div class="mini"><button class="btn" id="pwSave">Wachtwoord instellen</button><button class="btn" id="pwOff" hidden>Uit zetten</button></div>
+      <small id="pwdInfo"></small>
+    </div>
+    <div class="card"><h3>Back-up</h3>
+      <p class="muted">Volledig: alle instellingen plus alle ontwerpen (groepen, sc&egrave;nes, shows, posities). Wifi zit er niet in.</p>
+      <div class="mini"><button class="btn" id="bkFull">Volledige back-up downloaden</button>
+        <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Volledige back-up terugzetten<input type="file" id="bkRestore" accept=".txt,text/plain" hidden></label></div>
+      <small id="bkInfo"></small>
+      <h3>Alleen instellingen</h3>
+      <div class="mini"><a class="btn" href="/api/backup" style="flex:1;padding:8px 4px;font-size:13px">Alleen instellingen downloaden</a>
+        <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Alleen instellingen terugzetten<input type="file" id="aRestore" accept=".txt,text/plain" hidden></label></div>
+    </div>
+    <div class="card"><h3>Firmware bijwerken</h3>
+      <p class="muted">Kies een .bin-bestand (in de Arduino IDE: Schets &rarr; Gecompileerd binair bestand exporteren).
+        <span class="warn">Sluit de pagina niet tijdens het bijwerken.</span> Daarna herstart RopeLight vanzelf.</p>
+      <label class="btn" id="fwPick">Firmware-bestand kiezen<input type="file" id="fwFile" accept=".bin,application/octet-stream" hidden></label>
+      <div class="pbar" id="fwProg" hidden><i></i></div>
+      <small id="fwInfo"></small>
+    </div>
+    <div class="card" id="about">
+      <div id="aboutLogo"></div>
+      <p style="margin:2px 0 6px">Lichtslangen in elke vorm, aangestuurd door een ESP32-C3. Met een filmpje bepaalt de
+        scanner waar elke led zit; daardoor bewegen animaties, scènes en demo's over de vorm van je figuur
+        in plaats van alleen langs de strip. Het eerste ontwerp: een fietsende kerstman met 516 leds.</p>
+      <p style="margin:2px 0 6px">Gemaakt door <b id="aboutName"></b>. <span id="aboutLinks"></span></p>
+      <small id="aboutFw"></small>
+    </div>
+    <div class="card"><h3>Live</h3>
+      <div class="spark">
+        <div><small><span>Wifi-signaal</span><span id="gRssi"></span></small><canvas id="cRssi" width="300" height="44"></canvas></div>
+        <div><small><span>Vrij geheugen</span><span id="gHeap"></span></small><canvas id="cHeap" width="300" height="44"></canvas></div>
+        <div><small><span>Beelden per seconde</span><span id="gFps"></span></small><canvas id="cFps" width="300" height="44"></canvas></div>
+        <div><small><span>Geschatte stroom</span><span id="gAmp"></span></small><canvas id="cAmp" width="300" height="44"></canvas></div>
+      </div>
+    </div>
+    <div id="dbgCards"></div>
+    <div class="card"><h3>Logboek <small><label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="logFollow" checked style="width:auto"> automatisch meescrollen</label></small></h3>
+      <div id="log"></div>
+      <div class="mini"><button class="btn" id="logClear">Scherm leegmaken</button></div>
+    </div>
+    <div class="card"><h3>Led zoeken</h3>
+      <label class="sw"><input type="checkbox" id="findTap"> Tik op het voorbeeld om de led op die plek te vinden</label>
+      <div class="row"><input type="number" id="findNr" min="0" max="515" placeholder="led-nummer" style="width:130px">
+        <button class="btn" id="findGo" style="padding:9px 14px">Laat oplichten</button>
+        <button class="btn" id="findStop" style="padding:9px 14px">Stop</button></div>
+      <small id="findInfo"></small>
+    </div>
+    <div class="card"><h3>Acties</h3>
+      <div class="mini"><button class="btn" id="aTest">Testpatroon</button><button class="btn" id="aGap">Hapering resetten</button><button class="btn" id="aRestart">Herstarten</button></div>
+      <div class="mini"><button class="btn" id="aFactory" style="background:#5a1a17">Fabrieksinstellingen (wifi blijft)</button></div>
+      <small id="actInfo"></small>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button data-t="t-anim" class="sel"><b>&#10024;</b>Spelen</button>
+  <button data-t="t-design"><b>&#9999;&#65039;</b>Maken</button>
+  <button data-t="t-set"><b>&#9881;</b>Instellen</button>
+  <button data-t="t-debug"><b>&#128736;</b>Systeem</button>
+</nav>
+
+<script>window.RL_LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100"> <defs><linearGradient id="tx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".6" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe196"/></linearGradient></defs> <g transform="translate(0,0)"> <defs> <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1726"/><stop offset="1" stop-color="#0b0b10"/></linearGradient> <linearGradient id="rope" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#5adcd2"/></linearGradient> <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.6"/></filter> </defs> <rect width="100" height="100" rx="22" fill="url(#bg)"/> <path d="M13 87 C18 52 48 26 68 36 C90 48 78 84 52 76 C28 69 44 22 88 13" fill="none" stroke="url(#rope)" stroke-width="9" stroke-linecap="round" opacity=".35" filter="url(#glow)"/> <path d="M13 87 C18 52 48 26 68 36 C90 48 78 84 52 76 C28 69 44 22 88 13" fill="none" stroke="#2a2433" stroke-width="5" stroke-linecap="round"/> <g filter="url(#glow)" opacity=".9"><circle cx="13.0" cy="87.0" r="3.1" fill="#ff5a4f"/><circle cx="14.6" cy="79.0" r="3.1" fill="#ff614e"/><circle cx="17.2" cy="71.0" r="3.1" fill="#ff684e"/><circle cx="20.5" cy="63.5" r="3.1" fill="#ff6e4d"/><circle cx="24.9" cy="56.3" r="3.1" fill="#ff754d"/><circle cx="29.9" cy="49.7" r="3.1" fill="#ff7c4c"/><circle cx="35.8" cy="43.8" r="3.1" fill="#ff834b"/><circle cx="42.5" cy="38.9" r="3.1" fill="#ff8a4b"/><circle cx="50.1" cy="35.3" r="3.1" fill="#ff914a"/><circle cx="58.3" cy="33.8" r="3.1" fill="#ff9749"/><circle cx="66.3" cy="35.3" r="3.1" fill="#ff9e49"/><circle cx="73.2" cy="39.9" r="3.1" fill="#ffa548"/><circle cx="77.9" cy="46.8" r="3.1" fill="#ffac48"/><circle cx="79.5" cy="55.0" r="3.1" fill="#ffb347"/><circle cx="78.2" cy="63.1" r="3.1" fill="#ffb850"/><circle cx="74.1" cy="70.3" r="3.1" fill="#ffbd59"/><circle cx="67.5" cy="75.4" r="3.1" fill="#ffc362"/><circle cx="59.5" cy="77.1" r="3.1" fill="#ffc86b"/><circle cx="51.3" cy="75.8" r="3.1" fill="#ffcd74"/><circle cx="44.4" cy="71.2" r="3.1" fill="#ffd27d"/><circle cx="41.2" cy="63.6" r="3.1" fill="#ffd886"/><circle cx="41.2" cy="55.4" r="3.1" fill="#ffdd8f"/><circle cx="43.6" cy="47.3" r="3.1" fill="#f9e198"/><circle cx="47.3" cy="40.1" r="3.1" fill="#e3e0a0"/><circle cx="52.4" cy="33.3" r="3.1" fill="#ccdfa9"/><circle cx="58.3" cy="27.4" r="3.1" fill="#b5dfb1"/><circle cx="64.8" cy="22.5" r="3.1" fill="#9edeb9"/><circle cx="72.0" cy="18.4" r="3.1" fill="#88ddc1"/><circle cx="79.8" cy="15.2" r="3.1" fill="#71ddca"/><circle cx="87.7" cy="13.1" r="3.1" fill="#5adcd2"/></g> <g><circle cx="13.0" cy="87.0" r="1.9" fill="#ff5a4f"/><circle cx="14.6" cy="79.0" r="1.9" fill="#ff614e"/><circle cx="17.2" cy="71.0" r="1.9" fill="#ff684e"/><circle cx="20.5" cy="63.5" r="1.9" fill="#ff6e4d"/><circle cx="24.9" cy="56.3" r="1.9" fill="#ff754d"/><circle cx="29.9" cy="49.7" r="1.9" fill="#ff7c4c"/><circle cx="35.8" cy="43.8" r="1.9" fill="#ff834b"/><circle cx="42.5" cy="38.9" r="1.9" fill="#ff8a4b"/><circle cx="50.1" cy="35.3" r="1.9" fill="#ff914a"/><circle cx="58.3" cy="33.8" r="1.9" fill="#ff9749"/><circle cx="66.3" cy="35.3" r="1.9" fill="#ff9e49"/><circle cx="73.2" cy="39.9" r="1.9" fill="#ffa548"/><circle cx="77.9" cy="46.8" r="1.9" fill="#ffac48"/><circle cx="79.5" cy="55.0" r="1.9" fill="#ffb347"/><circle cx="78.2" cy="63.1" r="1.9" fill="#ffb850"/><circle cx="74.1" cy="70.3" r="1.9" fill="#ffbd59"/><circle cx="67.5" cy="75.4" r="1.9" fill="#ffc362"/><circle cx="59.5" cy="77.1" r="1.9" fill="#ffc86b"/><circle cx="51.3" cy="75.8" r="1.9" fill="#ffcd74"/><circle cx="44.4" cy="71.2" r="1.9" fill="#ffd27d"/><circle cx="41.2" cy="63.6" r="1.9" fill="#ffd886"/><circle cx="41.2" cy="55.4" r="1.9" fill="#ffdd8f"/><circle cx="43.6" cy="47.3" r="1.9" fill="#f9e198"/><circle cx="47.3" cy="40.1" r="1.9" fill="#e3e0a0"/><circle cx="52.4" cy="33.3" r="1.9" fill="#ccdfa9"/><circle cx="58.3" cy="27.4" r="1.9" fill="#b5dfb1"/><circle cx="64.8" cy="22.5" r="1.9" fill="#9edeb9"/><circle cx="72.0" cy="18.4" r="1.9" fill="#88ddc1"/><circle cx="79.8" cy="15.2" r="1.9" fill="#71ddca"/><circle cx="87.7" cy="13.1" r="1.9" fill="#5adcd2"/></g> </g> <text x="118" y="56" font-family="\'Segoe UI\',system-ui,sans-serif" font-size="40" font-weight="700" fill="url(#tx)">RopeLight</text> <text x="120" y="84" font-family="\'Segoe UI\',system-ui,sans-serif" font-size="21" font-weight="400" letter-spacing="7" fill="#b9b3c6">STUDIO</text> </svg>';</script>
+<script src="opts.js"></script>
+<script src="opts2.js"></script>
+<script>
+"use strict";
+const groups = [
+  ["Vorm", [[6, "Kleuren"], [10, "Glans"], [34, "Hartslag"], [19, "Ademgolf"], [20, "Twinkel"]]],
+  ["Winter", [[18, "Sneeuw"], [37, "Rijp"], [38, "Sterrenhemel"], [39, "Cadeautjes"], [36, "Kerstboom"],
+              [35, "Snoepstok"], [26, "Noorderlicht"], [27, "Kaarsjes"]]],
+  ["Vuur", [[11, "Vuurwerkpijl"], [12, "Vuurrad"], [13, "Vuurwerkshow"], [24, "Vuur"], [25, "Bliksem"]]],
+  ["Kleur", [[2, "Regenboog"], [40, "Lavalamp"], [41, "Plasma"], [42, "Kleurenwiel"], [43, "Discobal"],
+             [44, "Spotlicht"], [21, "Kleurverf"]]],
+  ["Beweging", [[3, "Links &rarr; rechts"], [4, "Boven &rarr; onder"], [5, "Vanuit midden"], [14, "Stuiterlijnen"],
+                [15, "Radar"], [16, "Scanner"], [17, "Stuiterbal"], [29, "Meteoren"], [30, "Ruitenwisser"],
+                [31, "Explosie"], [45, "Vijver"], [49, "Wind"], [50, "Matrix"]]],
+  ["Natuur", [[52, "Vuurvliegjes"], [53, "Golven aan zee"], [54, "Zonsopkomst"], [55, "Herfstbladeren"],
+              [56, "Onweer op afstand"], [69, "Waterval"], [70, "Bloei"], [72, "Getijden"]]],
+  ["Ruimte", [[57, "Warp-snelheid"], [58, "Zwart gat"], [59, "Pulsar"], [60, "Caleidoscoop"], [63, "Vuurtoren"]]],
+  ["Techniek", [[73, "Radar met echo's"], [74, "Hartmonitor"], [75, "Laserscan"], [76, "Glitch"], [77, "Laadbalk"],
+                [78, "Hologram"], [71, "Zandloper"]]],
+  ["Spel", [[28, "Pac-Man"], [46, "Snake"], [47, "Tetris"], [48, "Pingpong"], [61, "Mieren"], [62, "Botsautootjes"],
+            [65, "Domino"], [79, "Tikkertje"], [80, "Schilder"], [81, "Doolhof-oplosser"], [82, "Kettingreactie"], [83, "Memory"]]],
+  ["Feest", [[64, "Stadionwave"], [66, "Confetti-kanon"], [67, "Glitterbal"], [68, "Neonbord"], [84, "Lichtjesparade"],
+             [85, "Valentijn"], [86, "Halloween"], [87, "Pasen"], [88, "Koningsdag"]]],
+  ["Overig", [[33, "Klok"], [32, "Aftellen"], [0, "Looplicht"], [1, "Scanpatroon"]]],
+];
+// Animaties die alleen werken op groepen met een rol (wiel, zwaai, trap, puls). Ze horen bij een
+// ontwerp, niet in de algemene lijst: je gebruikt ze als laag in een scène (tabblad Ontwerp).
+const ROLE_ANIMS = [[7, "Zwaaien"], [8, "Wielen"], [9, "Fietsen"], [23, "Ho-ho-ho"]];
+const $ = id => document.getElementById(id);
+let curMode = -1, favs = [], favPlaying = -1, editFavs = false;
+const FAVG = -1;                                   // groepnummer van "Favorieten"
+const SHOWG = -3;                                  // groepnummer van "Shows"
+const SCNG = -2;                                   // groepnummer van "Scènes"
+const PRGG = -4;                                   // groepnummer van "Demo's" (blocks.js)
+const isOff = m => typeof modeOff === "function" && window.dzRoles !== undefined && modeOff(m, window.dzRoles);
+const dzScenes = () => (typeof dz !== "undefined" && dz.scenes) || [];
+const dzShows = () => (typeof dz !== "undefined" && dz.shows) || [];
+
+// ---- tabbladen onderaan
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("sel", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("sel", t.id === b.dataset.t));
+  if (window.toolOff) toolOff();                       // leds verslepen (tools.js) uit bij elk ander tabblad
+  if (b.dataset.t !== "t-design" && typeof stopEdit === "function") stopEdit();
+  if (b.dataset.t === "t-design" && typeof renderDesign === "function") renderDesign();
+  if (b.dataset.t === "t-set" && typeof renderSlots === "function") renderSlots();
+  $("panel").scrollTop = 0;
+});
+
+// ---- animaties: groepen als chips, knoppen eronder
+let curGroup = 0;
+function renderChips() {
+  $("chips").innerHTML = "";
+  const add = (title, g) => {
+    const c = document.createElement("button"); c.textContent = title; c.onclick = () => showGroup(g);
+    c.classList.toggle("sel", g === curGroup); $("chips").appendChild(c);
+  };
+  if (favs.length) add("\u2605 Favorieten", FAVG);
+  if (dzScenes().length) add("\ud83c\udfac Sc\u00e8nes", SCNG);
+  add("⭐ Shows", SHOWG);
+  if (typeof dz !== "undefined" && (dz.progs || []).length) add("🧩 Demo's", PRGG);
+  groups.forEach(([title], i) => { if (catOn(title)) add(title, i); });
+}
+// Animatiegroepen aan/uit (Instellen); de lijst staat op RopeLight zelf
+let catOff = new Set();
+const catOn = title => !catOff.has(title);
+function renderCats() {
+  const box = $("cats"); if (!box) return;
+  box.innerHTML = "";
+  groups.forEach(([title, items]) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" ${catOn(title) ? "checked" : ""}> ${title} <small>(${items.length})</small>`;
+    l.querySelector("input").onchange = e => {
+      e.target.checked ? catOff.delete(title) : catOff.add(title);
+      post("/api/catoff?list=" + encodeURIComponent([...catOff].join(",")));
+      renderChips();
+    };
+    box.appendChild(l);
+  });
+}
+function showGroup(g) {
+  curGroup = g; renderChips();
+  $("modes").innerHTML = "";
+  $("modes").classList.toggle("editing", g === FAVG && editFavs);
+  if (g === SCNG) {
+    dzScenes().forEach((sc, i) => {
+      const b = document.createElement("button"); b.textContent = sc.name;
+      if (curMode === 51 && window.curSceneIdx === i) b.className = "on";
+      b.onclick = () => post("/api/scene/play?i=" + i);
+      $("modes").appendChild(b);
+    });
+    $("opts").innerHTML = '<p class="muted" style="font-size:13px">Scènes maak en bewerk je bij Maken &rarr; Scènes.</p>';
+    return;
+  }
+  if (g === PRGG && window.progGroup) { progGroup($("modes"), $("opts")); return; }
+  if (g === SHOWG) {
+    dzShows().forEach((sh, i) => {
+      const b = document.createElement("button"); b.textContent = sh.name;
+      if (curMode === 22 && window.curShowIdx === i) b.className = "on";
+      b.onclick = () => post("/api/showdef/play?i=" + i);
+      $("modes").appendChild(b);
+    });
+    $("opts").innerHTML = '<p class="muted" style="font-size:13px">' + (dzShows().length ? "" : "Nog geen shows. ") +
+      "Shows maak en bewerk je bij Maken &rarr; Shows. Tijdvakken met een show stel je in bij Instellen.</p>";
+    return;
+  }
+  if (g === FAVG) {
+    for (const f of favs.filter(f => !isOff(f.m))) {
+      const b = document.createElement("button"); b.className = "fav" + (f.i === favPlaying ? " on" : "");
+      b.innerHTML = f.name + '<span class="x" title="Verwijderen">&times;</span>';
+      b.onclick = e => {
+        if (e.target.classList.contains("x")) {
+          if (confirm(`Favoriet "${f.name}" verwijderen?`)) favPost("/api/fav/del?i=" + f.i);
+        } else post("/api/fav/play?i=" + f.i);
+      };
+      $("modes").appendChild(b);
+    }
+    const ed = document.createElement("button"); ed.textContent = editFavs ? "Klaar" : "Bewerken";
+    ed.onclick = () => { editFavs = !editFavs; showGroup(FAVG); }; $("modes").appendChild(ed);
+    $("opts").innerHTML = "";
+    return;
+  }
+  for (const [m, n] of groups[g][1]) {
+    if (isOff(m)) continue;                         // rol ontbreekt in dit ontwerp
+    const b = document.createElement("button"); b.innerHTML = n; b.dataset.m = m;
+    if (m === curMode) b.className = "on";
+    b.onclick = async () => { await post("/api/mode?m=" + m); renderOpts(m); };
+    $("modes").appendChild(b);
+  }
+  renderOpts(curMode >= 0 && groups[g][1].some(([m]) => m === curMode) ? curMode : -1);
+}
+showGroup(0);
+renderCats();
+
+// ---- opties van de gekozen animatie
+const modeName = m => { if (m === 22) return "Show"; if (m === 51) return "Sc\u00e8ne"; const x = groups.flatMap(g => g[1]).concat(ROLE_ANIMS).find(([k]) => k === m); return x ? x[1] : "animatie " + m; };
+async function renderOpts(m) {
+  const box = $("opts"), defs = OPTS[m];
+  if (!defs) { box.innerHTML = ""; return; }
+  const cur = await (await fetch("/api/opts?m=" + m)).json();
+  const val = k => (cur.set >> k) & 1 ? cur.v[k] : optDefaultByte(defs[k]);
+  const send = (k, v) => fetch(`/api/opts?m=${m}&k=${k}&v=${v}`, {method: "POST"}).then(() => { barOptsKey = ""; });
+  box.innerHTML = `<h3>Opties: ${modeName(m)}</h3>`;
+  const more = document.createElement("details"); more.innerHTML = "<summary>Meer opties</summary>";
+  defs.forEach((o, k) => {
+    const [name, type, , extra] = o, v = val(k), d = document.createElement("div"); d.className = "opt";
+    if (type === "S") {
+      d.innerHTML = `<div class="lab"><span>${name}</span><span>${Math.round(v / 2.55)}%</span></div><input type="range" min="0" max="255" value="${v}">`;
+      const r = d.querySelector("input"), lab = d.querySelector(".lab span:last-child");
+      r.oninput = () => lab.textContent = Math.round(r.value / 2.55) + "%"; r.onchange = () => send(k, r.value);
+    } else if (type === "A") {
+      d.innerHTML = `<label class="sw"><input type="checkbox" ${v ? "checked" : ""}> ${name}</label>`;
+      const c = d.querySelector("input"); c.onchange = () => send(k, c.checked ? 1 : 0);
+    } else if (type === "K") {
+      d.innerHTML = `<div class="lab"><span>${name}</span></div><select>${extra.map((x, i) => `<option value="${i}" ${i === v ? "selected" : ""}>${x}</option>`).join("")}</select>`;
+      const sel = d.querySelector("select"); sel.onchange = () => send(k, sel.value);
+    } else if (type === "C") {
+      d.innerHTML = `<div class="lab"><span>${name}</span></div><input type="range" class="hue" min="0" max="255" value="${v}">`;
+      const r = d.querySelector("input"); r.onchange = () => send(k, r.value);
+    } else if (type === "N") {
+      d.innerHTML = `<div class="lab"><span>${name}</span></div><div class="num"><button class="btn">&minus;</button><span>${v}</span><button class="btn">+</button></div>`;
+      const [minus, plus] = d.querySelectorAll("button"), out = d.querySelector(".num span");   // het getal, niet de naam
+      const step = dir => { const cur = parseInt(out.textContent, 10); const n = Math.min(extra[1], Math.max(extra[0], (isNaN(cur) ? extra[0] : cur) + dir)); out.textContent = n; send(k, n); };
+      minus.onclick = () => step(-1); plus.onclick = () => step(1);
+    }
+    (k < 3 ? box : more).appendChild(d);
+  });
+  if (defs.length > 3) box.appendChild(more);
+  const row = document.createElement("div"); row.className = "mini";
+  row.innerHTML = '<button class="btn">Standaard</button><button class="btn">&#9733; Bewaar als favoriet</button>';
+  const [reset, fav] = row.querySelectorAll("button");
+  reset.onclick = async () => { await fetch(`/api/opts?m=${m}&reset=1`, {method: "POST"}); renderOpts(m); };
+  fav.onclick = async () => {
+    const name = prompt("Naam voor deze favoriet (letters, cijfers, spaties):", modeName(m).replace(/&[^;]+;/g, ""));
+    if (name === null) return;
+    const r = await fetch(`/api/fav/save?m=${m}&name=${encodeURIComponent(name)}`, {method: "POST"});
+    if (!r.ok) { alert(await r.text()); return; }
+    favs = await r.json(); renderChips();
+  };
+  box.appendChild(row);
+}
+async function favPost(u) { const r = await fetch(u, {method: "POST"}); favs = await r.json(); showGroup(favs.length || curGroup !== FAVG ? curGroup : 0); }
+async function loadFavs() { favs = await (await fetch("/api/favs")).json(); renderChips(); }
+
+// naam van een onderdeel van een show: animatie, favoriet (100+) of scène (140+)
+const keyName = k => k >= 160 ? "&#129513; " + (window.progName ? progName(k - 160) : "demo") : k >= 140 ? "&#127916; " + (typeof dzSceneName === "function" ? dzSceneName(k - 140) : "scène")
+  : k >= 100 ? "&#9733; " + ((favs.find(f => f.i === k - 100) || {}).name || "favoriet") : modeName(k);
+
+// ---- instellingen
+$("br").onchange = () => post("/api/bright?b=" + $("br").value);
+$("sp").oninput = () => $("spv").textContent = $("sp").value + "%";
+$("sp").onchange = () => post("/api/speed?s=" + $("sp").value);
+$("hue").onchange = () => post("/api/hue?h=" + $("hue").value);
+const sched = () => post("/api/schedule?" + new URLSearchParams({on: $("schedOn").checked ? 1 : 0,
+  start: $("t1").value, end: $("t2").value, ny: $("ny").checked ? 1 : 0}));
+$("schedOn").onchange = sched; $("t1").onchange = sched; $("t2").onchange = sched; $("ny").onchange = sched;
+
+async function post(u) { await fetch(u, {method: "POST"}); load(); }
+async function load() {
+  const s = await (await fetch("/api/status")).json();
+  const co = new Set((s.cat_off || "").split(",").filter(Boolean));
+  if ([...co].join() !== [...catOff].join()) {
+    catOff = co; renderChips(); renderCats();
+    if (curGroup >= 0 && !catOn(groups[curGroup][0])) showGroup(FAVG > -99 ? groups.findIndex(([t]) => catOn(t)) : 0);
+  }
+  const rolesChanged = window.dzRoles !== s.roles;
+  window.dzRoles = s.roles; window.curSceneIdx = s.scene; window.curShowIdx = s.show;
+  if (load.profile !== undefined && load.profile !== s.profile && typeof loadDesign === "function") { loadMap(); loadDesign(); }
+  load.profile = s.profile;
+  if (rolesChanged && curMode !== -1) showGroup(curGroup);
+  if (curMode === -1) {                          // eerste keer: open de groep van de huidige modus
+    const g = s.mode === 22 ? SHOWG : groups.findIndex(([, items]) => items.some(([m]) => m === s.mode));
+    curMode = s.mode; showGroup(g === -1 ? 0 : g);
+  }
+  const modeChanged = curMode !== s.mode;
+  curMode = s.mode; favPlaying = s.fav;
+  if (curGroup >= 0) document.querySelectorAll("#modes button").forEach(b => b.className = +b.dataset.m === s.mode ? "on" : "");
+  else document.querySelectorAll("#modes .fav").forEach((b, i) => b.classList.toggle("on", favs[i] && favs[i].i === s.fav));
+  if (curGroup === SCNG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 51 && s.scene === i ? "on" : "");
+  if (curGroup === SHOWG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 22 && s.show === i ? "on" : "");
+  if (curGroup === PRGG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.prog === i ? "on" : "");
+  document.querySelectorAll("#slots .slot").forEach((r, i) => r.classList.toggle("act", s.slot === i));
+  if (modeChanged && curGroup >= 0 && groups[curGroup][1].some(([m]) => m === s.mode)) renderOpts(s.mode);
+  const name = groups.flatMap(g => g[1]).find(([m]) => m === s.mode);
+
+  $("br").value = s.bright; $("sp").value = s.speed; $("spv").textContent = s.speed + "%";
+  $("hue").value = s.hue;
+  $("schedOn").checked = s.sched; $("t1").value = s.sched_on; $("t2").value = s.sched_off; $("ny").checked = s.newyear;
+  $("clock").textContent = s.time ? `Tijd op RopeLight: ${s.time}` : "Tijd nog onbekend (geen internet?)";
+  $("st").textContent = `wifi: ${s.wifi} · ${s.ip} · ${s.leds} leds`;
+  $("mapinfo").textContent = `Huidige posities: ${s.map}`;
+}
+async function wifi() {
+  const q = new URLSearchParams({ssid: $("ssid").value, pass: $("pass").value});
+  await fetch("/api/wifi?" + q, {method: "POST"}); $("st").textContent = "Opgeslagen, RopeLight herstart...";
+}
+
+// ---- tik op het voorbeeld: rimpeling op die plek op de echte RopeLight
+$("live").addEventListener("pointerdown", e => {
+  const r = $("live").getBoundingClientRect(), side = Math.min(r.width, r.height);
+  const ox = r.left + (r.width - side) / 2, oy = r.top + (r.height - side) / 2;
+  const x = (e.clientX - ox) / side * 256, y = (e.clientY - oy) / side * 256;
+  if (x < 0 || y < 0 || x > 256 || y > 256) return;
+  if (window.toolPointer && toolPointer("down", x, y)) { $("live").setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if (window.designPointer && designPointer("down", x, y)) { $("live").setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if ($("findTap").checked && pos.length) {             // led zoeken: dichtstbijzijnde led
+    let best = 0, bd = 1e9;
+    pos.forEach(([px, py], i) => { const d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = i; } });
+    findLed(best);
+    return;
+  }
+  fetch(`/api/tap?x=${x.toFixed(0)}&y=${y.toFixed(0)}&h=${Math.floor(Math.random() * 65536)}`, {method: "POST"});
+});
+
+function livePos(e) {
+  const r = $("live").getBoundingClientRect(), side = Math.min(r.width, r.height);
+  return [(e.clientX - r.left - (r.width - side) / 2) / side * 256, (e.clientY - r.top - (r.height - side) / 2) / side * 256];
+}
+$("live").addEventListener("pointermove", e => { if (window.toolPointer && toolPointer("move", ...livePos(e))) return; if (window.designPointer) designPointer("move", ...livePos(e)); });
+$("live").addEventListener("pointerup", e => { if (window.toolPointer && toolPointer("up", ...livePos(e))) return; if (window.designPointer) designPointer("up", ...livePos(e)); });
+$("live").addEventListener("pointercancel", e => { if (window.toolPointer) toolPointer("up", ...livePos(e)); });
+
+// ---- live meekijken: echte led-kleuren op hun positie
+let pos = [];
+async function loadMap() {
+  const t = await (await fetch("/api/map")).text();
+  pos = t.trim().split("\n").map(l => l.split(" ").map(Number));
+}
+function drawLeds(rgb) {
+  const cv = $("live"), ctx = cv.getContext("2d"), S = cv.width / 256;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = "lighter";            // overlappende gloed telt op, zoals echt licht
+  for (let i = 0; i < pos.length; i++) {
+    const r = rgb[3 * i], g = rgb[3 * i + 1], b = rgb[3 * i + 2];
+    const x = (pos[i][0] + 0.5) * S, y = (pos[i][1] + 0.5) * S;
+    if (r + g + b === 0) { ctx.fillStyle = "#222"; ctx.fillRect(x - 1, y - 1, 2, 2); continue; }
+    const grd = ctx.createRadialGradient(x, y, 0, x, y, 7);
+    grd.addColorStop(0, `rgba(${r},${g},${b},1)`); grd.addColorStop(0.35, `rgba(${r},${g},${b},0.5)`);
+    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd; ctx.fillRect(x - 7, y - 7, 14, 14);
+  }
+}
+let frames = 0, lastFps = performance.now();
+async function liveLoop() {
+  while (true) {
+    if (window.toolDraw && pos.length && toolDraw()) { await new Promise(r => setTimeout(r, 40)); continue; }
+    if (window.designDraw && pos.length && designDraw()) { await new Promise(r => setTimeout(r, 40)); continue; }
+    if ($("liveOn").checked && !document.hidden && pos.length) {
+      try { drawLeds(new Uint8Array(await (await fetch("/api/pixels")).arrayBuffer())); frames++; }
+      catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+    }
+    const now = performance.now();
+    if (now - lastFps > 2000) { $("fps").textContent = frames ? `(${(frames * 1000 / (now - lastFps)).toFixed(0)} beelden/s)` : ""; frames = 0; lastFps = now; }
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+// ---- Debug-tabblad
+// Over: vul hier je eigen gegevens in (lege velden worden niet getoond)
+const ABOUT = {
+  name: "Eric Bruggema",
+  links: [["GitHub", ""], ["Facebook", ""], ["Website", ""]],   // [naam, adres]
+};
+$("aboutLogo").innerHTML = window.RL_LOGO.replace("<svg ", '<svg style="width:230px;height:auto;display:block;margin:2px 0 4px" ');
+$("aboutName").textContent = ABOUT.name;
+$("aboutLinks").innerHTML = ABOUT.links.filter(l => l[1]).map(([n, u]) =>
+  `<a href="${u}" target="_blank" rel="noopener">${n === "GitHub" ? "&#11088; GitHub (geef een ster)" : n}</a>`).join("");
+
+const hist = {rssi: [], heap: [], fps: [], amps: []};
+function spark(id, data, lo, hi, color) {
+  const c = $(id), x = c.getContext("2d"), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  if (data.length < 2) return;
+  x.strokeStyle = color; x.lineWidth = 2; x.beginPath();
+  data.forEach((v, i) => {
+    const px = i / (60 - 1) * W, py = H - 3 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo || 1) * (H - 6);
+    i ? x.lineTo(px, py) : x.moveTo(px, py);
+  });
+  x.stroke();
+}
+const WIFI_REASON = {0: "-", 2: "authenticatie verlopen", 8: "zelf losgekoppeld", 15: "handshake time-out (wachtwoord?)",
+  200: "geen signaal meer", 201: "netwerk niet gevonden", 202: "authenticatie mislukt", 204: "handshake time-out", 210: "beveiliging past niet"};
+const kb = b => (b / 1024).toFixed(1) + " KB", mb = b => (b / 1048576).toFixed(2) + " MB";
+const dur = s => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + "d " : "") + h + "u " + m + "m"; };
+function card(title, rows) {
+  return `<div class="card"><h3>${title}</h3><table class="kv">` + rows.filter(Boolean).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("") + "</table></div>";
+}
+function renderDebug(d) {
+  for (const [k, v] of [["rssi", d.rssi], ["heap", d.heap_free / 1024], ["fps", d.fps], ["amps", d.amps]]) {
+    hist[k].push(v); if (hist[k].length > 60) hist[k].shift();
+  }
+  const sig = d.rssi > -60 ? "ok" : d.rssi > -75 ? "warn" : "bad";
+  $("gRssi").innerHTML = `<span class="${sig}">${d.rssi} dBm</span>`; $("gHeap").textContent = kb(d.heap_free);
+  $("gFps").textContent = d.fps; $("gAmp").textContent = d.amps + " A";
+  spark("cRssi", hist.rssi, -90, -30, "#6af"); spark("cHeap", hist.heap, 0, d.heap_total / 1024, "#6c6");
+  spark("cFps", hist.fps, 0, 70, "#fc6"); spark("cAmp", hist.amps, 0, Math.max(2, ...hist.amps) * 1.2, "#f76");
+  $("aboutFw").textContent = "Firmware " + d.fw;
+  const parts = d.partitions.map(([l, a, sz]) => `${l} <small>(${kb(sz)} op 0x${a.toString(16)})</small>`).join("<br>");
+  $("dbgCards").innerHTML =
+    card("Hardware", [["Chip", d.chip], ["Kloksnelheid", d.cpu_mhz + " MHz"], ["Flash", `${d.flash_mb} MB, ${d.flash_mhz} MHz`],
+      ["Temperatuur chip", `<span class="${d.temp_c > 70 ? "bad" : d.temp_c > 55 ? "warn" : "ok"}">${d.temp_c} &deg;C</span>`],
+      ["MAC-adres", d.mac], ["Laatste herstart", `<span class="${/crash|watchdog|brown/.test(d.reset) ? "bad" : ""}">${d.reset}</span>`],
+      ["Aan sinds", dur(d.uptime_s)]]) +
+    card("Geheugen", [["Werkgeheugen vrij", `${kb(d.heap_free)} van ${kb(d.heap_total)}`], ["Laagste ooit", kb(d.heap_min)],
+      ["Grootste vrije blok", `${kb(d.heap_block)} <small>(klein t.o.v. vrij = versnipperd)</small>`],
+      ["Stack hoofdlus vrij", d.stack_free + " bytes"]]) +
+    card("Opslag", [["Programma", `${mb(d.sketch)} gebruikt, ${mb(d.sketch_free)} ruimte voor updates`],
+      ["Instellingen (NVS)", `${d.nvs_used} van ${d.nvs_total} plekken`], ["Opties opgeslagen", d.opts_saved + " animaties"],
+      ["Favorieten", `${d.favs} van ${d.favs_max}`], ["Partities", parts]]) +
+    card("Software", [["Firmware", d.fw], ["Arduino-core", d.core], ["ESP-IDF", d.idf],
+      ["Webpagina's", `bediening ${kb(d.page_index)}, scanner ${kb(d.page_scan)} (gzip)`]]) +
+    card("Wifi", [["Netwerk", d.ssid || "-"], ["Signaal", `<span class="${sig}">${d.rssi} dBm</span>`], ["Kanaal", d.channel],
+      ["IP / router", `${d.ip} / ${d.gateway}`], ["DNS / masker", `${d.dns} / ${d.subnet}`], ["Naam", d.hostname],
+      ["Zendvermogen", d.txpower_dbm + " dBm"], ["Verbonden (keer)", d.wifi_connects],
+      ["Laatste verbreking", d.wifi_last_reason ? `${d.wifi_last_reason} (${WIFI_REASON[d.wifi_last_reason] || "?"})` : "-"],
+      d.ap_active && ["Eigen netwerk", `aan, ${d.ap_clients} apparaat/apparaten`]]) +
+    card("Leds en prestaties", [["Leds", d.leds], ["Beelden per seconde", d.fps], ["Versturen naar strip", (d.show_us / 1000).toFixed(1) + " ms"],
+      ["Rekentijd animatie", (d.anim_us / 1000).toFixed(1) + " ms"],
+      ["Langste hapering", `<span class="${d.max_gap_ms > 500 ? "bad" : d.max_gap_ms > 150 ? "warn" : "ok"}">${d.max_gap_ms} ms</span>`],
+      ["Geschatte stroom", `${d.amps} A (${(d.amps * 5).toFixed(1)} W bij 5 V); alles vol wit: ${d.amps_max} A`],
+      ["Helderheid", Math.round(d.bright / 2.55) + "%"]]) +
+    card("Map", [["Bron", d.map], ["Voorwiel (x, y, straal)", d.wheel1.join(", ")], ["Achterwiel", d.wheel2.join(", ")],
+      ["Buik (x, y, bereik)", d.belly.join(", ")], ["Gezicht", d.face.join(", ")],
+      ["Buren-netwerk", `gemiddeld ${d.nb_avg} buren per led${d.nb_lonely ? `, <span class="warn">${d.nb_lonely} leds zonder buren</span>` : ""}`]]) +
+    card("Tijd", [["Tijd", d.time_ok ? d.time : '<span class="warn">nog niet gesynchroniseerd</span>'],
+      ["Laatste synchronisatie", d.ntp_ago_s >= 0 ? dur(d.ntp_ago_s) + " geleden" : "-"], ["Tijdzone", d.tz],
+      ["Schema", d.sched ? (d.sleeping ? "aan, nu uit" : "aan, nu actief") : "uit"]]);
+  if (d.find_led >= 0) $("findInfo").textContent = `Led ${d.find_led} licht op (rood = led ervoor, blauw = led erna).`;
+}
+let logSeqNr = 0;
+async function pollLog() {
+  const t = await (await fetch("/api/log?since=" + logSeqNr)).text();
+  const nl = t.indexOf("\n"), next = +t.slice(0, nl), lines = t.slice(nl + 1);
+  if (lines) {
+    const box = $("log");
+    box.textContent += lines;
+    if (box.textContent.length > 60000) box.textContent = box.textContent.slice(-40000);
+    if ($("logFollow").checked) box.scrollTop = box.scrollHeight;
+  }
+  logSeqNr = next;
+}
+async function debugLoop() {
+  while (true) {
+    if ($("t-debug").classList.contains("sel") && !document.hidden) {
+      try { renderDebug(await (await fetch("/api/debug")).json()); await pollLog(); } catch (e) {}
+    }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+}
+async function findLed(i) {
+  $("findNr").value = i;
+  const r = await (await fetch("/api/findled?i=" + i, {method: "POST"})).json();
+  $("findInfo").textContent = `Led ${r.find_led} licht op (rood = led ervoor, blauw = led erna).`;
+}
+$("findGo").onclick = () => { if ($("findNr").value !== "") findLed(+$("findNr").value); };
+$("findStop").onclick = async () => { await fetch("/api/findled?stop=1", {method: "POST"}); $("findInfo").textContent = "Gestopt; de vorige animatie loopt weer."; };
+$("logClear").onclick = () => { $("log").textContent = ""; };
+const act = async (u, msg) => { const r = await fetch(u, {method: "POST"}); $("actInfo").textContent = msg || await r.text(); };
+$("aTest").onclick = () => act("/api/testpattern", "Testpatroon: led 0-9 rood, 10-19 groen, 20-29 blauw.");
+$("aGap").onclick = () => act("/api/debug/resetgap", "Langste hapering op 0 gezet.");
+$("aRestart").onclick = () => { if (confirm("RopeLight herstarten?")) act("/api/restart", "Herstarten... herlaad de pagina over 15 seconden."); };
+$("aRestore").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!confirm(`Back-up "${f.name}" terugzetten? RopeLight herstart daarna.`)) return;
+  const r = await fetch("/api/restore", {method: "POST", headers: {"Content-Type": "text/plain"}, body: await f.text()});
+  $("actInfo").textContent = await r.text();
+};
+$("aFactory").onclick = async () => {
+  if (!confirm("Alle instellingen, opties, favorieten, show en map wissen? Wifi blijft bewaard.")) return;
+  if (prompt('Typ "ja" om te bevestigen') !== "ja") return;
+  act("/api/factory?confirm=ja");
+};
+debugLoop();
+
+// ---- statusbalk: wat speelt er, met welke opties, hoe lang nog
+let st = null, stAt = 0, barOptsKey = "", barOptsHtml = "";
+const fmt = ms => { const t = Math.max(0, Math.round(ms / 1000)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+const optText = (o, v) => {
+  if (o[1] === "S") return Math.round(v / 2.55) + "%";
+  if (o[1] === "A") return v ? "aan" : "uit";
+  if (o[1] === "K") return o[3][v] ?? v;
+  if (o[1] === "C") return `<span style="color:hsl(${Math.round(v / 255 * 360)},100%,55%)">&#9632;</span>`;
+  return v;
+};
+async function barOpts(m, favI) {
+  const key = m + "/" + favI;
+  if (key === barOptsKey) return;
+  barOptsKey = key; barOptsHtml = "";
+  const defs = OPTS[m];
+  if (!defs) return;
+  if (favI >= 0) { barOptsHtml = "opties uit de favoriet"; return; }
+  try {
+    const cur = await (await fetch("/api/opts?m=" + m)).json();
+    barOptsHtml = defs.map((o, k) => {
+      const set = (cur.set >> k) & 1, v = set ? cur.v[k] : optDefaultByte(o);
+      return set ? `<b>${o[0]} ${optText(o, v)}</b>` : `${o[0]} ${optText(o, v)}`;
+    }).join(" &middot; ");
+  } catch (e) {}
+}
+function drawBar() {
+  if (!st) return;
+  const since = performance.now() - stAt, fv = favs.find(f => f.i === st.play_fav);
+  const inShow = st.mode === 22 && st.show_count > 0;
+  const showKey = inShow ? parseInt((st.show_seq || "").split(",")[st.show_pos - 1], 10) : NaN;
+  const now = (st.play === 32 && st.ny_active ? "&#127878; Oud en nieuw: " : "&#9654; ") +
+    (st.play === 51 ? "&#127916; " + (st.scene_name || "sc\u00e8ne") : fv ? "&#9733; " + fv.name + " (" + modeName(st.play) + ")"
+      : !isNaN(showKey) ? keyName(showKey) : modeName(st.play));
+  let tags = "";
+  if (inShow) tags += `<span class="tag red">Show ${st.show_name || ""} ${st.show_pos}/${st.show_count}</span>`;
+  else if (st.mode === 22) tags += '<span class="tag red">Show leeg</span>';
+  if (st.slot >= 0) tags += '<span class="tag">tijdvak</span>';
+  if (st.sleeping) tags += '<span class="tag red">uit volgens schema</span>';
+  $("bNow").innerHTML = now; $("bTags").innerHTML = tags;
+  const played = st.play_ms + since;
+  let prog = "";
+  if (st.mode === 22 && st.show_left_ms >= 0) {
+    const left = Math.max(0, st.show_left_ms - since), total = st.show_item_ms || st.show_s * 1000 || 1;
+    prog = `speelt ${fmt(played)} &middot; nog ${fmt(left)} tot de volgende`;
+    $("bProg").firstChild.style.width = Math.min(100, 100 * (total - left) / total) + "%";
+  } else if (st.scene_pos >= 0) {                     // scène met tijdlijn: plek in de cyclus
+    const p = (st.scene_pos + since / (st.scene_cycle_ms || 1) * 1000) % 1000;
+    prog = `speelt ${fmt(played)} &middot; tijdlijn ${(p / 1000 * st.scene_cycle_ms / 1000).toFixed(1)} van ${(st.scene_cycle_ms / 1000).toFixed(1)} s`;
+    $("bProg").firstChild.style.width = p / 10 + "%";
+  } else { prog = `speelt ${fmt(played)} &middot; doorlopend`; }
+  $("bProg").classList.toggle("loop", !(st.mode === 22 && st.show_left_ms >= 0) && !(st.scene_pos >= 0));
+  $("bTime").innerHTML = prog + (st.mode === 22 && st.show_rand ? " &middot; willekeurige volgorde" : "");
+  $("bOpts").innerHTML = barOptsHtml || "&nbsp;";
+  const sched = st.sched ? `schema ${st.sched_on}&ndash;${st.sched_off}` : "geen schema";
+  $("bInfo").innerHTML = `&#9728; ${Math.round(st.bright / 2.55)}% &middot; &#9193; ${st.speed}% &middot; ${sched}` +
+    (st.time ? ` &middot; &#128339; ${st.time}` : "") + (st.wifi !== "verbonden" ? ` &middot; wifi: ${st.wifi}` : "");
+  if (window.progBar) progBar(st);                    // speelt er een demo: naam, info en blok (blocks.js)
+}
+async function statusLoop() {
+  while (true) {
+    if (!document.hidden) {
+      try {
+        st = await (await fetch("/api/status")).json(); stAt = performance.now();
+        if (window.toolStatus) toolStatus(st);          // stroomlimiet en wachtwoord in Systeem (tools.js)
+        if (window.progStatus) progStatus(st);          // demo's: oplichten van blokken (blocks.js)
+        await barOpts(st.play, st.play_fav);
+      } catch (e) {}
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+}
+setInterval(drawBar, 250);
+
+loadFavs().then(load); setInterval(load, 15000); loadMap().then(liveLoop); statusLoop();
+</script>
+<script src="design.js"></script>
+<script src="tools.js"></script><script src="blocks.js"></script><script src="help.js"></script>
+<script src="sim.js"></script><script src="simui.js"></script>
+</body></html>
