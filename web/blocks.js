@@ -117,6 +117,16 @@
   const blockHelp = k => (window.BLOCK_HELP || {})[k] || "";
 
   // ------------------------------------------------------------------ tekst -> blokken
+  // namen van de animaties zoals in de firmware (MODE_NAMES in KerstmanLeds.ino; zelfde volgorde)
+  const MODE_KEYS = ["chase", "map", "rainbow", "sweepx", "sweepy", "center", "kleuren", "zwaai", "wielen", "fietsen", "glans",
+    "vuurwerkpijl", "vuurrad", "vuurwerkshow", "stuiterlijnen", "radar", "scanner", "stuiterbal", "sneeuw", "ademgolf", "twinkel",
+    "kleurverf", "show", "hohoho", "vuur", "bliksem", "noorderlicht", "kaarsjes", "pacman", "meteoren", "ruitenwisser", "explosie",
+    "aftellen", "klok", "hartslag", "snoepstok", "kerstboom", "rijp", "sterrenhemel", "cadeautjes", "lavalamp", "plasma",
+    "kleurenwiel", "discobal", "spotlicht", "vijver", "snake", "tetris", "pingpong", "wind", "matrix", "scene", "vuurvliegjes",
+    "zeegolven", "zonsopkomst", "herfstbladeren", "onweer", "warp", "zwartgat", "pulsar", "caleidoscoop", "mieren", "botsautos",
+    "vuurtoren", "stadionwave", "domino", "confetti", "glitterbal", "neonbord", "waterval", "bloei", "zandloper", "getijden",
+    "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram", "tikkertje", "schilder", "doolhof",
+    "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag"];
   let nid = 0;
   const mk = o => { o._id = ++nid; return o; };
   function reid(list) { list.forEach(n => { n._id = ++nid; if (n.kids) reid(n.kids); if (n.els) reid(n.els); }); return list; }
@@ -149,6 +159,21 @@
       return v;
     };
     const int = (...x) => Math.round(num(...x));
+    // nummer of naam (zoals de firmware: hoofdletters tellen niet, '_' = spatie; groep ook all/alles/alle)
+    const nameEq = (a, b) => String(a || "").toLowerCase() === String(b).replace(/_/g, " ").toLowerCase();
+    const ref = (kind, a, i, t, what) => {
+      const tok = a[i];
+      if (tok && !/^-?\d/.test(tok.v)) {
+        const v = tok.v;
+        if (kind === "group" && /^(all|alles|alle)$/i.test(v)) return 255;
+        const list = kind === "mode" ? MODE_KEYS.map(name => ({name})) : kind === "group" ? dz.groups : kind === "scene" ? dz.scenes
+          : kind === "show" ? dz.shows : null;
+        if (kind === "fav") { const f = favList().find(f => nameEq(f.name, v)); if (f) return f.i; }
+        else { const k = (list || []).findIndex(x => x && nameEq(x.name, v)); if (k >= 0) return k; }
+        err(tok, `onbekende ${what} '${v}'`);
+      }
+      return int(a, i, t, 0, 255, "een " + what);
+    };
     const hex6 = (a, i, t) => {
       const tok = a[i];
       if (!tok || !/^[0-9a-f]{6}$/i.test(tok.v)) err(tok || t, `bij '${t.v}' hoort een kleur als rrggbb (bv. ff0000)`);
@@ -205,22 +230,22 @@
       }
       switch (w) {
         case "play": {
-          const n = mk({t: "play", m: int(a, 0, t, 0, 255, "een animatienummer"), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden")), o: null, g: 255});
+          const n = mk({t: "play", m: ref("mode", a, 0, t, "animatie"), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden")), o: null, g: 255});
           for (const x of a.slice(2)) {
             const [k, v = ""] = x.v.split("=");
             if (k === "o" && /^[0-9a-f]{24}$/i.test(v)) n.o = v.match(/../g).map(h => parseInt(h, 16));
-            else if (k === "g" && /^\d+$/.test(v) && +v <= 255) n.g = +v;
+            else if (k === "g" && v) n.g = ref("group", [{v, line: x.line}], 0, x, "groep");
             else err(x, `onbekende waarde '${x.v}' (o=24 hex-tekens of g=groep)`);
           }
           return n;
         }
         case "scene": case "fav": case "show":
-          return mk({t: w, i: int(a, 0, t, 0, 255, "een nummer"), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden"))});
+          return mk({t: w, i: ref(w, a, 0, t, {scene: "scène", fav: "favoriet", show: "show"}[w]), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden"))});
         case "wait": return mk({t: w, s: r1(num(a, 0, t, 0, 36000, "het aantal seconden"))});
-        case "trans": return mk({t: w, k: int(a, 0, t, 0, 2, "de soort (0, 1 of 2)"), s: r1(a[1] ? num(a, 1, t, 0, 60, "de duur") : 1)});
-        case "color": return mk({t: w, g: int(a, 0, t, 0, 255, "een groep"), c: hex6(a, 1, t)});
-        case "uncolor": return mk({t: w, g: int(a, 0, t, 0, 255, "een groep")});
-        case "fx": return mk({t: w, e: int(a, 0, t, 0, 63, "een effectnummer"), g: int(a, 1, t, 0, 255, "een groep"), c: hex6(a, 2, t),
+        case "trans": return mk({t: w, k: a[0] && /^(hard|zwart|mengen)$/i.test(a[0].v) ? ["hard", "zwart", "mengen"].indexOf(a[0].v.toLowerCase()) : int(a, 0, t, 0, 2, "de soort (0, 1 of 2)"), s: r1(a[1] ? num(a, 1, t, 0, 60, "de duur") : 1)});
+        case "color": return mk({t: w, g: ref("group", a, 0, t, "groep"), c: hex6(a, 1, t)});
+        case "uncolor": return mk({t: w, g: ref("group", a, 0, t, "groep")});
+        case "fx": return mk({t: w, e: int(a, 0, t, 0, 63, "een effectnummer"), g: ref("group", a, 1, t, "groep"), c: hex6(a, 2, t),
           sp: a[3] ? int(a, 3, t, 0, 100, "de snelheid") : 50, sz: a[4] ? int(a, 4, t, 0, 100, "de grootte") : 50});
         case "bright": return mk({t: w, p: int(a, 0, t, 0, 100, "een percentage")});
         case "off": case "clear": case "stop": noArgs(a, t); return mk({t: w});
