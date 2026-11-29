@@ -327,7 +327,7 @@ static void progTap() {
 
 // Statusbalk: d = 1 volgende, -1 vorige onderdeel; to >= 0: naar blok to. Geeft false als er geen demo loopt.
 static bool progNav(int d, int to) {
-  if (!progRun || progVmDone(progVm)) return false;
+  if (!progRun || progVmDone(progVm) || to > 254) return false;
   uint32_t now = millis();
   if (to >= 0) progVmGoto(progVm, now, (uint8_t)to);
   else if (d < 0) progVmPrev(progVm, now);
@@ -371,7 +371,7 @@ static void progFrame() {
       if (progBGroup == 255) runAnim(progBIdx);
       else { int8_t keep = curScene; curScene = PROG_SCENE; animScene(); curScene = keep; }
       break;
-    case PB_FAV: runAnim(favs[progBIdx].mode); break;
+    case PB_FAV: runAnim(favs[progBIdx].mode < NUM_MODES ? favs[progBIdx].mode : 6); break;   // favoriet intussen gewist
     case PB_SCENE: { int8_t keep = curScene; curScene = progBIdx; animScene(); curScene = keep; break; }
     case PB_SHOW: { int8_t keep = curShow; curShow = progBIdx; runAnim(MODE_SHOW); curShow = keep; break; }
     default: runAnim(6);

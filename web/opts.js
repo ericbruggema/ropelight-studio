@@ -20,7 +20,7 @@ const OPTS = {
   38: [["Aantal sterren", "S", 40], ["Vallende ster (hoe vaak)", "S", 40], ["Nachtkleur", "C", 170], ["Fonkelsnelheid", "S", 50]],
   39: [["Hoeveelheid", "S", 50], ["Grootte", "S", 50], ["Valsnelheid", "S", 50], ["Kleuren", "K", 2, ["Kerst", "Pastel", "Willekeurig"]]],
   36: [["Knippertempo", "S", 40], ["Groepjes", "N", 4, [2, 6]], ["Kleurenset", "K", 0, ["Klassiek", "Warm wit", "Koud", "Regenboog"]], ["Zacht faden", "A", 0]],
-  35: [["Streepbreedte", "S", 40], ["Hoek", "S", 50], ["Tweede kleur", "K", 0, ["Wit", "Groen", "Goud"]], ["Richting", "K", 0, ["Omhoog", "Omlaag"]]],
+  35: [["Streepbreedte", "S", 40], ["Hoek", "S", 25], ["Tweede kleur", "K", 0, ["Wit", "Groen", "Goud"]], ["Richting", "K", 0, ["Omhoog", "Omlaag"]]],
   26: [["Palet", "K", 0, ["Groen-blauw", "Roze-paars", "Alle"]], ["Golfgrootte", "S", 50], ["Helderheid", "S", 100], ["Donkere stukken", "S", 50]],
   27: [["Flakkeren", "S", 50], ["Kleurtemperatuur", "S", 30], ["Af en toe uitwaaien", "A", 0], ["Helderheid", "S", 100]],
   11: [["Grootte", "S", 50], ["Vonken", "S", 40], ["Wachttijd", "S", 30], ["Kleur", "K", 0, ["Willekeurig", "Accent", "Goud"]],

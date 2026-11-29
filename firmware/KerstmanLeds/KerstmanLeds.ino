@@ -61,21 +61,33 @@ static uint32_t logSeq = 0;
 static char logPart[LOG_LEN];
 static uint8_t logPartLen = 0;
 
+#ifndef __EMSCRIPTEN__
+static portMUX_TYPE logMux = portMUX_INITIALIZER_UNLOCKED;   // LOG komt ook uit de wifi-taak (onWifiEvent)
+#endif
 static void logPrintf(const char *fmt, ...) {
   char buf[256];
   va_list ap; va_start(ap, fmt); vsnprintf(buf, sizeof(buf), fmt, ap); va_end(ap);
   Serial.print(buf);
+  char stamp[16];
+  snprintf(stamp, sizeof stamp, "[%7.1f] ", millis() / 1000.0f);
+  uint8_t sl = strlen(stamp);
+#ifndef __EMSCRIPTEN__
+  portENTER_CRITICAL(&logMux);
+#endif
   for (char *c = buf; *c; c++) {
-    if (logPartLen == 0) logPartLen = snprintf(logPart, LOG_LEN, "[%7.1f] ", millis() / 1000.0f);
+    if (logPartLen == 0) { memcpy(logPart, stamp, sl); logPartLen = sl; }
     if (*c == '\n' || logPartLen >= LOG_LEN - 1) {
       logPart[logPartLen] = 0;
       memcpy(logLines[logSeq % LOG_LINES], logPart, LOG_LEN);
       logSeq++; logPartLen = 0;
       if (*c == '\n') continue;
-      logPartLen = snprintf(logPart, LOG_LEN, "[%7.1f] ", millis() / 1000.0f);
+      memcpy(logPart, stamp, sl); logPartLen = sl;
     }
     logPart[logPartLen++] = *c;
   }
+#ifndef __EMSCRIPTEN__
+  portEXIT_CRITICAL(&logMux);
+#endif
 }
 
 static String logSince(uint32_t since) {             // eerste regel: volgnummer voor de volgende keer
@@ -148,6 +160,7 @@ bool     powerLimited = false;
 
 // Animatietijd: loopt sneller/langzamer met de snelheid (25..400 %)
 uint32_t animMs = 0;
+uint32_t animEpoch = 0;        // animMs bij het begin van de animatie: tsec() telt vanaf hier (float blijft nauwkeurig)
 float    animDt = 0;            // seconden sinds het vorige beeld (geschaald)
 uint16_t animSpeed = 100;
 uint16_t accentHue = 0;         // kleur voor radar, bal, lijnen, kleurverf (0..65535)
@@ -474,7 +487,7 @@ static bool showKeyValid(int v) { return (v >= 0 && v < 100 + NFAV) || (v >= SCE
 static uint8_t buildOldShowSeq(uint8_t *seq) {
   bool used[SCENE_KEY + MAX_SCENES] = {false};
   uint8_t n = 0;
-  auto add = [&](uint8_t key) { if (showKeyValid(key) && !used[key] && showKeyOn(key)) { used[key] = true; seq[n++] = key; } };
+  auto add = [&](uint8_t key) { if (n < SHOW_SEQ_MAX && showKeyValid(key) && !used[key] && showKeyOn(key)) { used[key] = true; seq[n++] = key; } };
   for (uint8_t k = 0; k < showOrderLen; k++) add(showOrder[k]);
   for (uint8_t k = 0; k < sizeof(SHOW_LIST); k++) add(SHOW_LIST[k]);
   for (uint8_t f = 0; f < NFAV; f++) add(100 + f);
@@ -661,7 +674,7 @@ static void runAnim(uint8_t m) {
         if (progInShowActive()) progAbort();               // vorig onderdeel was een demo
         curKey = seq[pos];
         showItemMs = secs[pos] * 1000UL;
-        animFresh = true;
+        animFresh = true; animEpoch = animMs;
         if (curKey < 100) { loadOpts(curKey); LOG("show %s: %s\n", sh.name, MODE_NAMES[curKey]); }
         else if (curKey >= PROG_KEY) {
           uint8_t pi = curKey - PROG_KEY;
@@ -685,6 +698,9 @@ static void runAnim(uint8_t m) {
 
 static void setMode(uint8_t m, bool save = true) {
   if (save && activeSlot >= 0) slotUserOverride = true;   // zelf gekozen tijdens een tijdvak: dat wint
+  if (m == MODE_OFF) {                                 // terug naar "uit" (serieel off/test, led zoeken): niet 255 % NUM_MODES
+    progAbort(); mode = MODE_OFF; playMode = MODE_OFF; strip.clear(); doShow(); return;
+  }
   progAbort();                                         // een lopende demo stopt (niets terugzetten)
   if (m == MODE_PROG && !progPrepare()) m = 6;         // demo: klaargezet door progPlay of de laatst gekozen
   showFadeMul = 255; progFadeMul = 255; xfStop();
@@ -1210,6 +1226,7 @@ static void setupWeb() {
     String what = server.arg("what");
     int d = server.hasArg("d") ? server.arg("d").toInt() : 1, to = server.hasArg("to") ? server.arg("to").toInt() : -1;
     if (what == "demo") {
+      if (to > 254) { server.send(400, "text/plain", "onbekend blok"); return; }
       if (!progNav(d, to)) { server.send(409, "text/plain", "er speelt geen demo"); return; }
     } else if (what == "show") {
       if (mode != MODE_SHOW || !showItems) { server.send(409, "text/plain", "er speelt geen show"); return; }
@@ -1455,6 +1472,9 @@ void loop() {
   if (schedSleeping && mode != 1) return;
 
   if (drawHighlight()) return;                          // groepeneditor: selectie op de echte leds
+  // Na een dag dezelfde animatie: opnieuw beginnen, zodat tsec() klein en nauwkeurig blijft (een show wisselt zelf)
+  if (mode != MODE_SHOW && animMs - animEpoch > 86400000UL) animFresh = true;
+  if (animFresh) animEpoch = animMs;
   uint8_t m = mode;
   uint32_t t0 = micros(), shows0 = showCount;
   runAnim(m);

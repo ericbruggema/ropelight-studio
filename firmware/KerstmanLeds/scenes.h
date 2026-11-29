@@ -522,7 +522,7 @@ static void renderEffect(const Layer &L, uint8_t li, uint8_t *buf, float te, boo
     float rr = rev ? 1 - rk : rk;
     float r = cr, g = cg, b = cb, v = 1;
     if (L.val[5] == 1) { r = baseCol[i][0]; g = baseCol[i][1]; b = baseCol[i][2]; }
-    else if (L.val[5] == 2) hsvF((uint16_t)(rk * 65535 + te * sp * 20000), r, g, b);
+    else if (L.val[5] == 2) hsvF(hueOf(rk * 65535 + fmodf(te * sp * 20000, 65536.0f)), r, g, b);
     else if (L.val[5] == 3) paletteColor(pal, rk + te * sp * 0.1f, r, g, b);
     uint32_t h = ledHash(i);
     float ph = (h & 1023) / 1023.0f;
@@ -561,7 +561,7 @@ static void renderEffect(const Layer &L, uint8_t li, uint8_t *buf, float te, boo
         break;
       case FX_BLINK: v = fmodf(te * sp, 1.0f) < 0.1f + size * 0.8f ? 1 : 0; break;
       case FX_OFF: v = 0; break;
-      case FX_RAINBOW: hsvF((uint16_t)(rk * 65535 * (0.3f + size * 3) + te * sp * 20000), r, g, b); break;
+      case FX_RAINBOW: hsvF(hueOf(rk * 65535 * (0.3f + size * 3) + fmodf(te * sp * 20000, 65536.0f)), r, g, b); break;
       case FX_FILL: {                                   // vullen langs de slang, daarna leeglopen
         float f = fmodf(te * sp * 0.5f, 2.0f);
         v = f < 1 ? (rr <= f ? 1 : 0) : (rr > f - 1 ? 1 : 0);

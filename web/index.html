@@ -15,6 +15,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 #bar .tag.red{background:#5a1a17;color:#fff}
 #bar>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* elke regel 1 hoog: balk springt niet */
 #bar .opts{color:#999}
+@media (max-width:799px){#bNav select,.opt select,.txtOpt textarea{font-size:16px}}
 .txtOpt textarea{width:100%;box-sizing:border-box;background:#1d1d24;color:#eee;border:1px solid #3a3a46;border-radius:8px;padding:6px 8px;font-size:15px;resize:vertical}
 .txtTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.txtTags .btn{padding:3px 8px;font-size:12px;margin:0}
 #bar #bNav{white-space:normal;overflow:visible;display:flex;flex-direction:column;gap:3px;margin:3px 0 2px}
@@ -298,9 +299,12 @@ const groups = [
 const ROLE_ANIMS = [[7, "Zwaaien"], [8, "Wielen"], [9, "Fietsen"], [23, "Ho-ho-ho"]];
 const $ = id => document.getElementById(id);
 // Sluitknop (x) voor elke pop-up/editor, rechtsboven. xBtn("idVanAnnuleren") klikt die knop aan; xBtn(functie) roept hem aan.
-const xFns = [];
+const xFns = new Map(); let xNext = 0;
 window.xBtn = (what, title) => {
-  const k = typeof what === "function" ? "f" + (xFns.push(what) - 1) : "#" + what;
+  if (xFns.size > 100)                                // oude knoppen die niet meer op de pagina staan opruimen
+    for (const id of xFns.keys()) if (id < xNext - 20 && !document.querySelector(`.xClose[data-x="f${id}"]`)) xFns.delete(id);
+  let k = "#" + what;
+  if (typeof what === "function") { xFns.set(xNext, what); k = "f" + xNext++; }
   return `<button type="button" class="xClose" data-x="${k}" title="${title || "sluiten"}" aria-label="sluiten">&times;</button>`;
 };
 document.addEventListener("click", e => {
@@ -309,7 +313,7 @@ document.addEventListener("click", e => {
   e.preventDefault(); e.stopPropagation();
   const k = b.dataset.x;
   if (k[0] === "#") { const t = document.getElementById(k.slice(1)); if (t) t.click(); }
-  else { const f = xFns[+k.slice(1)]; if (f) f(); }
+  else { const f = xFns.get(+k.slice(1)); if (f) f(); }
 }, true);
 let curMode = -1, favs = [], favPlaying = -1, editFavs = false;
 const FAVG = -1;                                   // groepnummer van "Favorieten"
@@ -390,8 +394,8 @@ function showGroup(g) {
   }
   if (g === FAVG) {
     for (const f of favs.filter(f => !isOff(f.m))) {
-      const b = document.createElement("button"); b.className = "fav" + (f.i === favPlaying ? " on" : "");
-      b.innerHTML = f.name + '<span class="x" title="Verwijderen">&times;</span>';
+      const b = document.createElement("button"); b.className = "fav" + (f.i === favPlaying ? " on" : ""); b.dataset.i = f.i;
+      b.textContent = f.name; b.insertAdjacentHTML("beforeend", '<span class="x" title="Verwijderen">&times;</span>');
       b.onclick = e => {
         if (e.target.classList.contains("x")) {
           if (confirm(`Favoriet "${f.name}" verwijderen?`)) favPost("/api/fav/del?i=" + f.i);
@@ -408,7 +412,7 @@ function showGroup(g) {
     if (isOff(m)) continue;                         // rol ontbreekt in dit ontwerp
     const b = document.createElement("button"); b.innerHTML = n; b.dataset.m = m;
     if (m === curMode) b.className = "on";
-    b.onclick = async () => { await post("/api/mode?m=" + m); renderOpts(m); };
+    b.onclick = () => post("/api/mode?m=" + m);      // load() ziet de nieuwe modus en tekent de opties
     $("modes").appendChild(b);
   }
   renderOpts(curMode >= 0 && groups[g][1].some(([m]) => m === curMode) ? curMode : -1);
@@ -419,9 +423,11 @@ renderCats();
 // ---- opties van de gekozen animatie
 const modeName = m => { if (m === 22) return "Show"; if (m === 51) return "Sc\u00e8ne"; const x = groups.flatMap(g => g[1]).concat(ROLE_ANIMS).find(([k]) => k === m); return x ? x[1] : "animatie " + m; };
 async function renderOpts(m) {
-  const box = $("opts"), defs = OPTS[m];
+  const box = $("opts"), defs = OPTS[m], tok = renderOpts.tok = (renderOpts.tok || 0) + 1;
   if (!defs) { box.innerHTML = ""; return; }
-  const cur = await (await fetch("/api/opts?m=" + m)).json();
+  let cur;
+  try { cur = await (await fetch("/api/opts?m=" + m)).json(); } catch (e) { return; }
+  if (tok !== renderOpts.tok) return;                 // intussen een andere animatie gekozen
   const val = k => (cur.set >> k) & 1 ? cur.v[k] : optDefaultByte(defs[k]);
   const send = (k, v) => fetch(`/api/opts?m=${m}&k=${k}&v=${v}`, {method: "POST"}).then(() => { barOptsKey = ""; });
   box.innerHTML = `<h3>Opties: ${modeName(m)}</h3>`;
@@ -477,7 +483,7 @@ async function textField(box) {
   const ta = d.querySelector("textarea"), left = d.querySelector("#txtLeft");
   let max = 120, timer = 0;
   const bytes = s => new TextEncoder().encode(s).length;
-  const count = () => { left.textContent = (max - bytes(ta.value)) + " over"; };
+  const count = () => { const r = max - bytes(ta.value); left.textContent = r < 0 ? `${-r} te lang: niet opgeslagen` : r + " over"; left.style.color = r < 0 ? "#f66" : ""; };
   const save = () => { clearTimeout(timer); timer = setTimeout(() => { if (bytes(ta.value) <= max) fetch("/api/text", {method: "POST", body: new URLSearchParams({t: ta.value})}); }, 400); };
   try { const j = await (await fetch("/api/text")).json(); ta.value = j.txt; max = j.max || 120; ta.maxLength = max; } catch (e) {}
   count();
@@ -520,13 +526,14 @@ async function load() {
   load.profile = s.profile;
   if (rolesChanged && curMode !== -1) showGroup(curGroup);
   if (curMode === -1) {                          // eerste keer: open de groep van de huidige modus
-    const g = s.mode === 22 ? SHOWG : groups.findIndex(([, items]) => items.some(([m]) => m === s.mode));
+    const g = s.mode === 22 ? SHOWG : s.mode === 51 ? SCNG : s.prog !== undefined && s.prog !== -1 ? PRGG
+      : groups.findIndex(([, items]) => items.some(([m]) => m === s.mode));
     curMode = s.mode; showGroup(g === -1 ? 0 : g);
   }
   const modeChanged = curMode !== s.mode;
   curMode = s.mode; favPlaying = s.fav;
   if (curGroup >= 0) document.querySelectorAll("#modes button").forEach(b => b.className = +b.dataset.m === s.mode ? "on" : "");
-  else document.querySelectorAll("#modes .fav").forEach((b, i) => b.classList.toggle("on", favs[i] && favs[i].i === s.fav));
+  else document.querySelectorAll("#modes .fav").forEach(b => b.classList.toggle("on", +b.dataset.i === s.fav));
   if (curGroup === SCNG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 51 && s.scene === i ? "on" : "");
   if (curGroup === SHOWG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 22 && s.show === i ? "on" : "");
   if (curGroup === PRGG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.prog === i ? "on" : "");
@@ -711,7 +718,7 @@ $("aTest").onclick = () => act("/api/testpattern", "Testpatroon: led 0-9 rood, 1
 $("aGap").onclick = () => act("/api/debug/resetgap", "Langste hapering op 0 gezet.");
 $("aRestart").onclick = () => { if (confirm("RopeLight herstarten?")) act("/api/restart", "Herstarten... herlaad de pagina over 15 seconden."); };
 $("aRestore").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   if (!confirm(`Back-up "${f.name}" terugzetten? RopeLight herstart daarna.`)) return;
   const r = await fetch("/api/restore", {method: "POST", headers: {"Content-Type": "text/plain"}, body: await f.text()});
   $("actInfo").textContent = await r.text();
@@ -724,7 +731,7 @@ $("aFactory").onclick = async () => {
 debugLoop();
 
 // ---- statusbalk: wat speelt er, met welke opties, hoe lang nog
-let st = null, stAt = 0, barOptsKey = "", barOptsHtml = "";
+let st = null, stAt = 0, stSeq = 0, barOptsKey = "", barOptsHtml = "";
 const fmt = ms => { const t = Math.max(0, Math.round(ms / 1000)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
 const optText = (o, v) => {
   if (o[1] === "S") return Math.round(v / 2.55) + "%";
@@ -746,7 +753,7 @@ async function barOpts(m, favI) {
       const set = (cur.set >> k) & 1, v = set ? cur.v[k] : optDefaultByte(o);
       return set ? `<b>${o[0]} ${optText(o, v)}</b>` : `${o[0]} ${optText(o, v)}`;
     }).join(" &middot; ");
-  } catch (e) {}
+  } catch (e) { barOptsKey = ""; }                     // volgende ronde opnieuw
 }
 function drawBar() {
   if (!st) return;
@@ -786,7 +793,8 @@ function drawBar() {
 // ---- statusbalk: vorige / volgende / ga naar (demo, show, scène met stappen) -> POST /api/nav
 let navSig = "", navDemo = {key: "", parts: []}, navLastDemo = -1;
 async function loadDemoParts(key) {
-  try { const j = await (await fetch("/api/nav/demo")).json(); if (navDemo.key === key) { navDemo.parts = j.parts || []; navSig = ""; } } catch (e) {}
+  try { const j = await (await fetch("/api/nav/demo")).json(); if (navDemo.key === key) { navDemo.parts = j.parts || []; navSig = ""; } }
+  catch (e) { if (navDemo.key === key) navDemo.key = ""; }   // volgende ronde opnieuw
 }
 function navRows() {
   const rows = [], D = typeof dz !== "undefined" && dz ? dz : {};
@@ -810,7 +818,9 @@ function navRows() {
     rows.push({what: "show", label: "Show", items: seq.map((k, i) => [i + 1, (i + 1) + ". " + keyName(k).replace(/<[^>]*>/g, "")]), cur: st.show_pos});
   }
   if (st.play === 51 && st.scene_pos >= 0 && D.scenes && D.scenes[st.scene] && typeof sceneToEditor === "function") {
-    const e = sceneToEditor(st.scene, D.scenes[st.scene]), cyc = e.cycle || 1;
+    const sc = D.scenes[st.scene], ck = st.scene + "|" + JSON.stringify(sc);
+    if (navRows.ck !== ck) { navRows.ck = ck; navRows.ce = sceneToEditor(st.scene, sc); }
+    const e = navRows.ce, cyc = e.cycle || 1;
     if (e.steps.length > 1) {
       const t = st.scene_pos / 1000 * cyc;
       let cur = 0; e.steps.forEach((p, k) => { if (t >= p.start - 0.05) cur = k; });
@@ -838,7 +848,7 @@ function drawNav() {
 async function navPost(what, q) {
   try {
     const r = await fetch(`/api/nav?what=${what}&${q}`, {method: "POST"});
-    if (r.ok) { st = await r.json(); stAt = performance.now(); drawBar(); }
+    if (r.ok) { st = await r.json(); stAt = performance.now(); stSeq++; drawBar(); }
   } catch (e) {}
 }
 $("bNav").addEventListener("click", e => {
@@ -859,7 +869,8 @@ async function statusLoop() {
   while (true) {
     if (!document.hidden) {
       try {
-        st = await (await fetch("/api/status")).json(); stAt = performance.now();
+        const seq = stSeq, s2 = await (await fetch("/api/status")).json();
+        if (seq === stSeq) { st = s2; stAt = performance.now(); }   // anders: intussen een nieuwer antwoord (statusbalk-knop)
         if (window.toolStatus) toolStatus(st);          // stroomlimiet en wachtwoord in Systeem (tools.js)
         if (window.progStatus) progStatus(st);          // demo's: oplichten van blokken (blocks.js)
         await barOpts(st.play, st.play_fav);

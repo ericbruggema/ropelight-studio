@@ -99,7 +99,7 @@ struct PVm {
   uint32_t now;
   // navigatie (statusbalk): vooruit/terug/naar een blok. Tijdens het doorspoelen (quiet) gaat de basis niet
   // naar de host; alleen de laatste wordt aan het eind gezet.
-  uint8_t seek, quiet, qHave, qId;
+  uint8_t seek, quiet, qHave, qId, qHit;   // qHit: het doelblok is langsgekomen (ook als het 0 s duurt)
   ProgBase qb;
   uint16_t baseCount;
   uint8_t hist[8], nh;      // laatst gestarte basis-blokken (play/scene/fav/show), voor "vorige"
@@ -703,7 +703,7 @@ static void pvBase(PVm &vm, uint8_t kind, const PNode &N) {
   if (N.a == 255) return;                             // onbekende verwijzing (niet streng gecontroleerd)
   uint8_t id = (uint8_t)(&N - vm.p->n);
   vm.baseCount++;
-  if (vm.quiet) { vm.qb = b; vm.qHave = 1; vm.qId = id; return; }   // doorspoelen: alleen onthouden
+  if (vm.quiet) { vm.qb = b; vm.qHave = 1; vm.qId = id; if (id == vm.seek) vm.qHit = 1; return; }   // doorspoelen: alleen onthouden
   pvHistPush(vm, id);
   progHostBase(b);
 }
@@ -882,10 +882,11 @@ static void pvSkip(PVm &vm, uint32_t now, uint8_t target) {
     vm.tapOn = 0;
     for (uint8_t k = PROG_MAX_THREADS; k < 2 * PROG_MAX_THREADS; k++) vm.th[k].on = 0;
   }
-  vm.quiet = 1; vm.qHave = 0;
+  vm.quiet = 1; vm.qHave = 0; vm.qHit = 0;
   uint16_t bc = vm.baseCount;
   for (uint16_t it = 0; it < 600 && !vm.done; it++) {
-    if (target == PROG_NONE ? vm.baseCount != bc : (it && pvRunsAt(vm, target))) break;
+    if (target == PROG_NONE ? vm.baseCount != bc
+        : (vm.qHit || (it && pvRunsAt(vm, target)))) break;   // ook een blok van 0 s (dan speelt wat erna komt)
     for (uint8_t k = 0; k < PROG_MAX_THREADS; k++) if (vm.th[k].on && vm.th[k].timed) vm.th[k].until = now;
     progVmTick(vm, now);
   }

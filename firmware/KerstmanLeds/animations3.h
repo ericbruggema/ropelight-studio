@@ -553,7 +553,7 @@ static void animMatrix() {
 static void animRainbowOpt() {
   float width = Pr(0, 40, 40, 300), sat = Ps(2, 100);
   uint8_t dir = P(1, 0);
-  float t = animMs * 10.0f * (Pb(3, false) ? -1 : 1);
+  float t = (float)((animMs * 10) & 0xFFFF) * (Pb(3, false) ? -1 : 1);   // tint rond: alleen de laatste 16 bits tellen
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     float pos;
     switch (dir) {
@@ -575,7 +575,7 @@ static void animSweepOpt(bool vertical) {
   float W = Pr(0, 40, 10, 120), bg = Ps(3, 0);
   uint8_t colKind = P(1, 0);
   bool pingpong = Pb(2, false);
-  float t = animMs / 2000.0f, head;
+  float t = tsec() / 2, head;
   if (pingpong) { float f = fmodf(t, 2.0f); head = (f < 1 ? f : 2 - f) * 255; }
   else head = fmodf(t, 1.0f) * (255 + W);
   float ar, ag, ab; hsvF(accentHue, ar, ag, ab);
@@ -585,7 +585,7 @@ static void animSweepOpt(bool vertical) {
     float r, g, b;
     if (colKind == 1) { r = ar; g = ag; b = ab; }
     else if (colKind == 2) { r = baseCol[i][0]; g = baseCol[i][1]; b = baseCol[i][2]; }
-    else hsvF((uint16_t)(animMs * 4 + p * 64), r, g, b);
+    else hsvF((uint16_t)(animMs * 4 + (uint32_t)(p * 64)), r, g, b);
     fbSet(i, baseCol[i][0] * bg + r * v, baseCol[i][1] * bg + g * v, baseCol[i][2] * bg + b * v);
   }
   fbPush();
@@ -604,7 +604,7 @@ static void animCenterOpt() {
     float cr, cg, cb;
     if (colKind == 1) { cr = ar; cg = ag; cb = ab; }
     else if (colKind == 2) { cr = baseCol[i][0]; cg = baseCol[i][1]; cb = baseCol[i][2]; }
-    else hsvF((uint16_t)(r * 200), cr, cg, cb);
+    else hsvF(hueOf(r * 200), cr, cg, cb);
     fbSet(i, cr * v, cg * v, cb * v);
   }
   fbPush();

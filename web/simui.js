@@ -134,6 +134,22 @@ body.simOn #bar .prog i{background:#3cc9bd}
       try { await toSim(); } catch (e) {}
       return r;
     }
+    // Favorieten staan op RopeLight. Bewaren in de simulatie: eerst de opties van de simulatie naar RopeLight
+    // (de favoriet neemt die mee), daarna ook in de simulatie, zodat afspelen daar ook werkt.
+    if (/^\/api\/fav\/(save|del)$/.test(p) && method === "POST" && U.target !== "real") {
+      if (p.endsWith("save")) {
+        const m = url.searchParams.get("m");
+        try {
+          const o = JSON.parse(Sim.request("GET", "/api/opts?m=" + m).text);
+          await netFetch(`/api/opts?m=${m}&reset=1`, {method: "POST"});
+          for (let k = 0; k < (o.v || []).length; k++)
+            if ((o.set >> k) & 1) await netFetch(`/api/opts?m=${m}&k=${k}&v=${o.v[k]}`, {method: "POST"});
+        } catch (e) {}
+      }
+      const r = await netFetch(input, init);
+      try { await toSim(); } catch (e) {}
+      return r;
+    }
     if (is(PLAY, p)) {
       if (U.target === "real") return netFetch(input, init);
       const r = await toSim();
@@ -152,6 +168,26 @@ body.simOn #bar .prog i{background:#3cc9bd}
     }
     return netFetch(input, init);
   };
+
+  // Exporteren (<a download href="/api/.../export">) gaat buiten fetch om. Bij een ander ontwerp in de simulatie:
+  // via fetch (dus de simulatie) en als bestand aanbieden.
+  document.addEventListener("click", async e => {
+    const a = e.target.closest && e.target.closest('a[download][href^="/api/"]');
+    if (!a || !U.on || !U.edit) return;
+    e.preventDefault();
+    try {
+      const r = await window.fetch(a.getAttribute("href"));
+      if (!r.ok) { alert("Exporteren lukt niet: " + await r.text()); return; }
+      const txt = await r.text(), cd = r.headers.get("Content-Disposition") || "", m = /filename="?([^";]+)/.exec(cd);
+      // de simulatie geeft geen bestandsnaam mee: zelfde namen als RopeLight (scene-..., show-..., demo-naam)
+      const nm = /^(scene|show)=([^|\n]+)/m.exec(txt) || /^(name)=([^\n]+)/m.exec(txt);
+      const guess = nm ? (nm[1] === "name" ? "" : nm[1] + "-") + nm[2].trim() + ".txt" : "export.txt";
+      const url = URL.createObjectURL(new Blob([txt], {type: "text/plain"})), l = document.createElement("a");
+      l.href = url; l.download = (m && m[1]) || a.getAttribute("download") || guess;
+      document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) { alert("Exporteren lukt niet: " + err.message); }
+  }, true);
 
   // ---------------------------------------------------------------- opslaan op RopeLight
   function scheduleSave() {
@@ -180,9 +216,9 @@ body.simOn #bar .prog i{background:#3cc9bd}
         netFetch("/api/profile/export?i=" + i).then(r => r.ok ? r.text() : Promise.reject(new Error("ontwerp niet gevonden")))]);
       if (U.backup === null) U.backup = await netFetch("/api/backup").then(r => r.ok ? r.text() : "").catch(() => "");
       await Sim.load();
+      if (U.on) await flushSave();                    // eerst het vorige ontwerp bewaren (profileText is daarna het nieuwe)
       const o = Sim.open(txt, U.backup);
       if (o.error) { alert("Simuleren lukt niet: " + o.error); return; }
-      if (U.on) await flushSave();
       const real = await netFetch("/api/status").then(r => r.json()).catch(() => null);
       U.real = real;
       if (real) Sim.set({bright: real.bright, speed: real.speed, hue: real.hue});

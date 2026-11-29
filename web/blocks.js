@@ -189,22 +189,27 @@
     function cond(a, t) {
       const w = a.map(x => x.v.toLowerCase());
       if (!w.length) err(t, "'if' mist een voorwaarde");
+      w[0] = {werkdag: "weekday", kans: "chance", maand: "month", tijd: "time", elke: "every"}[w[0]] || w[0];
       if (w[0] === "weekend" || w[0] === "weekday") { if (w.length > 1) err(a[1], "te veel waarden"); return {k: w[0]}; }
       if (w[0] === "chance") return {k: "chance", n: int(a, 1, a[0], 0, 100, "een kans (0-100)")};
-      if (w[0] === "month") return {k: "month", n: int(a, 1, a[0], 1, 12, "een maand (1-12)")};
+      if (w[0] === "month") {
+        const c = {k: "month", n: int(a, 1, a[0], 1, 12, "een maand (1-12)")};
+        if (a[2]) { const n2 = int(a, 2, a[0], 1, 12, "een maand (1-12)"); if (n2 !== c.n) c.n2 = n2; }   // bereik: month 11 12
+        return c;
+      }
       if (w[0] === "time") return {k: "time", from: tm(a[1], a[0]), to: tm(a[2], a[0])};
       if (w[0] === "every") return {k: "every", v: vr(a[1], a[0]), n: int(a, 2, a[0], 1, 32767, "een getal")};
-      const m = /^([abcd])([=<>])(-?\d+)$/.exec(w.join(""));
-      if (m) return {k: {"=": "eq", ">": "gt", "<": "lt"}[m[2]], v: m[1], n: Math.max(-32768, Math.min(32767, +m[3]))};
+      const m = /^([abcd])(==|[=<>])(-?\d+)$/.exec(w.join(""));
+      if (m) return {k: {"=": "eq", "==": "eq", ">": "gt", "<": "lt"}[m[2]], v: m[1], n: Math.max(-32768, Math.min(32767, +m[3]))};
       err(a[0], `onbekende voorwaarde '${a.map(x => x.v).join(" ")}'`);
     }
-    function open(t) { if (!T[p] || T[p].v !== "{") err(T[p] || t, `na '${t.v}' hoort een '{'`); p++; }
+    function open(t) { skip(); if (T[p] && T[p].v === "{") p++; }   // '{' is niet verplicht (dan sluit 'end' of '}')
     function block(depth) {             // na '{': lees tot de bijbehorende '}'
       const list = [];
       for (;;) {
         skip();
-        if (!T[p]) err(null, "'}' ontbreekt");
-        if (T[p].v === "}") { p++; return list; }
+        if (!T[p]) err(null, "'}' of 'end' ontbreekt");
+        if (T[p].v === "}" || T[p].v.toLowerCase() === "end") { p++; return list; }
         list.push(stmt(depth));
       }
     }
@@ -223,30 +228,36 @@
         if (w === "if") {
           n.els = null;
           const save = p; skip();
-          if (T[p] && T[p].v.toLowerCase() === "else") { const e = T[p++]; noArgs(args(), e); open(e); n.els = block(depth + 1); }
+          if (T[p] && T[p].v.toLowerCase() === "else") {
+            const e = T[p++];
+            if (T[p] && T[p].v.toLowerCase() === "if") n.els = [stmt(depth + 1)];    // else if ...
+            else { noArgs(args(), e); open(e); n.els = block(depth + 1); }
+          }
           else p = save;
         }
         return n;
       }
       switch (w) {
         case "play": {
-          const n = mk({t: "play", m: ref("mode", a, 0, t, "animatie"), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden")), o: null, g: 255});
+          const n = mk({t: "play", m: ref("mode", a, 0, t, "animatie"), s: r1(num(a, 1, t, 0, 3600, "het aantal seconden")), o: null, g: 255});
           for (const x of a.slice(2)) {
             const [k, v = ""] = x.v.split("=");
             if (k === "o" && /^[0-9a-f]{24}$/i.test(v)) n.o = v.match(/../g).map(h => parseInt(h, 16));
+            else if (k === "m" && /^[0-9a-f]{1,4}$/i.test(v)) n.mk = v.toLowerCase();       // welke opties (bij o=)
             else if (k === "g" && v) n.g = ref("group", [{v, line: x.line}], 0, x, "groep");
             else err(x, `onbekende waarde '${x.v}' (o=24 hex-tekens of g=groep)`);
           }
           return n;
         }
         case "scene": case "fav": case "show":
-          return mk({t: w, i: ref(w, a, 0, t, {scene: "scène", fav: "favoriet", show: "show"}[w]), s: Math.round(num(a, 1, t, 0, 36000, "het aantal seconden"))});
-        case "wait": return mk({t: w, s: r1(num(a, 0, t, 0, 36000, "het aantal seconden"))});
-        case "trans": return mk({t: w, k: a[0] && /^(hard|zwart|mengen)$/i.test(a[0].v) ? ["hard", "zwart", "mengen"].indexOf(a[0].v.toLowerCase()) : int(a, 0, t, 0, 2, "de soort (0, 1 of 2)"), s: r1(a[1] ? num(a, 1, t, 0, 60, "de duur") : 1)});
+          return mk({t: w, i: ref(w, a, 0, t, {scene: "scène", fav: "favoriet", show: "show"}[w]), s: r1(num(a, 1, t, 0, 3600, "het aantal seconden"))});
+        case "wait": return mk({t: w, s: r1(num(a, 0, t, 0, 3600, "het aantal seconden"))});
+        case "trans": return mk({t: w, k: a[0] && /^(hard|zwart|mengen)$/i.test(a[0].v) ? ["hard", "zwart", "mengen"].indexOf(a[0].v.toLowerCase()) : int(a, 0, t, 0, 2, "de soort (0, 1 of 2)"), s: r1(a[1] ? num(a, 1, t, 0, 30, "de duur") : 1)});
         case "color": return mk({t: w, g: ref("group", a, 0, t, "groep"), c: hex6(a, 1, t)});
         case "uncolor": return mk({t: w, g: ref("group", a, 0, t, "groep")});
-        case "fx": return mk({t: w, e: int(a, 0, t, 0, 63, "een effectnummer"), g: ref("group", a, 1, t, "groep"), c: hex6(a, 2, t),
-          sp: a[3] ? int(a, 3, t, 0, 100, "de snelheid") : 50, sz: a[4] ? int(a, 4, t, 0, 100, "de grootte") : 50});
+        case "fx": return mk({t: w, e: int(a, 0, t, 0, 15, "een effectnummer"), g: ref("group", a, 1, t, "groep"), c: hex6(a, 2, t),
+          sp: a[3] ? int(a, 3, t, 0, 100, "de snelheid") : 50, sz: a[4] ? int(a, 4, t, 0, 100, "de grootte") : 50,
+          dir: a[5] ? int(a, 5, t, 0, 7, "de richting") : 0, src: a[6] ? int(a, 6, t, 0, 3, "de kleurbron") : 0});
         case "bright": return mk({t: w, p: int(a, 0, t, 0, 100, "een percentage")});
         case "off": case "clear": case "stop": noArgs(a, t); return mk({t: w});
         case "set": case "add": return mk({t: w, v: vr(a[0], t), n: int(a, 1, t, -32768, 32767, "een getal")});
@@ -259,7 +270,12 @@
     for (;;) {
       skip();
       if (p >= T.length) break;
-      if (T[p].v === "}") err(T[p], "'}' te veel");
+      if (T[p].v === "}" || T[p].v.toLowerCase() === "end") err(T[p], `'${T[p].v}' te veel`);
+      if (T[p].v.toLowerCase() === "start") {            // hoed "bij start": hoort bij de hoofdstapel
+        const st = T[p++]; noArgs(args(), st); skip();
+        if (T[p] && T[p].v === "{") { p++; main.push(...block(2)); }
+        continue;
+      }
       const t = T[p], s = stmt(1);
       if (s.t === "ontap") { if (tap) err(t, "maar één 'ontap' per demo"); tap = s.kids; }
       else main.push(s);
@@ -268,17 +284,17 @@
   }
 
   // ------------------------------------------------------------------ blokken -> tekst
-  const condStr = c => ({weekend: "weekend", weekday: "weekday", chance: `chance ${c.n}`, month: `month ${c.n}`, time: `time ${c.from} ${c.to}`,
+  const condStr = c => ({weekend: "weekend", weekday: "weekday", chance: `chance ${c.n}`, month: `month ${c.n}` + (c.n2 ? " " + c.n2 : ""), time: `time ${c.from} ${c.to}`,
     every: `every ${c.v} ${c.n}`, eq: `${c.v} = ${c.n}`, gt: `${c.v} > ${c.n}`, lt: `${c.v} < ${c.n}`})[c.k];
   function line(n) {
     switch (n.t) {
-      case "play": return `play ${n.m} ${Math.round(n.s)}` + (n.o ? " o=" + n.o.map(hex2).join("") : "") + (n.g !== 255 ? " g=" + n.g : "");
-      case "scene": case "fav": case "show": return `${n.t} ${n.i} ${Math.round(n.s)}`;
+      case "play": return `play ${n.m} ${numStr(n.s)}` + (n.o ? " o=" + n.o.map(hex2).join("") + (n.mk ? " m=" + n.mk : "") : "") + (n.g !== 255 ? " g=" + n.g : "");
+      case "scene": case "fav": case "show": return `${n.t} ${n.i} ${numStr(n.s)}`;
       case "wait": return `wait ${numStr(n.s)}`;
       case "trans": return `trans ${n.k} ${numStr(n.s)}`;
       case "color": return `color ${n.g} ${n.c}`;
       case "uncolor": return `uncolor ${n.g}`;
-      case "fx": return `fx ${n.e} ${n.g} ${n.c} ${n.sp} ${n.sz}`;
+      case "fx": return `fx ${n.e} ${n.g} ${n.c} ${n.sp} ${n.sz}` + (n.dir || n.src ? ` ${n.dir || 0}` + (n.src ? ` ${n.src}` : "") : "");
       case "bright": return `bright ${n.p}`;
       case "set": case "add": return `${n.t} ${n.v} ${n.n}`;
       case "repeat": return `repeat ${n.n}`;
@@ -337,7 +353,7 @@
     set: "Tellen", add: "Tellen", ontap: "Starten"};
   const colorOf = n => CAT[n.t === "if" && VAR_CONDS.has(n.c.k) ? "Tellen" : CAT_OF[n.t] || "Besturing"];
   const condLabel = (c, f, w) => ({weekend: f("het weekend is"), weekday: f("het doordeweeks is"), chance: `${f("kans")} ${w(c.n + "%")}`,
-    month: `het ${f(MONTHS[c.n - 1] || c.n)} is`, time: `het tussen ${w(c.from)} en ${w(c.to)} is`,
+    month: c.n2 ? `het ${f(MONTHS[c.n - 1] || c.n)} t/m ${f(MONTHS[c.n2 - 1] || c.n2)} is` : `het ${f(MONTHS[c.n - 1] || c.n)} is`, time: `het tussen ${w(c.from)} en ${w(c.to)} is`,
     eq: `${f(c.v)} = ${w(c.n)}`, gt: `${f(c.v)} &gt; ${w(c.n)}`, lt: `${f(c.v)} &lt; ${w(c.n)}`,
     every: `elke ${w(c.n + "e")} keer van ${f(c.v)}`})[c.k];
   function label(n) {
@@ -976,7 +992,7 @@
         eq: {k: v, ...keep, n: 5}, gt: {k: v, ...keep, n: 5}, lt: {k: v, ...keep, n: 5}, every: {k: v, ...keep, n: 3}}[v];
     }, true));
     if (c.k === "chance") fRange(box, "Kans", "bsChance", 0, 100, 1, c.n, x => x + "%", v => upd(() => { c.n = Math.min(100, v); }));
-    if (c.k === "month") fSelect(box, "Maand", "bsMonth", MONTHS.map((m, i) => [i + 1, m]), c.n, v => upd(() => { c.n = +v; }));
+    if (c.k === "month") fSelect(box, "Maand", "bsMonth", MONTHS.map((m, i) => [i + 1, m]), c.n, v => upd(() => { c.n = +v; delete c.n2; }));
     if (c.k === "time") {
       const d = fWrap(box, `<div class="lab"><span>Tussen</span></div><div class="row"><input type="time" id="bsFrom" value="${c.from}"> en <input type="time" id="bsTo" value="${c.to}"></div>`);
       const [a, b] = d.querySelectorAll("input");

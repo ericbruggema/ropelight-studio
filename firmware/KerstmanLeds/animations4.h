@@ -314,7 +314,7 @@ static void animBlackHole() {
     float v = armV * (0.15f + 0.85f * env * env);
     float r, g, b;
     if (pal == 1) hsvF((uint16_t)(env * 8000), r, g, b);
-    else if (pal == 2) hsvF((uint16_t)((a + PI) / TWO_PI * 65535 + d * 200), r, g, b);
+    else if (pal == 2) hsvF(hueOf((a + PI) / TWO_PI * 65535 + d * 200), r, g, b);
     else if (pal == 3) { r = ar; g = ag; b = ab; }
     else hsvF((uint16_t)(43690 + env * 8000), r, g, b);    // paars-blauw
     float ring = clamp01(1 - fabsf(d - Rh * 1.25f - 3) / 5); // gloeiende rand om het gat

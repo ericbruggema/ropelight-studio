@@ -7,6 +7,7 @@
 
 #define TXT_MAX 120
 static char scrollTxt[TXT_MAX + 1] = "Fijne kerst! %boom% Het is %tijd%";
+static bool txtDirty = true;                             // tekst gewijzigd: opnieuw opbouwen
 
 static void textLoad() {
   size_t n = prefs.getBytesLength("txt");
@@ -16,7 +17,7 @@ static void textSave(const String &s) {
   size_t n = min<size_t>(s.length(), TXT_MAX);
   memcpy(scrollTxt, s.c_str(), n); scrollTxt[n] = 0;
   if (n) prefs.putBytes("txt", scrollTxt, n); else prefs.remove("txt");
-  animFresh = true;
+  txtDirty = true;                                       // niet animFresh: een lopende show begint dan niet opnieuw
 }
 
 // ---- tekst klaarmaken: vervangers invullen, UTF-8 naar het lettertype
@@ -111,10 +112,13 @@ static void anim6Text() {
   bool glitter = Pb(7, false);
   bool bold = style & 1, italic = style & 2;
 
-  // raster: op een raster het aantal echte rijen/kolommen, anders geschat uit de ledafstand
-  static uint32_t seenX[8], seenY[8];
-  memset(seenX, 0, sizeof seenX); memset(seenY, 0, sizeof seenY);
-  int x0 = 255, x1 = 0, y0 = 255, y1 = 0;
+  // raster: op een raster het aantal echte rijen/kolommen, anders geschat uit de ledafstand.
+  // Alleen opnieuw bij een nieuwe start of ander aantal leds (vorm wijzigen zet animFresh).
+  static int x0, y0, cols, rows; static float px, py; static uint16_t gridN = 0;
+  if (animFresh || gridN != NUM_LEDS) {
+  gridN = NUM_LEDS;
+  uint32_t seenX[8] = {0}, seenY[8] = {0};
+  int x1 = 0, y1 = 0; x0 = 255; y0 = 255;
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     int x = GX(i), y = GY(i);
     seenX[x >> 5] |= 1UL << (x & 31); seenY[y >> 5] |= 1UL << (y & 31);
@@ -123,7 +127,6 @@ static void anim6Text() {
   if (x1 < x0) { x0 = 0; x1 = 255; } if (y1 < y0) { y0 = 0; y1 = 255; }
   int nx = 0, ny = 0;
   for (uint8_t k = 0; k < 8; k++) { nx += __builtin_popcount(seenX[k]); ny += __builtin_popcount(seenY[k]); }
-  float px, py; int cols, rows;
   if (ny <= 48 && nx <= 200 && NUM_LEDS >= (uint16_t)(nx * ny * 9 / 10)) {   // vol raster
     cols = nx; rows = ny;
     px = cols > 1 ? (x1 - x0) / (float)(cols - 1) : 1; py = rows > 1 ? (y1 - y0) / (float)(rows - 1) : 1;
@@ -131,6 +134,8 @@ static void anim6Text() {
     px = py = max(2.0f, ledStep);
     cols = (int)((x1 - x0) / px) + 1; rows = (int)((y1 - y0) / py) + 1;
   }
+  }
+  const float ipx = 1 / px, ipy = 1 / py;
   int k = sizeK == 0 ? max(1, rows / 8) : min<int>(sizeK, 8);                  // tekstpixel = k x k leds (passend of 1x..4x)
   int r0 = (rows - 7 * k) / 2;                           // verticaal in het midden
 
@@ -140,7 +145,7 @@ static void anim6Text() {
   static uint32_t builtAt = 0;
   static uint8_t builtSeg = 255;
   float t = tsec();
-  if (animFresh) { seg = 0; t0 = t; builtSeg = 255; }
+  if (animFresh || txtDirty || t < t0) { seg = 0; t0 = t; builtSeg = 255; txtDirty = false; }
   int nseg = 1; for (const char *p = scrollTxt; *p; p++) if (*p == '|') nseg++;
   if (seg >= nseg) seg = 0;
   if (builtSeg != seg || millis() - builtAt > 1000) {   // elke seconde opnieuw: %tijd% loopt door
@@ -156,7 +161,7 @@ static void anim6Text() {
   float el = (t - t0) * k;                               // grotere letters: even snel leesbaar
   int shift;                                             // led-kolom waar de tekst begint
   if (move == 2) {                                       // stil in het midden; te lang: toch schuiven
-    if (W <= cols) { shift = (cols - W) / 2; if (nseg > 1 && el > 4) { seg = (seg + 1) % nseg; t0 = t; } }   // 4 s per tekst
+    if (W <= cols) { shift = (cols - W) / 2; if (nseg > 1 && t - t0 > 4) { seg = (seg + 1) % nseg; t0 = t; } }   // 4 s per tekst
     else { int off = (int)(el * speed); shift = cols - off; if (off > cols + W) { seg = (seg + 1) % nseg; t0 = t; } }
   } else {
     int off = (int)(el * speed);
@@ -167,7 +172,7 @@ static void anim6Text() {
   float br, bgG, bb;
   hsvF(hue + 32768, br, bgG, bb, 200);
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
-    int c = (int)floorf((GX(i) - x0) / px + 0.5f), r = (int)floorf((GY(i) - y0) / py + 0.5f);
+    int c = (int)floorf((GX(i) - x0) * ipx + 0.5f), r = (int)floorf((GY(i) - y0) * ipy + 0.5f);
     int dc = c - shift, dr = r - r0;
     bool on = false; uint8_t ch = 0;
     if (dc >= 0 && dr >= 0 && dc < W && dr < 7 * k) {

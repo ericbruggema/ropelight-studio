@@ -11,7 +11,8 @@ static void animHoHoHo() {
   float pause = Pr(1, 50, 1, 11), dim = 1 - Ps(3, 75);
   float cyc = fmodf(tsec(), hos * 0.6f + pause);
   float shake = 1.0f;
-  if (cyc < hos * 0.6f) shake = fmodf(cyc, 0.6f) < 0.3f ? 1.0f : dim;   // "ho"
+  if (cyc < hos * 0.6f)                                           // "ho": zacht weg en terug (geen harde knip)
+    shake = dim + (1 - dim) * (0.5f + 0.5f * cosf(fmodf(cyc, 0.6f) / 0.6f * TWO_PI));
   fbBase(1.0f);
   fbScaleRole(ROLE_PULSE, shake);                                 // groepen met rol "puls" (het pak)
   if (Pb(2, true)) fbScaleRole(ROLE_TOP, shake);                  // en de muts (rol "top")
@@ -318,7 +319,7 @@ static void animWiper() {
       float along = dx * ux + dy * uy, across = fabsf(dx * uy - dy * ux);
       if (along > 0 && along < len && across < 6) {
         float v = 1 - across / 6;
-        if (colKind == 2) hsvF((uint16_t)(along * 300), cr, cg, cb);
+        if (colKind == 2) hsvF(hueOf(along * 300), cr, cg, cb);
         fbAdd(i, cr * v, cg * v, cb * v);
       }
     }

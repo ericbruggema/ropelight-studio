@@ -21,7 +21,8 @@ static bool animFresh = true;            // eerste beeld na het wisselen van ani
 
 // ---------------------------------------------------------------- hulpjes
 
-static inline float tsec() { return animMs / 1000.0f; }
+extern uint32_t animEpoch;
+static inline float tsec() { return (animMs - animEpoch) / 1000.0f; }
 // Kommagetal -> tint 0..65535 die rondloopt (een te groot getal rechtstreeks omzetten is ongedefinieerd: in de simulatie werd dat altijd rood)
 static inline uint16_t hueOf(float v) { return (uint16_t)(int32_t)fmodf(v, 65536.0f); }
 static inline float frand(float a, float b) { return a + (b - a) * (esp_random() / 4294967296.0f); }
@@ -457,7 +458,7 @@ static void animPinwheel() {
     float v = clamp01(1 - diff / 0.35f) * (1 - 0.55f * d / reach) * I;
     if (v > 0) {
       float r, g, b;
-      if (colors == 1) hsvF((uint16_t)(fmodf(k * 2500 + animMs * 2, 9000)), r, g, b);   // vuur
+      if (colors == 1) { int h = ((int)(k * 2500) + (int)((animMs * 2) % 9000)) % 9000; hsvF(h < 0 ? h + 9000 : h, r, g, b); }   // vuur
       else if (colors == 2) hsvF(P(6, 28) * 256, r, g, b);
       else if (colors == 3) hsvF(roundHue + (uint16_t)k * 6000, r, g, b);
       else hsvF((uint16_t)((int)k * (65536 / arms) + animMs * 8), r, g, b);
