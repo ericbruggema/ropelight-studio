@@ -248,6 +248,7 @@ aan staat. De gekozen modus, de helderheid en de ontwerpen blijven bewaard na ee
 | 50 matrix | groene vallende codestrepen |
 | 51 scène | speelt de gekozen scène van het ontwerp |
 | 52–88 | nog 37 animaties in de groepen **Natuur** (o.a. vuurvliegjes, waterval, getijden), **Ruimte** (warp, zwart gat, pulsar), **Techniek** (zandloper, hartmonitor, laserscan, glitch, hologram), **Spel** (mieren, domino, tikkertje, doolhof, memory) en **Feest** (stadionwave, confetti, Valentijn, Halloween, Pasen, Koningsdag). Zie [OPTIES.md](OPTIES.md) |
+| 89 | **Tekstscroller**: eigen tekst (ook `%tijd%`, `%datum%`, `%kerst%` …), vet/cursief, 1×–4×. Het mooist op een raster zoals 100x10 |
 
 Op de webpagina staan de animaties in groepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur,
 Ruimte, Techniek, Spel, Feest, Overig). Bij **Instellen → Animatiegroepen** zet je groepen uit

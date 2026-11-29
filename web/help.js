@@ -258,7 +258,7 @@
 
     ["begrippen", "Hoe het in elkaar zit", `
 <table><tr><th>Begrip</th><th>Wat is het</th></tr>
-<tr><td><b>Animatie</b></td><td>Een ingebouwd bewegend patroon (89 stuks), bv. Sneeuw of Pac-Man. Heeft tot 12 opties.</td></tr>
+<tr><td><b>Animatie</b></td><td>Een ingebouwd bewegend patroon (90 stuks), bv. Sneeuw of Pac-Man. Heeft tot 12 opties.</td></tr>
 <tr><td><b>Favoriet</b></td><td>Een animatie met jouw opties, bewaard als eigen knop.</td></tr>
 <tr><td><b>Ontwerp</b></td><td>Eén lichtslang met zijn vorm: aantal leds, pin, posities en alles hieronder. Tot 8 ontwerpen.</td></tr>
 <tr><td><b>Groep</b></td><td>Een stuk van de slang met naam, kleur en rollen (bv. Muts, Wielen).</td></tr>
@@ -462,7 +462,7 @@
 <h3>Bronbestanden</h3>
 <table><tr><td><code>KerstmanLeds.ino</code></td><td>hoofdprogramma: wifi, webserver, modi, show, tijdschema</td></tr>
 <tr><td><code>leddriver.h</code></td><td>versturen naar de leds via RMT</td></tr>
-<tr><td><code>animations*.h</code></td><td>de 89 animaties</td></tr>
+<tr><td><code>animations*.h</code></td><td>de 90 animaties</td></tr>
 <tr><td><code>groups.h</code>, <code>scenes.h</code>, <code>shows.h</code></td><td>groepen en rollen, scènes met lagen, shows en tijdvakken</td></tr>
 <tr><td><code>profiles.h</code></td><td>ontwerpen opslaan, wisselen, import/export</td></tr>
 <tr><td><code>extras.h</code></td><td>back-up, delen, kaart aanpassen, wachtwoord</td></tr>

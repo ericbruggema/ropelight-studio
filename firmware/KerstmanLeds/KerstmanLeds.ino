@@ -108,7 +108,7 @@ WebServer server(80);
 DNSServer dns;                  // captive portal: elk domein -> de ESP (alleen in eigen netwerk)
 Preferences prefs;
 
-const uint8_t NUM_MODES = 89;
+const uint8_t NUM_MODES = 90;
 const char *MODE_NAMES[NUM_MODES] = {
   "chase", "map", "rainbow", "sweepx", "sweepy", "center", "kleuren",
   "zwaai", "wielen", "fietsen", "glans", "vuurwerkpijl", "vuurrad", "vuurwerkshow",
@@ -120,7 +120,7 @@ const char *MODE_NAMES[NUM_MODES] = {
   "vuurvliegjes", "zeegolven", "zonsopkomst", "herfstbladeren", "onweer", "warp", "zwartgat", "pulsar",
   "caleidoscoop", "mieren", "botsautos", "vuurtoren", "stadionwave", "domino", "confetti", "glitterbal", "neonbord",
   "waterval", "bloei", "zandloper", "getijden", "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram",
-  "tikkertje", "schilder", "doolhof", "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag"};
+  "tikkertje", "schilder", "doolhof", "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst"};
 const uint8_t MODE_SHOW = 22;
 const uint8_t MODE_OFF = 255;
 // MODE_PROG (253, een demo) staat in programs.h
@@ -412,6 +412,7 @@ static void showChase() {
 #include "animations3.h"
 #include "animations4.h"
 #include "animations5.h"
+#include "text.h"                      // 89 tekstscroller (font5x7.h)
 #include "programs.h"                   // demo's: parser + VM (puur C++, ook voor de simulatie)
 #include "scenes.h"
 #include "shows.h"
@@ -608,6 +609,7 @@ static void runAnim(uint8_t m) {
     case 86: anim5Halloween(); break;
     case 87: anim5Easter(); break;
     case 88: anim5KingsDay(); break;
+    case 89: anim6Text(); break;
     case MODE_SCENE: animScene(); break;
     case MODE_SHOW: {
       // De gekozen show (curShow) met "sleutels": 0..99 = modus, 100+ = favoriet nr. (sleutel - 100),
@@ -1082,6 +1084,18 @@ static void setupWeb() {
     LOG("stroomlimiet: %s\n", powerMaxMa ? (String(powerMaxMa) + " mA").c_str() : "uit");
     sendJsonStatus();
   });
+  // Tekst voor de tekstscroller (animatie 89). GET -> {"txt":"..."}; POST t=<tekst>
+  server.on("/api/text", HTTP_GET, [] {
+    String j = "{\"txt\":\"";
+    for (const char *p = scrollTxt; *p; p++) {
+      if (*p == '"' || *p == '\\') { j += '\\'; j += *p; } else if ((uint8_t)*p >= 32) j += *p;
+    }
+    server.send(200, "application/json", j + "\",\"max\":" + String(TXT_MAX) + "}");
+  });
+  server.on("/api/text", HTTP_POST, [] {
+    textSave(server.arg("t"));
+    server.send(200, "application/json", "{\"ok\":true}");
+  });
   server.on("/api/hue", HTTP_POST, [] {
     accentHue = constrain(server.arg("h").toInt(), 0, 65535);
     prefs.putUShort("hue", accentHue);
@@ -1330,6 +1344,7 @@ void setup() {
   schedOff = prefs.getUShort("sched_off", 23 * 60);
   powerMaxMa = min<uint32_t>(prefs.getUShort("maxma", 0), 60000);
   psuWatt = min<uint32_t>(prefs.getUShort("psuw", 0), 2000);
+  textLoad();
   psuVolt = constrain(prefs.getUChar("volt", 5), 3, 24);
   ledFullMa = constrain(prefs.getUChar("ledma", 60), 5, 200);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");   // Nederlandse tijd

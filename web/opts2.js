@@ -1,4 +1,4 @@
-// Opties voor animaties 69..88 (firmware: animations5.h). Zelfde formaat als opts.js;
+// Opties voor animaties 69..89 (firmware: animations5.h). Zelfde formaat als opts.js;
 // de volgorde (index) MOET gelijk zijn aan P(k, ..) in de firmware. Zie OPTIES.md.
 Object.assign(OPTS, {
   69: [["Hoeveelheid stromen", "S", 50], ["Valsnelheid", "S", 50], ["Kleur", "K", 0, ["Blauw", "Turquoise", "Accent"]], ["Schuim", "S", 50], ["Achtergrond", "S", 20]],
@@ -20,5 +20,8 @@ Object.assign(OPTS, {
   85: [["Slagen per minuut", "N", 70, [40, 160]], ["Hartgrootte", "S", 50], ["Kleur", "K", 2, ["Rood", "Roze", "Rood-roze"]], ["Vorm", "K", 0, ["Hartvorm", "Rond"]], ["Fonkels", "S", 30]],
   86: [["Gloedtempo", "S", 40], ["Spookjes", "S", 40], ["Oog", "A", 1], ["Oogkleur", "K", 0, ["Geel", "Rood", "Groen"]], ["Helderheid gloed", "S", 60]],
   87: [["Aantal eieren", "S", 50], ["Grootte", "S", 50], ["Levensduur", "S", 50], ["Streepjes", "A", 1], ["Achtergrond", "S", 10]],
+  89: [["Snelheid", "S", 40], ["Beweging", "K", 0, ["Naar links", "Naar rechts", "Stil in het midden"]],
+       ["Grootte", "K", 0, ["Passend", "1×", "2×", "3×", "4×"]], ["Stijl", "K", 0, ["Normaal", "Vet", "Cursief", "Vet en cursief"]],
+       ["Kleur", "K", 0, ["Eigen kleur", "Regenboog", "Per letter", "Rood-groen"]], ["Eigen kleur", "C", 28], ["Achtergrond", "S", 0], ["Glinsteren", "A", 0]],
   88: [["Golfsnelheid", "S", 50], ["Vlag om de ...", "S", 40], ["Vlaggrootte", "S", 60], ["Golflengte", "S", 50]],
 });

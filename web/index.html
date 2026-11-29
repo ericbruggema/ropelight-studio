@@ -15,6 +15,8 @@ body{display:flex;flex-direction:column;height:100dvh}
 #bar .tag.red{background:#5a1a17;color:#fff}
 #bar>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* elke regel 1 hoog: balk springt niet */
 #bar .opts{color:#999}
+.txtOpt textarea{width:100%;box-sizing:border-box;background:#1d1d24;color:#eee;border:1px solid #3a3a46;border-radius:8px;padding:6px 8px;font-size:15px;resize:vertical}
+.txtTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.txtTags .btn{padding:3px 8px;font-size:12px;margin:0}
 #bar #bNav{white-space:normal;overflow:visible;display:flex;flex-direction:column;gap:3px;margin:3px 0 2px}
 #bNav .nr{display:flex;align-items:center;gap:5px;min-width:0}
 #bNav .nl{flex:none;width:44px;font-size:11px;color:#999}
@@ -104,7 +106,7 @@ small,.muted{color:#999}
 .pbar{height:8px;background:#3a3a3a;border-radius:4px;margin:6px 0;overflow:hidden}.pbar i{display:block;height:100%;background:#d33;width:0}
 .card p.muted{font-size:13px;margin:2px 0 6px}
 @media (min-width:800px){            /* pc of tablet: voorbeeld links, opties rechts */
-  body{display:grid;grid-template-columns:1fr 420px;grid-template-rows:minmax(0,1fr) auto;height:100vh}
+  body{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr) auto;height:100vh}
   #view{grid-row:1;grid-column:1;height:auto;min-height:0;overflow:hidden}   /* voorbeeld krimpt, statusbalk blijft in beeld */#bar{grid-row:2;grid-column:1}
   #panel{grid-column:2}nav{grid-column:2}
 }
@@ -288,6 +290,7 @@ const groups = [
             [65, "Domino"], [79, "Tikkertje"], [80, "Schilder"], [81, "Doolhof-oplosser"], [82, "Kettingreactie"], [83, "Memory"]]],
   ["Feest", [[64, "Stadionwave"], [66, "Confetti-kanon"], [67, "Glitterbal"], [68, "Neonbord"], [84, "Lichtjesparade"],
              [85, "Valentijn"], [86, "Halloween"], [87, "Pasen"], [88, "Koningsdag"]]],
+  ["Tekst", [[89, "Tekstscroller"]]],
   ["Overig", [[33, "Klok"], [32, "Aftellen"], [0, "Looplicht"], [1, "Scanpatroon"]]],
 ];
 // Animaties die alleen werken op groepen met een rol (wiel, zwaai, trap, puls). Ze horen bij een
@@ -422,7 +425,9 @@ async function renderOpts(m) {
   const val = k => (cur.set >> k) & 1 ? cur.v[k] : optDefaultByte(defs[k]);
   const send = (k, v) => fetch(`/api/opts?m=${m}&k=${k}&v=${v}`, {method: "POST"}).then(() => { barOptsKey = ""; });
   box.innerHTML = `<h3>Opties: ${modeName(m)}</h3>`;
+  if (m === 89) textField(box);                       // tekstscroller: de tekst zelf
   const more = document.createElement("details"); more.innerHTML = "<summary>Meer opties</summary>";
+  const nMain = m === 89 ? 5 : 3;                     // tekst: ook grootte, stijl en kleur meteen zichtbaar
   defs.forEach((o, k) => {
     const [name, type, , extra] = o, v = val(k), d = document.createElement("div"); d.className = "opt";
     if (type === "S") {
@@ -444,9 +449,9 @@ async function renderOpts(m) {
       const step = dir => { const cur = parseInt(out.textContent, 10); const n = Math.min(extra[1], Math.max(extra[0], (isNaN(cur) ? extra[0] : cur) + dir)); out.textContent = n; send(k, n); };
       minus.onclick = () => step(-1); plus.onclick = () => step(1);
     }
-    (k < 3 ? box : more).appendChild(d);
+    (k < nMain ? box : more).appendChild(d);
   });
-  if (defs.length > 3) box.appendChild(more);
+  if (defs.length > nMain) box.appendChild(more);
   const row = document.createElement("div"); row.className = "mini";
   row.innerHTML = '<button class="btn">Standaard</button><button class="btn">&#9733; Bewaar als favoriet</button>';
   const [reset, fav] = row.querySelectorAll("button");
@@ -459,6 +464,31 @@ async function renderOpts(m) {
     favs = await r.json(); renderChips();
   };
   box.appendChild(row);
+}
+// Tekstscroller (animatie 89): tekstveld met vervangers; opslaan met POST /api/text
+const TXT_TAGS = [["%tijd%", "tijd"], ["%datum%", "datum"], ["%dag%", "dag"], ["%maand%", "maand"], ["%jaar%", "jaar"],
+  ["%kerst%", "dagen tot kerst"], ["%nieuwjaar%", "dagen tot nieuwjaar"], ["%naam%", "naam ontwerp"], ["%hart%", "♥"], ["%ster%", "★"], ["%boom%", "🎄"], [" | ", "| volgende tekst"]];
+async function textField(box) {
+  const d = document.createElement("div"); d.className = "opt txtOpt";
+  d.innerHTML = `<div class="lab"><span>Tekst</span><span id="txtLeft"></span></div>
+    <textarea id="txtIn" rows="2" maxlength="120" spellcheck="false" placeholder="Fijne kerst!"></textarea>
+    <div class="txtTags">${TXT_TAGS.map(([t, n]) => `<button type="button" class="btn" data-t="${t}" title="${t.trim()}">${n}</button>`).join("")}</div>`;
+  box.appendChild(d);
+  const ta = d.querySelector("textarea"), left = d.querySelector("#txtLeft");
+  let max = 120, timer = 0;
+  const bytes = s => new TextEncoder().encode(s).length;
+  const count = () => { left.textContent = (max - bytes(ta.value)) + " over"; };
+  const save = () => { clearTimeout(timer); timer = setTimeout(() => { if (bytes(ta.value) <= max) fetch("/api/text", {method: "POST", body: new URLSearchParams({t: ta.value})}); }, 400); };
+  try { const j = await (await fetch("/api/text")).json(); ta.value = j.txt; max = j.max || 120; ta.maxLength = max; } catch (e) {}
+  count();
+  ta.oninput = () => { count(); save(); };
+  d.querySelector(".txtTags").onclick = e => {
+    const b = e.target.closest("button[data-t]"); if (!b) return;
+    const t = b.dataset.t, a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a;
+    if (bytes(ta.value) + bytes(t) > max) return;
+    ta.value = ta.value.slice(0, a) + t + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + t.length;
+    count(); save();
+  };
 }
 async function favPost(u) { const r = await fetch(u, {method: "POST"}); favs = await r.json(); showGroup(favs.length || curGroup !== FAVG ? curGroup : 0); }
 async function loadFavs() { favs = await (await fetch("/api/favs")).json(); renderChips(); }

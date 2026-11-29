@@ -76,7 +76,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
   const DESIGN = [/^\/api\/design$/, /^\/api\/group/, /^\/api\/scene/, /^\/api\/showdef/, /^\/api\/slots$/, /^\/api\/palette$/,
     /^\/api\/prog/, /^\/api\/highlight$/, /^\/api\/map/, /^\/api\/profile\/edit$/];
   const VIEW = [/^\/api\/pixels$/, /^\/api\/tap$/, /^\/api\/findled$/];
-  const PLAY = [/^\/api\/mode$/, /^\/api\/opts$/, /^\/api\/fav\/play$/, /^\/api\/nav$/, /^\/api\/nav\/demo$/];   // nav: statusbalk
+  const PLAY = [/^\/api\/mode$/, /^\/api\/opts$/, /^\/api\/fav\/play$/, /^\/api\/nav$/, /^\/api\/nav\/demo$/, /^\/api\/text$/];   // nav: statusbalk
   const SETTINGS = [/^\/api\/bright$/, /^\/api\/speed$/, /^\/api\/hue$/];
   // alles wat het ontwerp verandert: daarna opslaan op RopeLight
   const SAVES = [/^\/api\/group(\/move)?$/, /^\/api\/scene$/, /^\/api\/scene\/import$/, /^\/api\/showdef$/, /^\/api\/showdef\/import$/,

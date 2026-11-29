@@ -27,7 +27,7 @@ const shotsAt = [0.5, 1.5, 3, 4.5, 6, 8, 11, 15].filter(t => t <= secs);
     if (o.error) { console.log(f, "fout:", o.error); continue; }
     Sim.set({bright: 255, speed: 100});
     const out = {name: o.name, map: o.map, frames: {}};
-    for (let m = 0; m < 89; m++) {
+    for (let m = 0; m < 90; m++) {
       if (SKIP.has(m) || (only && !only.includes(m))) continue;
       try { await Sim.play({mode: m}); } catch (e) { out.frames[m] = {error: String(e.message)}; continue; }
       const shots = [];

@@ -126,7 +126,7 @@
     "zeegolven", "zonsopkomst", "herfstbladeren", "onweer", "warp", "zwartgat", "pulsar", "caleidoscoop", "mieren", "botsautos",
     "vuurtoren", "stadionwave", "domino", "confetti", "glitterbal", "neonbord", "waterval", "bloei", "zandloper", "getijden",
     "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram", "tikkertje", "schilder", "doolhof",
-    "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag"];
+    "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst"];
   let nid = 0;
   const mk = o => { o._id = ++nid; return o; };
   function reid(list) { list.forEach(n => { n._id = ++nid; if (n.kids) reid(n.kids); if (n.els) reid(n.els); }); return list; }

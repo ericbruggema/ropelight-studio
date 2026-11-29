@@ -179,7 +179,7 @@ static String backupText() {
   u8("mode"); u8("bright"); u16("speed"); u16("hue"); u16("show_s"); u16("sched_on"); u16("sched_off"); u16("maxma"); u16("psuw"); u8("volt"); u8("ledma");
   bo("sched"); bo("newyear"); bo("showrand"); bo("txlow"); u32("favshow32");
   if (prefs.isKey("showmask")) o += "u64 showmask " + String((uint32_t)(showMask >> 32)) + ":" + String((uint32_t)showMask) + "\n";
-  blob("map"); blob("favs"); blob("showorder");
+  blob("map"); blob("favs"); blob("showorder"); blob("txt");
   for (uint8_t m = 0; m < NUM_MODES; m++) blob(optKey(m).c_str());
   return o;
 }
