@@ -166,6 +166,8 @@ static String backupText() {
   auto u8 = [&](const char *k) { if (prefs.isKey(k)) o += String("u8 ") + k + " " + prefs.getUChar(k) + "\n"; };
   auto u16 = [&](const char *k) { if (prefs.isKey(k)) o += String("u16 ") + k + " " + prefs.getUShort(k) + "\n"; };
   auto u32 = [&](const char *k) { if (prefs.isKey(k)) o += String("u32 ") + k + " " + prefs.getULong(k) + "\n"; };
+  auto i32 = [&](const char *k) { if (prefs.isKey(k)) o += String("i32 ") + k + " " + prefs.getInt(k) + "\n"; };
+  auto i16 = [&](const char *k) { if (prefs.isKey(k)) o += String("i16 ") + k + " " + prefs.getShort(k) + "\n"; };
   auto bo = [&](const char *k) { if (prefs.isKey(k)) o += String("bool ") + k + " " + (prefs.getBool(k) ? 1 : 0) + "\n"; };
   auto blob = [&](const char *k) {
     size_t n = prefs.getBytesLength(k);
@@ -178,6 +180,8 @@ static String backupText() {
   };
   u8("mode"); u8("bright"); u16("speed"); u16("hue"); u16("show_s"); u16("sched_on"); u16("sched_off"); u16("maxma"); u16("psuw"); u8("volt"); u8("ledma");
   bo("sched"); bo("newyear"); bo("showrand"); bo("txlow"); u32("favshow32");
+  bo("dim"); u16("dimfrom"); u16("dimto"); u8("dimpct"); i32("lat"); i32("lon");     // klok-extra's (clock.h)
+  bo("sunon"); bo("sunoff"); i16("sunonofs"); i16("sunoffofs"); bo("wx"); bo("syncon"); u8("syncrole"); u8("syncgrp");
   if (prefs.isKey("showmask")) o += "u64 showmask " + String((uint32_t)(showMask >> 32)) + ":" + String((uint32_t)showMask) + "\n";
   blob("map"); blob("favs"); blob("showorder"); blob("txt");
   for (uint8_t m = 0; m < NUM_MODES; m++) blob(optKey(m).c_str());
@@ -199,6 +203,8 @@ static int restoreText(const String &body) {
     if (type == "u8") prefs.putUChar(key.c_str(), val.toInt());
     else if (type == "u16") prefs.putUShort(key.c_str(), val.toInt());
     else if (type == "u32") prefs.putULong(key.c_str(), strtoul(val.c_str(), NULL, 10));
+    else if (type == "i32") prefs.putInt(key.c_str(), val.toInt());
+    else if (type == "i16") prefs.putShort(key.c_str(), val.toInt());
     else if (type == "bool") prefs.putBool(key.c_str(), val.toInt() != 0);
     else if (type == "u64") {
       int c = val.indexOf(':');

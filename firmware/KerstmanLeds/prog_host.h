@@ -202,7 +202,7 @@ static void progApplyBase(const ProgBase &b) {
     case PB_SHOW:
       if (b.idx >= numShows || progInShow) return;     // geen show in een show
       progBKind = PB_SHOW; progBIdx = b.idx;
-      showFadeMul = 255;
+      showFadeMul = 255; showRestart = true;          // show in een demo begint altijd vooraan
       break;
     default: return;
   }

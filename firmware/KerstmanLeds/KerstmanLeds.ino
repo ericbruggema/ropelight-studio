@@ -289,6 +289,7 @@ static void ledClearOnce() {                           // echte leds één keer 
   ledSend(min<uint16_t>(NUM_LEDS, ledMax));
 }
 
+uint8_t dimMul = 255;           // helderheid volgens de klok (clock.h): 255 = vol
 static void doShow() {
   if (progRun) progPost();
   applyTaps();
@@ -321,6 +322,7 @@ static void doShow() {
     uint32_t g = 255 - f;
     for (uint32_t k = 0; k < n3; k++) out[k] = (xfBuf[k] * g + px[k] * f) >> 8;
   } else memcpy(out, px, n3);
+  if (dimMul < 255) { uint32_t dm = dimMul + 1; for (uint32_t k = 0; k < n3; k++) out[k] = (out[k] * dm) >> 8; }   // gedimd (alleen de leds, niet het voorbeeld)
   powerLimit(out, n);
   t = micros();
   ledSend(n);
@@ -530,6 +532,7 @@ static uint8_t  playMode = 6;
 static uint32_t playSince = 0;
 static uint8_t  showPos = 0, showItems = 0;
 static uint32_t showSince = 0;
+static bool     showRestart = true;    // show vanaf het begin (setMode); anders blijft een opnieuw tekenen (animFresh) op dezelfde plek
 static int16_t  showJumpTo = -1;       // statusbalk: naar onderdeel (0-based), of
 static int8_t   showJumpDir = 0;       //   1 volgende / -1 vorige
 
@@ -643,7 +646,11 @@ static void runAnim(uint8_t m) {
       uint32_t fadeMs = max<uint32_t>(100, sh.fade * 100UL);
       bool next = false;
       bool jump = showJumpTo >= 0 || showJumpDir;
-      if (animFresh) { since = millis(); pos = -1; next = true; fadeState = 0; xfStop(); if (!jump) nh = 0; }
+      if (animFresh && (showRestart || pos < 0)) { since = millis(); pos = -1; next = true; fadeState = 0; xfStop(); if (!jump) nh = 0; showRestart = false; }
+      else if (animFresh && !jump) {                   // schema, markering, vorm gewijzigd...: zelfde onderdeel opnieuw tekenen
+        fadeState = 0; showFadeMul = 255; xfStop();
+        if (curKey < 100) loadOpts(curKey);
+      }
       else if (jump) { next = true; fadeState = 0; showFadeMul = 255; if (sh.trans) xfStart(500); }   // statusbalk: kort mengen
       else if (pos < 0) { next = true; fadeState = 0; }
       else if (millis() - since > showItemMs || (curKey >= PROG_KEY && progInShowDone())) {
@@ -706,7 +713,7 @@ static void setMode(uint8_t m, bool save = true) {
   showFadeMul = 255; progFadeMul = 255; xfStop();
   mode = m == MODE_PROG ? MODE_PROG : m % NUM_MODES;
   dbgFindLed = -1;                                     // led zoeken stopt bij een nieuwe keuze
-  animFresh = true;
+  animFresh = true; showRestart = true;
   loadOpts(mode == MODE_PROG ? 6 : mode);
   playMode = mode == MODE_PROG ? 6 : mode; playSince = millis();
   strip.clear(); doShow();
@@ -1000,7 +1007,11 @@ static String scenePosJson() {
 }
 
 String extrasStatusJson();
+String clockStatusJson();
+String syncStatusJson();
+static String catOffText; static bool catOffLoaded = false;   // verborgen groepen (NVS "catoff"), in het geheugen
 static void sendJsonStatus() {
+  if (!catOffLoaded) { catOffText = prefs.getString("catoff", ""); catOffLoaded = true; }
   String ip = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : (apStarted ? WiFi.softAPIP().toString() : "");
   String j = "{\"mode\":" + String(mode) + ",\"mode_name\":\"" + (mode < NUM_MODES ? MODE_NAMES[mode] : mode == MODE_PROG ? "demo" : "off") +
              "\",\"bright\":" + String(brightness) + ",\"leds\":" + String(NUM_LEDS) +
@@ -1023,11 +1034,11 @@ static void sendJsonStatus() {
              ",\"ny_active\":" + (playMode == 32 && mode != 32 ? "true" : "false") +
              ",\"show_rand\":" + (curShow >= 0 && curShow < numShows && shows[curShow].rand ? "true" : "false") +
              ",\"show_seq\":\"" + showSeqText() + "\",\"show_custom\":" + (showOrderLen ? "true" : "false") +
-             ",\"cat_off\":\"" + prefs.getString("catoff", "") + "\",\"profile\":\"" + profName + "\",\"sim\":" + (simMode ? "true" : "false") + ",\"roles\":" + String(rolesPresent) + ",\"scene\":" + String(curScene) +
+             ",\"cat_off\":\"" + catOffText + "\",\"profile\":\"" + profName + "\",\"sim\":" + (simMode ? "true" : "false") + ",\"roles\":" + String(rolesPresent) + ",\"scene\":" + String(curScene) +
              ",\"scene_name\":\"" + activeSceneName() + "\"" + scenePosJson() + previewStatusJson() +
              ",\"amps\":" + String(powerLastMa / 1000.0f, 2) + ",\"max_ma\":" + String(powerMaxMa) +
              ",\"psu_w\":" + String(psuWatt) + ",\"volt\":" + String(psuVolt) + ",\"led_ma\":" + String(ledFullMa) +
-             ",\"limited\":" + (powerLimited ? "true" : "false") + extrasStatusJson() + progStatusJson() + "}";
+             ",\"limited\":" + (powerLimited ? "true" : "false") + extrasStatusJson() + clockStatusJson() + syncStatusJson() + progStatusJson() + "}";
   server.send(200, "application/json", j);
 }
 
@@ -1047,22 +1058,28 @@ static void redirectToPortal() {
 #include "debug.h"
 #include "profiles.h"
 #include "extras.h"
+#include "clock.h"                     // dimmen, zon, locatie, weer
+#include "sync.h"                      // samen spelen (meerdere RopeLights)
 #include "preview.h"
 #include "prog_web.h"                   // demo's: webaanroepen + /api/profile/save
 #include "web_sim.h"                    // /sim.wasm voor de simulatie (andere agent; leeg zolang die er niet is)
+#include "pwa.h"                       // "zet op beginscherm": manifest + icoon
 
 static void setupWeb() {
   setupExtrasWeb();                                    // eerst: wachtwoord-controle voor alles
+  clockSetupWeb();
+  syncSetupWeb();
   setupDebugWeb();
   setupProfileWeb();
   setupPreviewWeb();
   setupProgWeb();
   setupSimWeb();
+  pwaSetupWeb();
   server.on("/api/catoff", HTTP_POST, [] {             // ?list=Winter,Vuur  (groepen die verborgen zijn)
     String l = server.arg("list");
     if (l.length() > 200) l = l.substring(0, 200);
     l.replace("\"", ""); l.replace("\\", "");
-    prefs.putString("catoff", l);
+    prefs.putString("catoff", l); catOffText = l; catOffLoaded = true;
     sendJsonStatus();
   });
   server.on("/", HTTP_GET, [] { sendPage(PAGE_INDEX, PAGE_INDEX_LEN); });
@@ -1100,16 +1117,17 @@ static void setupWeb() {
     LOG("stroomlimiet: %s\n", powerMaxMa ? (String(powerMaxMa) + " mA").c_str() : "uit");
     sendJsonStatus();
   });
-  // Tekst voor de tekstscroller (animatie 89). GET -> {"txt":"..."}; POST t=<tekst>
+  // Teksten voor de tekstscroller (animatie 89), 8 per ontwerp. GET ?k=0..7 -> {"txt":"...","slot":k,"texts":[...8],"max":120}
+  // POST k=<0..7>&t=<tekst> (k weg = tekst 1). Wordt in het ontwerpbestand bewaard.
   server.on("/api/text", HTTP_GET, [] {
-    String j = "{\"txt\":\"";
-    for (const char *p = scrollTxt; *p; p++) {
-      if (*p == '"' || *p == '\\') { j += '\\'; j += *p; } else if ((uint8_t)*p >= 32) j += *p;
-    }
-    server.send(200, "application/json", j + "\",\"max\":" + String(TXT_MAX) + "}");
+    uint8_t k = server.hasArg("k") ? constrain(server.arg("k").toInt(), 0, TXT_SLOTS - 1) : 0;
+    String j = "{\"txt\":" + textJsonStr(texts[k]) + ",\"slot\":" + String(k) + ",\"texts\":[";
+    for (uint8_t s = 0; s < TXT_SLOTS; s++) { if (s) j += ','; j += textJsonStr(texts[s]); }
+    server.send(200, "application/json", j + "],\"max\":" + String(TXT_MAX) + "}");
   });
   server.on("/api/text", HTTP_POST, [] {
-    textSave(server.arg("t"));
+    uint8_t k = server.hasArg("k") ? constrain(server.arg("k").toInt(), 0, TXT_SLOTS - 1) : 0;
+    textSave(k, server.arg("t"));
     server.send(200, "application/json", "{\"ok\":true}");
   });
   server.on("/api/hue", HTTP_POST, [] {
@@ -1362,6 +1380,8 @@ void setup() {
   powerMaxMa = min<uint32_t>(prefs.getUShort("maxma", 0), 60000);
   psuWatt = min<uint32_t>(prefs.getUShort("psuw", 0), 2000);
   textLoad();
+  clockLoad();
+  syncLoad();
   psuVolt = constrain(prefs.getUChar("volt", 5), 3, 24);
   ledFullMa = constrain(prefs.getUChar("ledma", 60), 5, 200);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");   // Nederlandse tijd
@@ -1411,7 +1431,7 @@ void loop() {
     maxLoopGapMs = gap;
     if (gap > 200) LOG("hapering: hoofdlus stond %lu ms stil\n", gap);
   }
-  uint32_t dtMs = min<uint32_t>(gap, 50) * animSpeed / 100;
+  uint32_t dtMs = min<uint32_t>(gap, 50) * syncAnimSpeed() / 100;   // volger: snelheid van de leider
   animMs += dtMs;
   animDt = dtMs / 1000.0f;
 
@@ -1421,9 +1441,15 @@ void loop() {
     lastSchedCheck = now;
     struct tm t;
     bool sleep = false;
-    if (schedEnabled && getLocalTime(&t, 0)) {
-      uint16_t m = t.tm_hour * 60 + t.tm_min;
-      sleep = schedOn <= schedOff ? !(m >= schedOn && m < schedOff) : (m >= schedOff && m < schedOn);
+    bool haveTime = getLocalTime(&t, 0);
+    uint16_t nowMin = haveTime ? t.tm_hour * 60 + t.tm_min : 0;
+    static int16_t sunDay = -1, sunMin = -1;
+    if (haveTime && (t.tm_yday != sunDay || nowMin != sunMin)) { sunDay = t.tm_yday; sunMin = nowMin; sunUpdate(t); }
+    dimTick(haveTime, nowMin);
+    if (schedEnabled && haveTime) {
+      uint16_t m = nowMin, on = schedOn, off = schedOff;
+      clockSchedTimes(on, off);                         // aan bij zonsondergang / uit bij zonsopkomst
+      sleep = on <= off ? !(m >= on && m < off) : (m >= off && m < on);
     }
     // Tijdvakken: tijdens een tijdvak automatisch die show; daarna de vorige keuze terug
     int8_t slotNow = -1;
@@ -1474,8 +1500,11 @@ void loop() {
   if (drawHighlight()) return;                          // groepeneditor: selectie op de echte leds
   // Na een dag dezelfde animatie: opnieuw beginnen, zodat tsec() klein en nauwkeurig blijft (een show wisselt zelf)
   if (mode != MODE_SHOW && animMs - animEpoch > 86400000UL) animFresh = true;
-  if (animFresh) animEpoch = animMs;
+  uint8_t follow = syncTick();                         // samen spelen: wat de leider speelt (255 = eigen keuze)
+  bool keepEpoch = follow != 255 && animFresh;         // volger: tijd komt van de leider
+  if (animFresh && !keepEpoch) animEpoch = animMs;
   uint8_t m = mode;
+  if (follow != 255) { m = follow; playMode = follow; }
   uint32_t t0 = micros(), shows0 = showCount;
   runAnim(m);
   debugLoopTick(micros() - t0 - (showCount != shows0 ? lastShowUs : 0));

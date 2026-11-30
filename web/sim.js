@@ -47,6 +47,10 @@
       environ_sizes_get(c, s) { const v = new Uint32Array(ex.memory.buffer); v[c >> 2] = 0; v[s >> 2] = 0; return 0; },
       environ_get() { return 0; },
       fd_close() { return 0; },
+      clock_time_get(id, prec, p) {                     // time() in clock.h (zon); zelfde verschuiving als js_localtime
+        new DataView(ex.memory.buffer).setBigUint64(p, BigInt(Math.round(Date.now() + S.timeOffsetMs)) * 1000000n, true);
+        return 0;
+      },
       fd_seek() { return 70; },
       fd_write(fd, iov, cnt, nw) {
         const v = new Uint32Array(ex.memory.buffer);

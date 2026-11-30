@@ -27,6 +27,10 @@ In het kort:
   **simulatie-ontwerpen** die alleen in het voorbeeld spelen.
 - **Eigen led-driver**: asynchrone RMT, 3 bytes per led, maximaal ~66 beelden per seconde op 516 leds.
 - **Stroom en voeding** (limiet in watt, rekenhulp voor je voeding), **wachtwoord** op de webpagina, **volledige back-up** en firmware bijwerken vanuit de pagina.
+- **Klok, zon en weer**: 's nachts zachter, aan bij zonsondergang en uit bij zonsopkomst, temperatuur en weer in de
+  tekstscroller.
+- **Samen spelen**: meerdere RopeLights op hetzelfde netwerk spelen synchroon.
+- **App op je beginscherm**: de pagina met een eigen icoon, als een app.
 
 ## Screenshots
 
@@ -169,6 +173,23 @@ python tools/build_sim.py      # emsdk in %USERPROFILE%\emsdk
 python web/embed.py
 ```
 
+## Testen
+
+De tests draaien op dezelfde simulatie (`web/sim.wasm`), dus zonder ledstrip en zonder npm-pakketten:
+
+```
+node tools/test_all.js              # alles, duurt een paar seconden
+node tools/test_all.js demos text   # alleen deze onderdelen (anims, demos, shows, scenes, text, parser)
+node tools/test/check_web.js        # syntax van web/*.js en de inline scripts van de html-pagina's
+```
+
+Getest worden: elke animatie op elk ontwerp in `tools/test/fixtures/` (niet helemaal zwart), elke demo een minuut
+lang plus vorige/volgende/ga naar, shows en scènes met stappen, de tekstscroller (tekst opslaan, vervangers,
+stil-modus) en of de blokkeneditor (`web/blocks.js`) demo-tekst net zo leest als de firmware. Elke test print
+PASS of FAIL met de reden; bij een FAIL is de exitcode 1. Na een nieuwe `web/sim.wasm` dus altijd even draaien.
+
+Op GitHub doet de workflow `.github/workflows/test.yml` hetzelfde bij elke push en pull request.
+
 ## 1. Uploaden
 
 Arduino IDE: bord **ESP32C3 Dev Module**, **USB CDC On Boot: Enabled**, bibliotheek **Adafruit NeoPixel**.
@@ -248,7 +269,7 @@ aan staat. De gekozen modus, de helderheid en de ontwerpen blijven bewaard na ee
 | 50 matrix | groene vallende codestrepen |
 | 51 scène | speelt de gekozen scène van het ontwerp |
 | 52–88 | nog 37 animaties in de groepen **Natuur** (o.a. vuurvliegjes, waterval, getijden), **Ruimte** (warp, zwart gat, pulsar), **Techniek** (zandloper, hartmonitor, laserscan, glitch, hologram), **Spel** (mieren, domino, tikkertje, doolhof, memory) en **Feest** (stadionwave, confetti, Valentijn, Halloween, Pasen, Koningsdag). Zie [OPTIES.md](OPTIES.md) |
-| 89 | **Tekstscroller**: eigen tekst (ook `%tijd%`, `%datum%`, `%kerst%` …), vet/cursief, 1×–4×. Het mooist op een raster zoals 100x10 |
+| 89 | **Tekstscroller**: 8 eigen teksten per ontwerp (optie *Tekst* kiest welke; ook `%tijd%`, `%datum%`, `%kerst%`, `%temp%`, `%weer%` …), vet/cursief, 1×–4×. Het mooist op een raster zoals 100x10 |
 
 Op de webpagina staan de animaties in groepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur,
 Ruimte, Techniek, Spel, Feest, Overig). Bij **Instellen → Animatiegroepen** zet je groepen uit
@@ -268,7 +289,7 @@ Vier tabbladen:
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen |
 | **Maken** | Ontwerp (incl. posities scannen, kaart spiegelen/draaien, posities met de hand verbeteren), Groepen, Scènes (met paletten) en Shows |
-| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet) met **tijdvakken** per show, **oud en nieuw**, **live meekijken** |
+| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet, of op de zon) met **tijdvakken** per show, **helderheid volgens de klok**, **locatie**, **weer**, **samen spelen**, **oud en nieuw**, **live meekijken** |
 | **Systeem** | wifi, **stroomlimiet**, **wachtwoord**, **back-up** (volledig of alleen instellingen), **firmware bijwerken** en debug |
 
 De ESP onthoudt alles na een herstart.
@@ -278,6 +299,14 @@ achter *Opties* wat die animatie doet. Bovenaan elk tabblad staat **Wat kan ik h
 voorbeeld (of `http://ropelight-studio.local/#handleiding`) opent de volledige handleiding, met zoeken. Daarin staan
 beginnen, alle tabbladen, ontwerpen, groepen en rollen, scènes, shows, stroom, veiligheid, problemen oplossen en
 hoe het script werkt. De teksten staan in `web/help.js`.
+
+**Live beeld uit:** met de knop in het voorbeeld (**Live uit** / **Live beeld aan**) stopt het live beeld van de
+echte leds. Dat scheelt data en batterij en geeft meer ruimte op een telefoon. In de simulatie heet de knop **Alleen
+simulatie** / **RopeLight live tonen**. De browser onthoudt je keuze.
+
+**App op je beginscherm:** de pagina heeft een manifest en een icoon. Android (Chrome): menu &rarr; *Toevoegen aan
+startscherm*. iPhone (Safari): *Deel* &rarr; *Zet op beginscherm*. Over gewoon http werkt het als snelkoppeling
+met een eigen icoon.
 
 ### Shows
 
@@ -290,7 +319,9 @@ ze bij **Maken → Shows** en speelt ze af bij **Spelen → Shows**. Met **tijdv
 alleen als het tijdschema aan staat) speelt op vaste tijden vanzelf een show; kies je tijdens
 een tijdvak zelf iets, dan blijft dat zo tot het tijdvak voorbij is. De oude ene show wordt bij
 de eerste start de show **"Alles"**. Zwaaien, Wielen, Fietsen en Ho-ho-ho kunnen niet los in een
-show; zet ze in een scène. Details, bestandsformaat en API: [ONTWERP.md](ONTWERP.md#4-shows).
+show; zet ze in een scène. Een show begint alleen bij onderdeel 1 als je hem zelf kiest; wordt het tijdschema
+wakker, stopt het knipperen van een groep of verandert de vorm, dan speelt hij verder waar hij was.
+Details, bestandsformaat en API: [ONTWERP.md](ONTWERP.md#4-shows).
 
 De onderdelen van de kerstman (wielen, handen, schoenen, buik) zijn groepen met rollen in
 profiel 0 (zie hieronder). Wiel- en buikmiddelpunten worden uit de map berekend.
@@ -347,6 +378,37 @@ API: `GET /api/opts?m=N`, `POST /api/opts?m=N&k=K&v=V` (of `&reset=1`), `GET /ap
 
 **Programma-indeling:** sinds 27-11-2026 *Minimal SPIFFS* (1,9 MB programma). Compileren met
 `esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs`.
+
+## Klok, zon en weer
+
+Alles bij **Instellen**:
+
+| Instelling | Wat |
+|---|---|
+| **Helderheid volgens de klok** | tussen twee tijden (standaard 23:00–07:00) zachter, standaard 40% (5–100%). Gaat in ongeveer 2 minuten omlaag en weer omhoog. Alleen de echte leds, niet het voorbeeld |
+| **Locatie** | breedte en lengte, bewaard op RopeLight. **Zoek plaats** zoekt een plaatsnaam op via Open-Meteo, vanuit je browser |
+| **Aan/uit op de zon** | met het tijdschema aan: **aan bij zonsondergang** en/of **uit bij zonsopkomst**, elk met een verschuiving van -120 tot 120 minuten. Vervangt de vaste tijden. RopeLight rekent de zon zelf uit, zonder internetdienst |
+| **Weer** | standaard uit. Aan: elke 30 minuten temperatuur en weer van api.open-meteo.com (gratis, geen account). Voor de tekstscroller: `%temp%` (bv. `8°`) en `%weer%` (zonnig, bewolkt, regen, sneeuw, onweer …); onbekend = `?` |
+
+**Privacy:** voor het weer stuurt RopeLight alleen de locatie naar Open-Meteo, afgerond op 2 decimalen (ongeveer
+1 km). Zonder *Weer* gaat er niets heen.
+
+De **back-up** neemt dimmen, locatie, zon, weer en samen spelen mee; wifi niet.
+Details: [ONTWERP.md](ONTWERP.md#4c-klok-zon-en-weer).
+
+## Samen spelen
+
+Meerdere RopeLights op hetzelfde netwerk spelen synchroon. Bij **Instellen &rarr; Samen spelen**: aan/uit, rol
+**leider** of **volger** en een **groep** (1–10).
+
+- De leider stuurt twee keer per seconde (UDP-broadcast, poort 4210) wat hij speelt: animatie of scène (op naam),
+  de animatietijd, de snelheid en de opties.
+- Volgers in dezelfde groep spelen hetzelfde op dezelfde tijd, met hun eigen helderheid. Kan een volger het niet
+  spelen (rol ontbreekt, geen scène met die naam), dan speelt hij zijn eigen keuze. Is de leider 3 s weg, dan ook.
+- De leider ziet hoeveel volgers er zijn (ze groeten elke 2 s).
+- Willekeurige dingen (sneeuw, vuurwerk) zijn niet precies gelijk; regenboog, golven, vegen en tekst wel.
+
+Details: [ONTWERP.md](ONTWERP.md#4d-samen-spelen).
 
 ## Draadloos updaten
 
@@ -436,6 +498,12 @@ reflecties (per nummer telt de bovenste vlek) en losse uitschieters.
 | `POST /api/map/led?i=&x=&y=` | één led verplaatsen |
 | `POST /api/power?max_ma=N` | stroomlimiet in mA (0 = geen) |
 | `POST /api/catoff?list=..` | verborgen animatiegroepen, bv. `Winter,Vuur` |
+| `GET` / `POST /api/text?k=0..7&t=..` | teksten van de tekstscroller (8 per ontwerp) |
+| `POST /api/dim?on=&from=&to=&pct=` | helderheid volgens de klok (status: `dim_on`, `dim_from`, `dim_to`, `dim_pct`, `dim_now`) |
+| `POST /api/sun?on=&on_ofs=&off=&off_ofs=` | aan bij zonsondergang / uit bij zonsopkomst (status: `sunrise`, `sunset`, `sun_on`, `sun_on_ofs`, `sun_off`, `sun_off_ofs`) |
+| `POST /api/location?lat=&lon=` | locatie opslaan |
+| `POST /api/weather?on=` | weer aan/uit (status: `wx_on`, `wx`, `wx_temp`) |
+| `POST /api/sync?on=&role=&grp=` | samen spelen; `role` 0 leider / 1 volger, `grp` 0..9 (status: `sync_on`, `sync_role`, `sync_grp`, `sync_peers`, `sync_follow`, `sync_leader`) |
 | `GET` / `POST /api/backup/full` | volledige back-up downloaden / terugzetten |
 | `POST /api/password?new=..` | webwachtwoord instellen (leeg = uit) |
 | `POST /api/update` | nieuwe firmware (multipart, veld `firmware`) |

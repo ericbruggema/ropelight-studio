@@ -1,23 +1,56 @@
 // Animatie 89: tekstscroller. Eigen 5x7-lettertype (font5x7.h, gemaakt door tools/make_font.py).
-// De tekst staat in NVS "txt" (bytes, max TXT_MAX); met | scheid je teksten die om de beurt komen.
-// Vervangers: %tijd% %datum% %dag% %maand% %jaar% %kerst% %nieuwjaar% %naam% %hart% %ster% %boom%.
+// 8 teksten per ontwerp (regels "text=k|..." in het ontwerpbestand, max TXT_MAX bytes); optie 8 kiest welke.
+// Tekst 1 zonder eigen regel: de oude NVS "txt", anders de standaardtekst. Met | scheid je teksten die om de beurt komen.
+// Vervangers: %tijd% %datum% %dag% %maand% %jaar% %kerst% %nieuwjaar% %naam% %hart% %ster% %boom% %temp% %weer%.
 // Op een raster (bv. 100x10) is elke tekstpixel precies één led; op een vrije vorm (de kerstman)
 // wordt het raster geschat uit de ledafstand.
 #include "font5x7.h"
 
 #define TXT_MAX 120
-static char scrollTxt[TXT_MAX + 1] = "Fijne kerst! %boom% Het is %tijd%";
+#define TXT_SLOTS 8
+static char texts[TXT_SLOTS][TXT_MAX + 1];
 static bool txtDirty = true;                             // tekst gewijzigd: opnieuw opbouwen
+static bool saveActiveProfile();                         // profiles.h
+String wxText(uint8_t what);                             // clock.h: 0 = temperatuur, 1 = weer
 
-static void textLoad() {
+static void textsReset() {                               // nieuw ontwerp geladen: alleen tekst 1 (oude tekst of standaard)
+  memset(texts, 0, sizeof texts);
   size_t n = prefs.getBytesLength("txt");
-  if (n && n <= TXT_MAX) { prefs.getBytes("txt", scrollTxt, n); scrollTxt[n] = 0; }
+  if (n && n <= TXT_MAX) prefs.getBytes("txt", texts[0], n);
+  else strcpy(texts[0], "Fijne kerst! %boom% Het is %tijd%");
+  txtDirty = true;
 }
-static void textSave(const String &s) {
+static void textLoad() { if (!texts[0][0]) textsReset(); }
+static String textsProfileText() {
+  String s;
+  for (uint8_t k = 0; k < TXT_SLOTS; k++) if (texts[k][0]) { s += "text="; s += k; s += '|'; s += texts[k]; s += '\n'; }
+  return s;
+}
+static void textClean(char *t) { for (char *p = t; *p; p++) if (*p == '\r' || *p == '\n') *p = ' '; }
+static bool textProfileLine(const String &line) {
+  if (!line.startsWith("text=")) return false;
+  int bar = line.indexOf('|');
+  int k = bar > 5 ? line.substring(5, bar).toInt() : -1;
+  if (k >= 0 && k < TXT_SLOTS) {
+    String t = line.substring(bar + 1);
+    size_t n = min<size_t>(t.length(), TXT_MAX);
+    memcpy(texts[k], t.c_str(), n); texts[k][n] = 0;
+    textClean(texts[k]);
+  }
+  return true;
+}
+static void textSave(uint8_t k, const String &s) {
+  if (k >= TXT_SLOTS) return;
   size_t n = min<size_t>(s.length(), TXT_MAX);
-  memcpy(scrollTxt, s.c_str(), n); scrollTxt[n] = 0;
-  if (n) prefs.putBytes("txt", scrollTxt, n); else prefs.remove("txt");
+  memcpy(texts[k], s.c_str(), n); texts[k][n] = 0;
+  textClean(texts[k]);
+  saveActiveProfile();
   txtDirty = true;                                       // niet animFresh: een lopende show begint dan niet opnieuw
+}
+static String textJsonStr(const char *p) {
+  String j = "\"";
+  for (; *p; p++) { if (*p == '"' || *p == '\\') { j += '\\'; j += *p; } else if ((uint8_t)*p >= 32) j += *p; }
+  return j + "\"";
 }
 
 // ---- tekst klaarmaken: vervangers invullen, UTF-8 naar het lettertype
@@ -54,6 +87,8 @@ static String txtExpand(const char *s, int len) {
         else if (w == "hart") o += (char)127;
         else if (w == "ster") o += (char)128;
         else if (w == "boom") o += (char)129;
+        else if (w == "temp") o += wxText(0);
+        else if (w == "weer") o += wxText(1);
         else ok = false;
         if (ok) { k = e; continue; }
       }
@@ -111,6 +146,9 @@ static void anim6Text() {
   float bg = Ps(6, 0);
   bool glitter = Pb(7, false);
   bool bold = style & 1, italic = style & 2;
+  const char *scrollTxt = texts[P(8, 0) % TXT_SLOTS];
+  static const char *lastTxt = nullptr;
+  if (scrollTxt != lastTxt) { lastTxt = scrollTxt; txtDirty = true; }
 
   // raster: op een raster het aantal echte rijen/kolommen, anders geschat uit de ledafstand.
   // Alleen opnieuw bij een nieuwe start of ander aantal leds (vorm wijzigen zet animFresh).

@@ -150,6 +150,12 @@ body.simOn #bar .prog i{background:#3cc9bd}
       try { await toSim(); } catch (e) {}
       return r;
     }
+    // Teksten horen bij het ontwerp: in de simulatie bewaren; ander ontwerp -> ontwerp opslaan, eigen ontwerp -> ook RopeLight
+    if (p === "/api/text" && method === "POST" && U.target !== "real") {
+      const r = await toSim();
+      if (U.edit) { if (r.ok) scheduleSave(); return simResponse(r); }
+      return netFetch(input, init);
+    }
     if (is(PLAY, p)) {
       if (U.target === "real") return netFetch(input, init);
       const r = await toSim();
@@ -338,7 +344,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
   // de echte RopeLight klein (of links, op een breed scherm)
   async function realLoop() {
     while (true) {
-      if (U.on && !document.hidden && U.realPos.length) {
+      if (U.on && !document.hidden && U.realPos.length && !document.body.classList.contains("liveOff")) {   // live uit: alleen simulatie
         try { U.realRgb = new Uint8Array(await (await netFetch("/api/pixels")).arrayBuffer()); drawReal(); } catch (e) {}
       }
       await new Promise(r => setTimeout(r, U.on ? 150 : 1000));

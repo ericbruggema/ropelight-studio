@@ -11,7 +11,7 @@ De webpagina heeft vier tabbladen:
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen: hier kies je wat er speelt |
 | **Maken** | **Ontwerp** (profielen, posities scannen, kaart aanpassen), **Groepen**, **Scènes** (met paletten) en **Shows** |
-| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema met tijdvakken per show, oud en nieuw, live meekijken |
+| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema met tijdvakken per show, helderheid volgens de klok, aan/uit op de zon, locatie, weer, samen spelen, oud en nieuw, live meekijken |
 | **Systeem** | wifi, stroomlimiet, wachtwoord, back-up, firmware bijwerken en debug |
 
 **Scène of show?** Een **scène** is wat er *tegelijk* speelt: lagen over groepen, eventueel in
@@ -28,7 +28,8 @@ Een profiel bevat:
 - de **gescande posities** (de map, per led een x en y van 0..255),
 - de **groepen** met hun kleuren en rollen (max 24),
 - de **scènes** (max 16) en de **eigen paletten** (max 4),
-- de **shows** (max 8, elk max 64 onderdelen) en de **tijdvakken** (max 6), zie [Shows](#4-shows).
+- de **shows** (max 8, elk max 64 onderdelen) en de **tijdvakken** (max 6), zie [Shows](#4-shows),
+- de **teksten** voor de tekstscroller (max 8, elk max 120 bytes), zie [OPTIES.md](OPTIES.md).
 
 Profielen staan als tekstbestand in het flashgeheugen (LittleFS): `/p0.txt` .. `/p7.txt`, dus
 **maximaal 8**. Wisselen gaat **zonder herstart**: de strip wordt omgezet naar het nieuwe aantal
@@ -142,6 +143,7 @@ palette=<naam>|<rrggbb>,<rrggbb>,...
 show=<naam>|<sec per onderdeel>|<willekeurig 0/1>|<overgang 0/1/2>|<fadeduur>|<sleutel>:<sec>,...
 slots=<HH:MM>-<HH:MM>-<shownr of p<demonr>>;...
 prog=<naam>|<tekst met ; in plaats van newlines>
+text=<k>|<tekst>
 ```
 
 | Regel | Betekenis |
@@ -157,6 +159,7 @@ prog=<naam>|<tekst met ; in plaats van newlines>
 | `show=` | één regel per show (max 8): naam · standaard seconden per onderdeel · willekeurige volgorde · overgang `0` hard, `1` via zwart, `2` mengen · fadeduur in tienden van seconden · onderdelen als `sleutel:sec` (sec `0` = standaardduur), zie [Shows](#4-shows) |
 | `slots=` | tijdvakken (max 6): `van-tot-shownr`, gescheiden door `;`, bv. `17:00-20:00-0;20:00-23:00-1`; `p3` in plaats van een shownummer = demo 3 |
 | `prog=` | demo (max 12): naam · tekst, zie [Demo's](#4b-demos) |
+| `text=` | tekst voor de tekstscroller: nummer `0..7` (Tekst 1..8) · tekst, max 120 bytes. Alleen niet-lege teksten. Geen regel voor tekst 1 = de oude ene tekst uit NVS (`txt`) |
 
 Groepen worden gelezen in de volgorde van het bestand; die volgorde telt voor de kleuren.
 
@@ -482,6 +485,10 @@ Tijdvakken werken **alleen als het tijdschema aan staat** (buiten "aan tussen" i
 - Kies je tijdens een tijdvak zelf iets, dan blijft dat zo tot het tijdvak voorbij is.
 - Na het tijdvak komt de vorige keuze terug.
 
+**Doorspelen:** een show begint alleen opnieuw bij onderdeel 1 als je zelf iets kiest. Wordt het
+tijdschema wakker, stopt het knipperen van een groep (highlight), verandert de vorm of sla je een
+tekst op, dan gaat de show verder met het onderdeel dat er speelde.
+
 ## 4b. Demo's
 
 Een **demo** is een klein programma van blokken (zoals Scratch): speel dit, wacht, kleur die
@@ -608,6 +615,70 @@ Gebruik: `progCompile(tekst, len, prog, err, strikt)`, `progVmStart(vm, &prog, m
 `vm.ovl[]` (tekenen op volgorde van `seq`, `fresh` = effect opnieuw beginnen) en de helderheid in
 `vm.bright`. De firmware-host staat in `prog_host.h` (tekenen: `progPost()`).
 
+## 4c. Klok, zon en weer
+
+Alles bij **Instellen**, in `clock.h`. Deze instellingen gelden voor RopeLight, niet per ontwerp
+(NVS), en gaan mee in de back-up.
+
+### Helderheid volgens de klok
+
+Tussen twee tijden (standaard **23:00–07:00**) gaat de helderheid naar een percentage (standaard
+**40%**, 5..100). Over middernacht mag. Het gaat zacht: in ongeveer **2 minuten** omlaag of omhoog.
+
+- Alleen de echte leds worden gedimd (vlak voor het versturen, `dimMul`); het voorbeeld op de
+  pagina blijft vol.
+- Zonder tijd (nog geen NTP) wordt er niet gedimd.
+- NVS: `dim`, `dimfrom`/`dimto` (minuten), `dimpct`.
+
+### Locatie
+
+Breedte en lengte in graden, bewaard op RopeLight (NVS `lat`/`lon`, graden × 10000). Nodig voor
+de zon en het weer. **Zoek plaats** op de pagina zoekt een plaatsnaam op bij de geocoding van
+Open-Meteo, vanuit je browser (niet vanuit RopeLight). Je kunt de getallen ook zelf invullen.
+
+### Aan en uit op de zon
+
+Staat het **tijdschema** aan, dan vervangen deze twee de vaste tijden:
+
+| Instelling | Betekenis |
+|---|---|
+| **Aan bij zonsondergang** | de aan-tijd wordt zonsondergang + verschuiving (-120..120 min) |
+| **Uit bij zonsopkomst** | de uit-tijd wordt zonsopkomst + verschuiving (-120..120 min) |
+
+Ze werken los van elkaar: bv. aan bij zonsondergang en uit om 23:00. RopeLight rekent de zon zelf
+uit (NOAA-benadering, ±1–2 min), elke minuut, zonder internetdienst; alleen de klok komt via NTP.
+Zonder locatie, of bij poolnacht of middernachtzon, gelden de vaste tijden.
+NVS: `sunon`/`sunoff`, `sunonofs`/`sunoffofs`.
+
+### Weer
+
+Standaard **uit**. Aan (NVS `wx`): elke 30 minuten haalt RopeLight de temperatuur en het weer
+bij **api.open-meteo.com** (gratis, geen account), in een eigen taak zodat de animaties niet
+haperen. Lukt het niet, dan na 5 minuten opnieuw.
+
+- **Privacy:** alleen de locatie gaat mee, afgerond op 2 decimalen (ongeveer 1 km).
+- In de tekstscroller: `%temp%` (bv. `8°`) en `%weer%`: zonnig, half bewolkt, bewolkt, mist,
+  motregen, regen, sneeuw, buien, sneeuwbuien of onweer.
+- Weer uit, geen locatie, of langer dan 3 uur geen antwoord: `?`.
+
+## 4d. Samen spelen
+
+Meerdere RopeLights op hetzelfde netwerk spelen synchroon (`sync.h`). Bij **Instellen &rarr; Samen
+spelen**: aan/uit, rol **leider** of **volger**, en een **groep** 1..10. Alleen RopeLights in
+dezelfde groep horen bij elkaar.
+
+- De **leider** stuurt twee keer per seconde een UDP-broadcast (poort **4210**): wat hij speelt
+  (animatienummer, of de naam van de scène), de animatietijd, de snelheid en de opties.
+- Een **volger** speelt hetzelfde op dezelfde tijd, met zijn **eigen helderheid**. Loopt de tijd uit
+  de pas, dan stuurt hij zacht bij (meer dan 0,4 s: meteen).
+- Kan een volger het niet spelen (een rol ontbreekt, geen scène met die naam), dan speelt hij zijn
+  eigen keuze. Hoort hij de leider 3 s niet, dan ook.
+- Volgers groeten elke 2 s; zo toont de leider hoeveel volgers er zijn.
+- Speelt de leider een show of demo, dan volgen de volgers het onderdeel dat nu speelt.
+- Willekeurige dingen (sneeuw, vuurwerk) zijn niet precies gelijk; vaste patronen (regenboog,
+  golven, vegen, tekst) wel.
+- NVS: `syncon`, `syncrole` (0 leider, 1 volger), `syncgrp` (0..9).
+
 ## 5. De kerstman als profiel 0
 
 Bij de eerste start met deze firmware (of als profiel 0 niet te laden is) zet de ESP de oude
@@ -718,6 +789,13 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `POST /api/map/led?i=&x=&y=` | één led verplaatsen (x, y 0..255); opgeslagen na 1,5 s zonder nieuwe verplaatsing. Antwoord `ok` |
 | `POST /api/power?max_ma=` | stroomlimiet in mA, 0..60000 (0 = geen); geeft de status |
 | `POST /api/catoff?list=` | animatiegroepen die verborgen zijn, met komma's, bv. `Winter,Vuur` (leeg = alles zichtbaar); geeft de status |
+| `GET /api/text?k=0..7` | tekst van de tekstscroller: `{"txt","slot","texts":[8 teksten],"max":120}` (`k` weg = tekst 1) |
+| `POST /api/text?k=0..7&t=` | tekst opslaan in het actieve ontwerp (max 120 bytes); een lopende show begint niet opnieuw. Antwoord `{"ok":true}` |
+| `POST /api/dim?on=&from=&to=&pct=` | helderheid volgens de klok: `on` 0/1, `from`/`to` als `HH:MM`, `pct` 5..100 (alles optioneel); geeft de status |
+| `POST /api/sun?on=&on_ofs=&off=&off_ofs=` | aan bij zonsondergang / uit bij zonsopkomst: `on`/`off` 0/1, verschuivingen -120..120 min; geeft de status |
+| `POST /api/location?lat=&lon=` | locatie in graden (breedte -90..90, lengte -180..180, anders 400); geeft de status |
+| `POST /api/weather?on=` | weer ophalen aan (1) of uit (0); geeft de status |
+| `POST /api/sync?on=&role=&grp=` | samen spelen: `on` 0/1, `role` 0 leider / 1 volger, `grp` 0..9 (groep 1..10); geeft de status |
 | `GET /api/backup/full` | volledige back-up als tekst (zie [Veiligheid](#veiligheid)) |
 | `POST /api/backup/full` | body = volledige back-up (`text/plain`): alles terugzetten en het opgeslagen profiel activeren. Antwoord `ok` |
 | `POST /api/password?new=` | webwachtwoord instellen (max 32 gewone tekens); leeg = uit. Antwoord `ok` |
@@ -732,7 +810,12 @@ Antwoord van de groep-, scène-, palet- en show-aanroepen, van `/api/scene/impor
 `cat_off` (verborgen animatiegroepen). Voor de show: `show` (gekozen show, -1 = geen),
 `show_name`, `show_item_ms` (duur van het huidige onderdeel, voor de voortgangsbalk),
 `show_left_ms`, `show_seq` (de speelbare sleutels van de gekozen show), `show_pos`,
-`show_count`, `show_rand` en `slot` (actief tijdvak, -1 = geen). Voor demo's: `prog`, `prog_name`, `prog_at` en `prog_info` (zie [Demo's](#4b-demos)). `show_s`, `show_list` en
+`show_count`, `show_rand` en `slot` (actief tijdvak, -1 = geen). Voor demo's: `prog`, `prog_name`, `prog_at` en `prog_info` (zie [Demo's](#4b-demos)).
+Klok, zon en weer ([4c](#4c-klok-zon-en-weer)): `dim_on`, `dim_from`, `dim_to`, `dim_pct`, `dim_now` (huidige
+dimstand in %), `lat`, `lon`, `sunrise`, `sunset` (`HH:MM`, leeg = onbekend), `sun_on`, `sun_on_ofs`, `sun_off`,
+`sun_off_ofs`, `wx_on`, `wx` en `wx_temp` (`?` = onbekend). Samen spelen ([4d](#4d-samen-spelen)): `sync_on`,
+`sync_role` (0 leider, 1 volger), `sync_grp` (0..9), `sync_peers` (aantal volgers, bij de leider),
+`sync_follow` (volger speelt nu mee) en `sync_leader` (naam van het ontwerp van de leider). `show_s`, `show_list` en
 `show_custom` bestaan nog maar worden niet meer gebruikt.
 
 **Firmware bijwerken:** `POST /api/update` (multipart, veld `firmware`), ook vanuit
@@ -747,7 +830,7 @@ ze niet meer. Hetzelfde geldt voor `POST /api/fav/show` (favoriet in de oude sho
 - **Opslaan** gaat via een tijdelijk bestand (`/pN.txt.tmp`) dat pas daarna het echte bestand vervangt. Valt de stroom weg tijdens het schrijven, dan blijft de vorige versie staan.
 - **Flashgeheugen formatteren** gebeurt alleen bij de allereerste start. Daarna wordt een beschadigd bestandssysteem nooit automatisch gewist.
 - **Nood-modus:** loopt de ESP twee keer achter elkaar vast vlak na het opstarten, dan laadt hij het profiel niet. Hetzelfde gebeurt als het profiel niet te laden is. Hij draait dan de kerstman alleen in het geheugen, zodat wifi en updaten blijven werken. In die modus wordt niets opgeslagen, dus je bestaande profielen blijven onaangeroerd. Na 30 seconden goed draaien gaat de teller weer op 0.
-- **Volledige back-up** (Systeem → Back-up → *Volledige back-up downloaden*): één tekstbestand met de instellingen (zoals `/api/backup`, zonder wifi), het actieve profielnummer en alle profielbestanden, elk na een kopregel `### profiel N`. *Terugzetten* controleert eerst alles; klopt er iets niet, dan verandert er niets. Daarna worden de profielen uit de back-up geschreven (andere profielen blijven staan), de instellingen teruggezet (wifi en het webwachtwoord blijven zoals ze zijn) en het opgeslagen profiel geactiveerd. *Alleen instellingen* is de oude back-up zonder profielen.
+- **Volledige back-up** (Systeem → Back-up → *Volledige back-up downloaden*): één tekstbestand met de instellingen (zoals `/api/backup`, zonder wifi; ook dimmen, locatie, zon, weer en samen spelen), het actieve profielnummer en alle profielbestanden, elk na een kopregel `### profiel N`. *Terugzetten* controleert eerst alles; klopt er iets niet, dan verandert er niets. Daarna worden de profielen uit de back-up geschreven (andere profielen blijven staan), de instellingen teruggezet (wifi en het webwachtwoord blijven zoals ze zijn) en het opgeslagen profiel geactiveerd. *Alleen instellingen* is de oude back-up zonder profielen.
 - **Wachtwoord** (Systeem → Wachtwoord): staat het aan (NVS `webpass`, max 32 gewone tekens), dan vraagt elk verzoek, ook `/api/update`, om HTTP Basic-auth met gebruiker **`kerstman`**. Uitzondering: wie via de eigen setup-hotspot binnenkomt kan de wifi-wizard blijven gebruiken. Instellen of wijzigen kan alleen als je al ingelogd bent. Vergeten? Typ op serial **`wachtwoord wissen`**.
 
 > **Rol-animaties.** Zwaaien, Wielen, Fietsen en Ho-ho-ho staan niet in de algemene lijst bij Spelen en mogen niet als onderdeel in een show (ook niet als favoriet). Je gebruikt ze als laag in een scène (kopje "Rol-animaties" in de scène-editor); ze werken op de groepen met de rol zwaai, wiel, trap of puls.

@@ -30,7 +30,7 @@ static String profileText() {
   String s;
   size_t progLen = 0;
   for (uint8_t k = 0; k < numProgs; k++) progLen += progs[k].code.length() + 24;
-  s.reserve(NUM_LEDS * 4 + 600 + numGroups * 60 + numScenes * 300 + progLen);
+  s.reserve(NUM_LEDS * 4 + 1600 + numGroups * 60 + numScenes * 300 + progLen);
   s += "# KerstmanLeds profiel v1\nname="; s += profName;
   s += "\nleds="; s += NUM_LEDS;
   s += "\npin="; s += DATA_PIN; s += '\n';
@@ -61,6 +61,7 @@ static String profileText() {
   if (numSlots) { s += "slots="; s += slotsText(); s += '\n'; }
   s += paletteProfileText();
   s += progsProfileText();                               // demo's (prog_host.h)
+  s += textsProfileText();                               // teksten voor de tekstscroller (text.h)
   return s;
 }
 
@@ -145,6 +146,7 @@ static String applyProfileText(const String &text) {
   simMode = false;
   palettesReset();
   progsReset();
+  textsReset();
   int pos = 0;
   while (pos < (int)text.length()) {
     int e = text.indexOf('\n', pos); if (e < 0) e = text.length();
@@ -191,6 +193,7 @@ static String applyProfileText(const String &text) {
       numShows++;
     } else if (line.startsWith("slots=")) slotsFromText(line.substring(6));
     else if (progProfileLine(line)) {}
+    else if (textProfileLine(line)) {}
     else paletteProfileLine(line);
   }
   rebuildGeometry();

@@ -43,9 +43,14 @@
     "Snelheid": ["<p>Maakt alle animaties sneller of langzamer (25–400%). 100% is het normale tempo.</p><p>Veel animaties hebben daarnaast een eigen snelheid bij hun opties; die vermenigvuldigen met elkaar.</p>", "instellen"],
     "Kleur": ["<p>De <b>accentkleur</b>. Animaties die een kleuroptie 'accent' hebben (radar, stuiterbal, lijnen, kleurverf, ruitenwisser en veel nieuwe) gebruiken deze kleur.</p>", "instellen"],
     "Animatiegroepen": ["<p>Zet hele groepen animaties aan of uit. Een groep die uit staat verdwijnt als knop bij <b>Spelen</b> en uit de keuzelijst van de show-editor.</p><p>Handig als je alleen de animaties wilt zien die bij dit ontwerp passen. De keuze staat op RopeLight zelf, dus elke telefoon ziet hetzelfde.</p>", "instellen"],
-    "Tijdschema": ["<p>Met <b>Alleen aan tussen</b> gaan de leds buiten die tijden uit. De tijd komt via internet (NTP), dus wifi is nodig.</p><p>Over middernacht kan ook: bijvoorbeeld 16:00 tot 01:00.</p>", "tijd"],
+    "Tijdschema": ["<p>Met <b>Alleen aan tussen</b> gaan de leds buiten die tijden uit. De tijd komt via internet (NTP), dus wifi is nodig.</p><p>Over middernacht kan ook: bijvoorbeeld 16:00 tot 01:00. Met <b>Aan/uit op de zon</b> gaan ze aan bij zonsondergang en/of uit bij zonsopkomst.</p>", "tijd"],
     "Tijdvakken met een show": ["<p>Laat op vaste tijden vanzelf een show spelen, bijvoorbeeld 's avonds een rustige en in het weekend een drukke. Maximaal 6 tijdvakken.</p><p>Werkt alleen als het tijdschema aan staat. Kies je tijdens een tijdvak zelf iets anders, dan blijft jouw keuze staan tot het tijdvak voorbij is.</p>", "tijd"],
-    "Voorbeeld": ["<p><b>Live meekijken</b> tekent bovenaan na wat de leds doen (ongeveer 10 keer per seconde). Uitzetten scheelt wat werk voor RopeLight en je telefoon.</p>", "spelen"],
+    "Voorbeeld": ["<p><b>Live meekijken</b> tekent bovenaan na wat de leds doen (ongeveer 10 keer per seconde). Uitzetten scheelt wat werk voor RopeLight en je telefoon.</p><p>Hetzelfde doet de knop <b>Live uit</b> in het voorbeeld zelf.</p>", "spelen"],
+    "Helderheid volgens de klok": ["<p>Tussen twee tijden brandt RopeLight zachter, bijvoorbeeld van 23:00 tot 07:00 op 40%. Over middernacht mag.</p><p>Het gaat zacht, in ongeveer 2 minuten. Alleen de echte leds worden gedimd, het voorbeeld niet. Werkt als de tijd bekend is (wifi).</p>", "klok"],
+    "Locatie": ["<p>Waar RopeLight staat, als breedte en lengte. Nodig voor <b>Aan/uit op de zon</b> en het <b>Weer</b>.</p><p><b>Zoek plaats</b> zoekt een plaatsnaam op bij Open-Meteo, vanuit je browser. De locatie wordt op RopeLight bewaard.</p>", "klok"],
+    "Aan/uit op de zon": ["<p>Werkt met het tijdschema. <b>Aan bij zonsondergang</b> en <b>uit bij zonsopkomst</b> vervangen de vaste tijden; elk met een verschuiving van -120 tot 120 minuten, bv. 30 minuten na zonsondergang.</p><p>RopeLight rekent de zon zelf uit, zonder internetdienst. Een locatie is nodig.</p>", "klok"],
+    "Weer": ["<p>Standaard uit. Aan: elke 30 minuten haalt RopeLight de temperatuur en het weer bij Open-Meteo (gratis, geen account). Voor de tekstscroller: <code>%temp%</code> en <code>%weer%</code>.</p><p>Alleen de locatie gaat mee, afgerond op ongeveer 1 km.</p>", "klok"],
+    "Samen spelen": ["<p>Meerdere RopeLights in hetzelfde wifi spelen hetzelfde, op dezelfde tijd. Kies één <b>leider</b>; de andere zijn <b>volger</b>. Geef ze dezelfde <b>groep</b>.</p><p>Volgers houden hun eigen helderheid. Kan een volger iets niet spelen, of is de leider weg, dan speelt hij zijn eigen keuze.</p>", "samen"],
     // Maken - ontwerpen
     "Actief ontwerp": ["<p>Het ontwerp (profiel) dat nu speelt: de vorm met het aantal leds, de datapin, de posities en de groepen, scènes, shows en paletten die erbij horen.</p><ul><li><b>Leds</b>: precies het aantal leds op de strip (max. 1000).</li><li><b>Pin</b>: de GPIO waar de datadraad op zit (standaard 5).</li><li><b>Simulatie</b>: alles wordt uitgerekend en getoond in het voorbeeld, maar er gaat niets naar de leds. Om een ander ontwerp te testen zonder ledstrip.</li></ul>", "ontwerpen"],
     "Alle ontwerpen": ["<p>Je kunt tot 8 ontwerpen bewaren. Tik <b>Gebruiken</b> om meteen te wisselen; herstarten is niet nodig.</p><p>Met <b>Exporteren</b> en <b>Importeren</b> zet je een ontwerp als tekstbestand over naar een andere RopeLight of bewaar je het als reserve.</p>", "ontwerpen"],
@@ -82,8 +87,8 @@
     "Ander wifi-netwerk": ["<p>Vul de naam en het wachtwoord van een ander netwerk in. RopeLight herstart en probeert daarna dat netwerk.</p>", "wifi"],
     "Stroom en voeding": ["<p>Beschermt je voeding. Vul in hoeveel watt je voeding levert, de spanning (WS2812B: 5 V) en wat één led op vol wit trekt (meestal 60 mA). De pagina rekent dan uit hoeveel leds tegelijk vol wit kunnen.</p><p><b>Liefst maximaal</b> is de limiet: komt het geschatte verbruik daarboven, dan wordt het beeld vanzelf iets donkerder (label <b>begrensd</b>). Neem ongeveer 80% van je voeding; 0 = geen limiet.</p>", "stroom"],
     "Wachtwoord": ["<p>Met een wachtwoord vraagt de pagina om in te loggen (gebruiker <b>ropelight</b>). Ook firmware bijwerken en de API zitten er dan achter.</p><p>Vergeten? Typ <code>wachtwoord wissen</code> in de seriële monitor (115200).</p>", "veilig"],
-    "Back-up": ["<p><b>Volledig</b>: alle instellingen, favorieten en alle ontwerpen met groepen, scènes, shows en posities, in één tekstbestand. Wifi en wachtwoord zitten er niet in.</p><p><b>Alleen instellingen</b>: helderheid, opties per animatie, favorieten, tijdschema.</p>", "backup"],
-    "Alleen instellingen": ["<p>Helderheid, snelheid, opties per animatie, favorieten en tijdschema, zonder de ontwerpen.</p>", "backup"],
+    "Back-up": ["<p><b>Volledig</b>: alle instellingen, favorieten en alle ontwerpen met groepen, scènes, shows en posities, in één tekstbestand. Wifi en wachtwoord zitten er niet in.</p><p><b>Alleen instellingen</b>: helderheid, opties per animatie, favorieten, tijdschema, dimmen, locatie, zon, weer en samen spelen.</p>", "backup"],
+    "Alleen instellingen": ["<p>Helderheid, snelheid, opties per animatie, favorieten, tijdschema, dimmen, locatie, zon, weer en samen spelen, zonder de ontwerpen.</p>", "backup"],
     "Firmware bijwerken": ["<p>Zet nieuwe software op RopeLight zonder kabel. Kies het .bin-bestand (Arduino IDE: Schets &rarr; Gecompileerd binair bestand exporteren). Na het uploaden herstart hij vanzelf; je instellingen blijven bewaard.</p>", "firmware"],
     "Live": ["<p>Grafiekjes van de laatste minuut: wifi-signaal (boven -60 dBm is goed), vrij geheugen, beelden per seconde en geschatte stroom.</p>", "systeem"],
     "Leds en prestaties": ["<p>Hoeveel beelden per seconde er gehaald worden en hoe lang het rekenen en versturen duurt. Zware animaties op veel leds halen minder beelden.</p>", "techniek"],
@@ -133,12 +138,13 @@
     81: "Een doolhof wordt opgelost over het buren-netwerk.", 82: "Een kettingreactie springt van led naar led.",
     83: "Memory: stukken lichten op en zoeken hun paar.", 84: "Een parade van gekleurde blokjes.", 85: "Een kloppend hart in rood en roze.",
     86: "Griezelige gloed met spookjes en een oog.", 87: "Gekleurde paaseieren verschijnen.", 88: "Oranje golven en de Nederlandse vlag.",
+    89: "Lopende tekst. Elk ontwerp heeft 8 teksten; de optie Tekst kiest welke. Met %tijd%, %temp%, %weer% en meer vul je iets in.",
   };
 
   // ------------------------------------------------------------------ uitlegregel per tabblad
   const TAB = {
     "t-anim": "<p>Tik een groep (bovenaan) en daarna een animatie. Onder <b>Opties</b> stel je die animatie in; RopeLight onthoudt het per animatie. Met <b>&#9733; Bewaar als favoriet</b> maak je een eigen knop.</p><p>Bij <b>Scènes</b> en <b>Shows</b> staan wat je bij Maken hebt gemaakt. Tik op het voorbeeld voor een rimpeling.</p>",
-    "t-set": "<p>Instellingen die voor alles gelden: helderheid, snelheid, accentkleur, welke animatiegroepen je ziet en wanneer RopeLight aan is.</p>",
+    "t-set": "<p>Instellingen die voor alles gelden: helderheid, snelheid, accentkleur, welke animatiegroepen je ziet en wanneer RopeLight aan is (ook op de zon). Verder 's nachts dimmen, locatie, weer en samen spelen met andere RopeLights.</p>",
     "t-debug": "<p>Wifi, stroom, wachtwoord, back-ups, firmware bijwerken en technische meetwaarden. Hier kom je meestal alleen als er iets ingesteld of uitgezocht moet worden.</p>",
     prof: "<p>Een <b>ontwerp</b> is één lichtslang met zijn vorm: aantal leds, posities, groepen, scènes en shows. Maak er een voor elke figuur, of een simulatie om te testen zonder leds.</p>",
     grp: "<p><b>Groepen</b> zijn stukken van de slang met een naam, kleur en rollen. Animaties en scènes gebruiken ze, bv. 'alleen de muts' of 'de wielen draaien'.</p>",
@@ -272,6 +278,8 @@
     ["spelen", "Spelen", `
 <p>Bovenaan staan groepen als knoppen: <b>&#9733; Favorieten</b>, <b>Scènes</b>, <b>Shows</b> en de animatiegroepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur, Ruimte, Techniek, Spel, Feest, Overig). Groepen die je niet gebruikt zet je uit bij Instellen &rarr; Animatiegroepen.</p>
 <p>Tik op het voorbeeld voor een rimpeling vanaf die plek. Op een pc staat het voorbeeld links en de bediening rechts.</p>
+<h3 id="hd-live">Live beeld uit</h3>
+<p>Met de knop <b>Live uit</b> in het voorbeeld stopt het live beeld van de echte leds; <b>Live beeld aan</b> zet het terug. Dat scheelt data en batterij en geeft meer ruimte op een telefoon. In de simulatie heet de knop <b>Alleen simulatie</b> / <b>RopeLight live tonen</b>. Je browser onthoudt de keuze.</p>
 <h3 id="hd-nav">Vooruit, terug en springen</h3>
 <p>Speelt er een <b>demo</b>, een <b>show</b> of een <b>scène met stappen</b>, dan staat er in de statusbalk een rij met &#9198; (vorige), een keuzelijst en &#9197; (volgende). Bij een demo in een show zie je twee rijen: een voor de show en een voor de demo.</p>
 <ul><li><b>Demo</b>: volgende stopt het huidige onderdeel meteen; vorige gaat terug naar wat hiervoor speelde. In de lijst kies je elk onderdeel van de demo. Zit het in een <i>kies willekeurig</i> of een <i>als</i>, dan wordt precies die tak gekozen.</li>
@@ -286,12 +294,55 @@
 <ul><li><b>Helderheid</b> en <b>Snelheid</b> gelden voor alles.</li>
 <li><b>Kleur</b> is de accentkleur die animaties met de optie 'accent' gebruiken.</li>
 <li><b>Animatiegroepen</b>: verberg groepen die je niet nodig hebt.</li>
-<li><b>Voorbeeld</b>: live meekijken aan of uit.</li></ul>`],
+<li><b>Voorbeeld</b>: live meekijken aan of uit.</li>
+<li><b>Helderheid volgens de klok</b>, <b>Locatie</b>, <b>Aan/uit op de zon</b> en <b>Weer</b>: zie <a data-doc="klok">Klok, zon en weer</a>.</li>
+<li><b>Samen spelen</b>: zie <a data-doc="samen">Samen spelen</a>.</li></ul>`],
 
     ["tijd", "Tijdschema en tijdvakken", `
 <p>Met het tijdschema gaan de leds alleen tussen twee tijden aan. De klok komt via internet, dus wifi is nodig. Over middernacht mag (16:00–01:00).</p>
 <p><b>Tijdvakken</b> laten binnen het schema een bepaalde show spelen, bv. 17:00–20:00 'Druk' en 20:00–23:00 'Rustig'. Kies je tijdens een tijdvak zelf iets anders, dan wint jouw keuze tot het tijdvak afloopt. Daarna speelt weer wat er eerst speelde.</p>
+<p>Met <b>Aan/uit op de zon</b> gaan de leds aan bij zonsondergang en/of uit bij zonsopkomst, in plaats van op een vaste tijd. Zie <a data-doc="klok">Klok, zon en weer</a>.</p>
+<p>Een show speelt door: wordt het tijdschema wakker, dan gaat hij verder met het onderdeel waar hij was. Alleen als je zelf iets kiest begint hij bij onderdeel 1.</p>
 <p><b>Oud en nieuw</b>: om 23:59 begint vanzelf het aftellen, met vuurwerk om middernacht.</p>`],
+
+    ["klok", "Klok, zon en weer", `
+<h3>Helderheid volgens de klok</h3>
+<p>Tussen twee tijden brandt RopeLight zachter: standaard van <b>23:00 tot 07:00</b> op <b>40%</b> (5&ndash;100%). Het gaat zacht, in ongeveer 2 minuten omlaag en weer omhoog. Alleen de echte leds worden gedimd; het voorbeeld blijft vol. De tijd komt via internet, dus wifi is nodig.</p>
+<h3>Locatie</h3>
+<p>Breedte en lengte van de plek waar RopeLight staat; ze worden op RopeLight bewaard. Tik <b>Zoek plaats</b> en typ een plaatsnaam: je browser zoekt die op bij Open-Meteo. Je kunt de getallen ook zelf invullen.</p>
+<h3>Aan/uit op de zon</h3>
+<p>Werkt met het <b>tijdschema</b> aan. <b>Aan bij zonsondergang</b> en <b>uit bij zonsopkomst</b> vervangen de vaste tijden, elk met een verschuiving van -120 tot 120 minuten. Je kunt ze ook los gebruiken: aan bij zonsondergang, uit om 23:00. RopeLight rekent de zon zelf uit, zonder internetdienst; een locatie is nodig.</p>
+<h3>Weer</h3>
+<p>Standaard <b>uit</b>. Aan: elke 30 minuten haalt RopeLight de temperatuur en het weer bij <b>api.open-meteo.com</b> (gratis, geen account). Gebruik ze in de tekstscroller met <code>%temp%</code> (bv. 8&deg;) en <code>%weer%</code>.</p>
+<p><b>Privacy</b>: alleen de locatie gaat naar Open-Meteo, afgerond op 2 decimalen (ongeveer 1 km). Staat Weer uit, dan gaat er niets heen.</p>`],
+
+    ["samen", "Samen spelen", `
+<p>Heb je meer RopeLights in hetzelfde wifi? Dan kunnen ze hetzelfde spelen, op hetzelfde moment. Zet bij <b>Instellen &rarr; Samen spelen</b> op elke RopeLight Samen spelen aan, kies dezelfde <b>groep</b> (1&ndash;10), maak er één <b>leider</b> en de andere <b>volger</b>.</p>
+<ul><li>De leider vertelt twee keer per seconde wat hij speelt: de animatie of scène (op naam), de tijd, de snelheid en de opties.</li>
+<li>Volgers spelen hetzelfde, met hun <b>eigen helderheid</b>.</li>
+<li>Kan een volger het niet spelen (een rol ontbreekt, of er is geen scène met die naam), dan speelt hij zijn eigen keuze.</li>
+<li>Is de leider 3 seconden weg, dan speelt de volger weer zijn eigen keuze.</li>
+<li>De leider laat zien hoeveel volgers er zijn.</li></ul>
+<p>Willekeurige dingen zoals sneeuw en vuurwerk zijn niet precies gelijk. Regenboog, golven, vegen en tekst lopen wel gelijk.</p>
+<p>Techniek: UDP-broadcast op poort 4210. Werkt alleen in hetzelfde netwerk.</p>`],
+
+    ["tekst", "Tekstscroller", `
+<p>Animatie <b>Tekstscroller</b> (groep Tekst) laat een eigen tekst lopen. Het mooist op een raster, zoals 100&times;10.</p>
+<p>Elk ontwerp heeft <b>8 teksten</b>. De optie <b>Tekst</b> (Tekst 1&ndash;8) kiest welke. Zo kan een blok in een demo, een favoriet of een laag in een scène elk een eigen tekst spelen. Een tekst opslaan start een lopende show niet opnieuw.</p>
+<p>Met <code>|</code> scheid je teksten die om de beurt komen. Vervangers:</p>
+<table><tr><td><code>%tijd%</code> <code>%datum%</code> <code>%dag%</code> <code>%maand%</code> <code>%jaar%</code></td><td>de klok</td></tr>
+<tr><td><code>%kerst%</code> <code>%nieuwjaar%</code></td><td>dagen tot kerst of nieuwjaar</td></tr>
+<tr><td><code>%naam%</code></td><td>naam van het ontwerp</td></tr>
+<tr><td><code>%hart%</code> <code>%ster%</code> <code>%boom%</code></td><td>tekentjes</td></tr>
+<tr><td><code>%temp%</code></td><td>temperatuur, bv. 8&deg;</td></tr>
+<tr><td><code>%weer%</code></td><td>zonnig, half bewolkt, bewolkt, mist, motregen, regen, sneeuw, buien, sneeuwbuien of onweer</td></tr></table>
+<p><code>%temp%</code> en <code>%weer%</code> werken alleen met <a data-doc="klok">Weer</a> aan; anders zie je <b>?</b>.</p>`],
+
+    ["app", "App op je beginscherm", `
+<p>Zet RopeLight als app op je telefoon, met een eigen icoon:</p>
+<ul><li><b>Android</b> (Chrome): menu &rarr; <b>Toevoegen aan startscherm</b>.</li>
+<li><b>iPhone</b> (Safari): <b>Deel</b> &rarr; <b>Zet op beginscherm</b>.</li></ul>
+<p>Omdat RopeLight gewoon http gebruikt, werkt het als snelkoppeling met een eigen icoon. Je telefoon moet in hetzelfde wifi zijn.</p>`],
 
     ["ontwerpen", "Ontwerpen (profielen)", `
 <p>Een ontwerp hoort bij één lichtslang: RopeLight is ontwerp 0. Maak een nieuw ontwerp als je de slang in een andere vorm legt of een andere figuur aansluit. Wisselen gaat zonder herstart.</p>
@@ -423,7 +474,7 @@
 <p><b>Noodstand</b>: crasht RopeLight twee keer achter elkaar kort na het opstarten, dan start hij in een veilige stand met het standaardontwerp. Zo kun je altijd nog bij de pagina om iets terug te zetten.</p>`],
 
     ["backup", "Back-up", `
-<p>Een <b>volledige back-up</b> is één tekstbestand met alle instellingen, opties, favorieten en alle ontwerpen (groepen, scènes, shows, paletten, posities). Wifi-gegevens en het wachtwoord zitten er bewust niet in.</p>
+<p>Een <b>volledige back-up</b> is één tekstbestand met alle instellingen, opties, favorieten en alle ontwerpen (groepen, scènes, shows, paletten, posities). Wifi-gegevens en het wachtwoord zitten er bewust niet in. Dimmen, locatie, zon, weer en samen spelen gaan wel mee.</p>
 <p>Terugzetten overschrijft de huidige instellingen en ontwerpen. Maak dus eerst een back-up van wat er nu op staat.</p>`],
 
     ["firmware", "Firmware bijwerken", `
@@ -443,7 +494,9 @@
 <tr><td>Leds blijven uit</td><td>Staat Simulatie aan? Is het buiten het tijdschema? Klopt de pin bij het ontwerp?</td></tr>
 <tr><td>Kleuren of plekken kloppen niet</td><td>Klopt het aantal leds precies? Opnieuw scannen of de kaart spiegelen/draaien.</td></tr>
 <tr><td>Voorbeeld hapert</td><td>Zwak wifi-signaal (onder -75 dBm), of zet Live meekijken uit.</td></tr>
-<tr><td>Het beeld wordt vanzelf donkerder</td><td>De stroomlimiet grijpt in (label 'begrensd').</td></tr>
+<tr><td>Het beeld wordt vanzelf donkerder</td><td>De stroomlimiet grijpt in (label 'begrensd'), of Helderheid volgens de klok staat aan.</td></tr>
+<tr><td>Een RopeLight volgt de leider niet</td><td>Zelfde groep bij Samen spelen? Zelfde wifi-netwerk? Bestaat de scène met die naam ook op de volger?</td></tr>
+<tr><td>Bij <code>%weer%</code> staat <b>?</b></td><td>Staat Weer aan en is er een locatie? De eerste keer ophalen kan even duren.</td></tr>
 <tr><td>Een animatie staat er niet bij</td><td>Is de groep uitgezet bij Instellen &rarr; Animatiegroepen? Figuuranimaties hebben een groep met de juiste rol nodig.</td></tr>
 <tr><td>Pagina niet bereikbaar</td><td>Probeer het IP-adres; anders verbinden met RopeLight-Setup.</td></tr></table>`],
 
@@ -466,6 +519,9 @@
 <tr><td><code>groups.h</code>, <code>scenes.h</code>, <code>shows.h</code></td><td>groepen en rollen, scènes met lagen, shows en tijdvakken</td></tr>
 <tr><td><code>profiles.h</code></td><td>ontwerpen opslaan, wisselen, import/export</td></tr>
 <tr><td><code>extras.h</code></td><td>back-up, delen, kaart aanpassen, wachtwoord</td></tr>
+<tr><td><code>clock.h</code></td><td>dimmen volgens de klok, zon, locatie en weer</td></tr>
+<tr><td><code>sync.h</code></td><td>samen spelen met andere RopeLights</td></tr>
+<tr><td><code>text.h</code></td><td>de tekstscroller met 8 teksten</td></tr>
 <tr><td><code>web/</code></td><td>deze pagina en de scanner; <code>embed.py</code> zet ze in de firmware</td></tr></table>`],
 
     ["api", "Web-API", `
@@ -474,6 +530,8 @@
 <tr><td><code>POST /api/mode?m=18</code></td><td>animatie kiezen (18 = Sneeuw)</td></tr>
 <tr><td><code>POST /api/bright?b=80</code></td><td>helderheid 1–255</td></tr>
 <tr><td><code>GET /api/design</code></td><td>het actieve ontwerp met groepen, scènes en shows</td></tr>
+<tr><td><code>POST /api/dim?on=1&amp;from=23:00&amp;to=07:00&amp;pct=40</code></td><td>helderheid volgens de klok</td></tr>
+<tr><td><code>POST /api/sync?on=1&amp;role=1&amp;grp=0</code></td><td>samen spelen als volger in groep 1</td></tr>
 <tr><td><code>GET /api/backup/full</code></td><td>volledige back-up</td></tr>
 <tr><td><code>POST /api/update</code></td><td>firmware uploaden (veld <code>firmware</code>)</td></tr></table>
 <p>De volledige lijst staat in <code>ONTWERP.md</code> (hoofdstuk Web-API) en de README.</p>`],

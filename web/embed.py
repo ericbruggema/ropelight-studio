@@ -3,6 +3,7 @@
     python web/embed.py      -> firmware/KerstmanLeds/web_pages.h en web_sim.h
 
 Draai dit na elke wijziging aan index.html of scan.html, en upload de sketch opnieuw.
+Ook manifest.json en de iconen (tools/make_icons.py) gaan mee, voor "zet op beginscherm".
 web_sim.h: de simulatie (web/sim.wasm, eerst bouwen met tools/build_sim.py) gzip in flash,
 met setupSimWeb() die /sim.wasm serveert. Zonder sim.wasm wordt het een lege variant.
 """
@@ -15,6 +16,8 @@ OUT = os.path.join(HERE, "..", "firmware", "KerstmanLeds", "web_pages.h")
 OUT_SIM = os.path.join(HERE, "..", "firmware", "KerstmanLeds", "web_sim.h")
 WASM = os.path.join(HERE, "sim.wasm")
 PAGES = [("index.html", "PAGE_INDEX"), ("scan.html", "PAGE_SCAN")]
+# PWA ("zet op beginscherm"): binair, gzip zoals de rest; geserveerd door firmware/KerstmanLeds/pwa.h
+ASSETS = [("manifest.json", "PWA_MANIFEST"), ("icon-192.png", "PWA_ICON_192")]   # één icoon voor alles (flash)
 SCRIPTS = ("opts.js", "opts2.js", "design.js", "tools.js", "blocks.js", "help.js", "sim.js", "simui.js")
 
 SIM_GZ = gzip.compress(open(WASM, "rb").read(), 9, mtime=0) if os.path.exists(WASM) else b""
@@ -41,6 +44,11 @@ with open(OUT, "w") as f:
                     code = code.replace('"/sim.wasm"', f'"/sim.wasm?v={SIM_VER}"')
                 html = html.replace(tag, "<script>\n" + code + "</script>")
         data = gzip.compress(html.encode("utf-8"), 9, mtime=0)
+        f.write(f"// {name}: {len(data)} bytes gzip\n")
+        c_array(f, var, data)
+        print(f"{name}: {len(data)} bytes gzip")
+    for name, var in ASSETS:                 # binair inlezen (png), gzip zoals de pagina's
+        data = gzip.compress(open(os.path.join(HERE, name), "rb").read(), 9, mtime=0)
         f.write(f"// {name}: {len(data)} bytes gzip\n")
         c_array(f, var, data)
         print(f"{name}: {len(data)} bytes gzip")
