@@ -54,7 +54,7 @@ uint8_t  dataPin = 5;
 // Alles wat via LOG gaat komt op de seriële poort én in het logboek van het Debug-tabblad
 // (laatste 120 regels, met tijd sinds opstarten).
 #define LOG(...) logPrintf(__VA_ARGS__)
-#define LOG_LINES 120
+#define LOG_LINES 80      // 80 x 100 tekens = 8 KB werkgeheugen
 #define LOG_LEN   100
 static char logLines[LOG_LINES][LOG_LEN];
 static uint32_t logSeq = 0;
@@ -90,12 +90,6 @@ static void logPrintf(const char *fmt, ...) {
 #endif
 }
 
-static String logSince(uint32_t since) {             // eerste regel: volgnummer voor de volgende keer
-  String o = String(logSeq) + "\n";
-  uint32_t start = max<uint32_t>(since, logSeq > LOG_LINES ? logSeq - LOG_LINES : 0);
-  for (uint32_t n = start; n < logSeq; n++) { o += logLines[n % LOG_LINES]; o += '\n'; }
-  return o;
-}
 
 // Debug-metingen die al vroeg nodig zijn (wifi-gebeurtenissen, modus kiezen)
 static uint16_t dbgWifiConnects = 0;     // hoe vaak (opnieuw) verbonden
@@ -117,6 +111,22 @@ static uint8_t  dbgModeBeforeFind = 6;
 
 Adafruit_NeoPixel strip(NUM_LEDS, DATA_PIN, NEO_GRB + NEO_KHZ800);
 WebServer server(80);
+// GET /api/log: eerste regel = volgnummer voor de volgende keer, dan de regels na `since`.
+// In stukjes van ~1 KB versturen (chunked) in plaats van één String van 8 KB: minder versnippering van het geheugen.
+static void logSend(uint32_t since) {
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "text/plain", "");
+  char buf[1024];
+  size_t n = snprintf(buf, sizeof buf, "%lu\n", (unsigned long)logSeq);
+  uint32_t start = max<uint32_t>(since, logSeq > LOG_LINES ? logSeq - LOG_LINES : 0);
+  for (uint32_t k = start; k < logSeq; k++) {
+    const char *l = logLines[k % LOG_LINES];
+    size_t len = strnlen(l, LOG_LEN);
+    if (n + len + 1 > sizeof buf) { server.sendContent(buf, n); n = 0; }
+    memcpy(buf + n, l, len); n += len; buf[n++] = '\n';
+  }
+  if (n) server.sendContent(buf, n);
+}
 DNSServer dns;                  // captive portal: elk domein -> de ESP (alleen in eigen netwerk)
 Preferences prefs;
 
@@ -747,20 +757,26 @@ static void rebuildGeometry() {
 // Tekst "x y\n" per led -> kaart van het actieve profiel. Geeft foutmelding of "" bij succes.
 static bool saveActiveProfile();
 static String storeMapText(const String &body) {
-  static uint8_t buf[2 * MAX_LEDS];
+  // tijdelijke buffer alleen tijdens het opslaan (was 2 KB vast werkgeheugen); in plaats lezen, zonder substrings
+  struct Tmp { uint8_t *p; ~Tmp() { free(p); } } tmp{(uint8_t *)malloc(2 * (size_t)max<uint16_t>(NUM_LEDS, 1))};
+  uint8_t *buf = tmp.p;
+  if (!buf) return "te weinig geheugen";
   uint16_t count = 0;
-  int pos = 0, len = body.length();
-  while (pos < len && count < NUM_LEDS) {
-    int eol = body.indexOf('\n', pos);
-    if (eol < 0) eol = len;
-    String line = body.substring(pos, eol);
-    pos = eol + 1;
-    line.trim();
-    if (line.length() == 0 || line[0] == '#') continue;
-    int sp = line.indexOf(' ');
-    if (sp < 0) sp = line.indexOf(',');
-    if (sp < 0) return "regel " + String(count) + " heeft geen 'x y'";
-    int x = line.substring(0, sp).toInt(), y = line.substring(sp + 1).toInt();
+  const char *s = body.c_str(), *end = s + body.length();
+  while (s < end && count < NUM_LEDS) {
+    const char *eol = (const char *)memchr(s, '\n', end - s);
+    if (!eol) eol = end;
+    const char *a = s;
+    s = eol + 1;
+    while (a < eol && (*a == ' ' || *a == '\t' || *a == '\r')) a++;
+    if (a >= eol || *a == '#' || *a == '\r') continue;
+    char *q;
+    long x = strtol(a, &q, 10);
+    if (q == a || q >= eol || (*q != ' ' && *q != ',' && *q != '\t')) return "regel " + String(count) + " heeft geen 'x y'";
+    while (q < eol && (*q == ' ' || *q == ',' || *q == '\t')) q++;
+    char *q2;
+    long y = strtol(q, &q2, 10);
+    if (q2 == q) return "regel " + String(count) + " heeft geen 'x y'";
     if (x < 0 || x > 255 || y < 0 || y > 255) return "regel " + String(count) + " buiten 0..255";
     buf[2 * count] = x; buf[2 * count + 1] = y;
     count++;
@@ -963,14 +979,19 @@ static void sendPage(const uint8_t *data, size_t len) {
 }
 
 // Huidige kleur van elke led als 516 x RGB (voor live meekijken op de webpagina)
-static void sendPixels() {
-  static uint8_t buf[MAX_LEDS * 3];
-  for (uint16_t i = 0; i < NUM_LEDS; i++) {
-    uint32_t c = strip.getPixelColor(i);
-    buf[3 * i] = c >> 16; buf[3 * i + 1] = c >> 8; buf[3 * i + 2] = c;
-  }
+static void sendPixels() {                             // in stukjes van 128 leds (was een vaste buffer van 3 KB)
   server.sendHeader("Cache-Control", "no-store");
-  server.send_P(200, "application/octet-stream", (const char *)buf, NUM_LEDS * 3);  // op ESP32 werkt _P ook vanuit RAM
+  server.setContentLength((size_t)NUM_LEDS * 3);
+  server.send(200, "application/octet-stream", "");
+  uint8_t buf[384];
+  for (uint16_t i0 = 0; i0 < NUM_LEDS; i0 += 128) {
+    uint16_t n = min<uint16_t>(128, NUM_LEDS - i0);
+    for (uint16_t k = 0; k < n; k++) {
+      uint32_t c = strip.getPixelColor(i0 + k);
+      buf[3 * k] = c >> 16; buf[3 * k + 1] = c >> 8; buf[3 * k + 2] = c;
+    }
+    server.sendContent((const char *)buf, n * 3);
+  }
 }
 
 static uint32_t maxLoopGapMs = 0;      // langste hapering van de hoofdlus (diagnose)
@@ -1013,32 +1034,114 @@ static String catOffText; static bool catOffLoaded = false;   // verborgen groep
 static void sendJsonStatus() {
   if (!catOffLoaded) { catOffText = prefs.getString("catoff", ""); catOffLoaded = true; }
   String ip = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : (apStarted ? WiFi.softAPIP().toString() : "");
-  String j = "{\"mode\":" + String(mode) + ",\"mode_name\":\"" + (mode < NUM_MODES ? MODE_NAMES[mode] : mode == MODE_PROG ? "demo" : "off") +
-             "\",\"bright\":" + String(brightness) + ",\"leds\":" + String(NUM_LEDS) +
-             ",\"map\":\"" + mapSource + "\",\"wifi\":\"" + (WiFi.status() == WL_CONNECTED ? "verbonden" : (apStarted ? "eigen netwerk" : "niet verbonden")) +
-             "\",\"ip\":\"" + ip + "\",\"slot_ms\":" + String(SLOT_MS) + ",\"cycle_slots\":" + String(CYCLE_SLOTS) +
-             ",\"uptime_ms\":" + String(millis()) +
-             ",\"speed\":" + String(animSpeed) + ",\"hue\":" + String(accentHue) + ",\"show_s\":" + String(curShow >= 0 && curShow < numShows ? shows[curShow].secs : showSeconds) +
-             ",\"sched\":" + (schedEnabled ? "true" : "false") + ",\"sched_on\":\"" + hhmm(schedOn) +
-             "\",\"sched_off\":\"" + hhmm(schedOff) + "\",\"time\":\"" + timeNow() + "\",\"sleeping\":" +
-             (schedSleeping ? "true" : "false") + ",\"max_gap_ms\":" + String(maxLoopGapMs) +
-             ",\"modes\":" + String(NUM_MODES) +
-             ",\"newyear\":" + (newYearAuto ? "true" : "false") +
-             ",\"show_list\":\"" + showListText() + "\",\"fav\":" + String(mode == MODE_SHOW ? -1 : optFav) +
-             ",\"play\":" + String(playMode) + ",\"play_fav\":" + String(optFav) +
-             ",\"play_ms\":" + String(millis() - playSince) +
-             ",\"show_pos\":" + String(showPos) + ",\"show_count\":" + String(showItems) +
-             ",\"show_left_ms\":" + String(mode == MODE_SHOW && showItems ? (long)showItemMs - (long)(millis() - showSince) : -1) +
-             ",\"show_item_ms\":" + String(showItemMs) + ",\"show\":" + String(curShow) +
-             ",\"show_name\":\"" + (curShow >= 0 && curShow < numShows ? shows[curShow].name : "") + "\",\"slot\":" + String(activeSlot) +
-             ",\"ny_active\":" + (playMode == 32 && mode != 32 ? "true" : "false") +
-             ",\"show_rand\":" + (curShow >= 0 && curShow < numShows && shows[curShow].rand ? "true" : "false") +
-             ",\"show_seq\":\"" + showSeqText() + "\",\"show_custom\":" + (showOrderLen ? "true" : "false") +
-             ",\"cat_off\":\"" + catOffText + "\",\"profile\":\"" + profName + "\",\"sim\":" + (simMode ? "true" : "false") + ",\"roles\":" + String(rolesPresent) + ",\"scene\":" + String(curScene) +
-             ",\"scene_name\":\"" + activeSceneName() + "\"" + scenePosJson() + previewStatusJson() +
-             ",\"amps\":" + String(powerLastMa / 1000.0f, 2) + ",\"max_ma\":" + String(powerMaxMa) +
-             ",\"psu_w\":" + String(psuWatt) + ",\"volt\":" + String(psuVolt) + ",\"led_ma\":" + String(ledFullMa) +
-             ",\"limited\":" + (powerLimited ? "true" : "false") + extrasStatusJson() + clockStatusJson() + syncStatusJson() + progStatusJson() + "}";
+  String j;
+  j.reserve(2048);                                    // één buffer: geen ~100 tijdelijke Strings per opvraag
+  j += "{\"mode\":";
+  j += String(mode);
+  j += ",\"mode_name\":\"";
+  j += (mode < NUM_MODES ? MODE_NAMES[mode] : mode == MODE_PROG ? "demo" : "off");
+  j += "\",\"bright\":";
+  j += String(brightness);
+  j += ",\"leds\":";
+  j += String(NUM_LEDS);
+  j += ",\"map\":\"";
+  j += mapSource;
+  j += "\",\"wifi\":\"";
+  j += (WiFi.status() == WL_CONNECTED ? "verbonden" : (apStarted ? "eigen netwerk" : "niet verbonden"));
+  j += "\",\"ip\":\"";
+  j += ip;
+  j += "\",\"slot_ms\":";
+  j += String(SLOT_MS);
+  j += ",\"cycle_slots\":";
+  j += String(CYCLE_SLOTS);
+  j += ",\"uptime_ms\":";
+  j += String(millis());
+  j += ",\"speed\":";
+  j += String(animSpeed);
+  j += ",\"hue\":";
+  j += String(accentHue);
+  j += ",\"show_s\":";
+  j += String(curShow >= 0 && curShow < numShows ? shows[curShow].secs : showSeconds);
+  j += ",\"sched\":";
+  j += (schedEnabled ? "true" : "false");
+  j += ",\"sched_on\":\"";
+  j += hhmm(schedOn);
+  j += "\",\"sched_off\":\"";
+  j += hhmm(schedOff);
+  j += "\",\"time\":\"";
+  j += timeNow();
+  j += "\",\"sleeping\":";
+  j += (schedSleeping ? "true" : "false");
+  j += ",\"max_gap_ms\":";
+  j += String(maxLoopGapMs);
+  j += ",\"modes\":";
+  j += String(NUM_MODES);
+  j += ",\"newyear\":";
+  j += (newYearAuto ? "true" : "false");
+  j += ",\"show_list\":\"";
+  j += showListText();
+  j += "\",\"fav\":";
+  j += String(mode == MODE_SHOW ? -1 : optFav);
+  j += ",\"play\":";
+  j += String(playMode);
+  j += ",\"play_fav\":";
+  j += String(optFav);
+  j += ",\"play_ms\":";
+  j += String(millis() - playSince);
+  j += ",\"show_pos\":";
+  j += String(showPos);
+  j += ",\"show_count\":";
+  j += String(showItems);
+  j += ",\"show_left_ms\":";
+  j += String(mode == MODE_SHOW && showItems ? (long)showItemMs - (long)(millis() - showSince) : -1);
+  j += ",\"show_item_ms\":";
+  j += String(showItemMs);
+  j += ",\"show\":";
+  j += String(curShow);
+  j += ",\"show_name\":\"";
+  j += (curShow >= 0 && curShow < numShows ? shows[curShow].name : "");
+  j += "\",\"slot\":";
+  j += String(activeSlot);
+  j += ",\"ny_active\":";
+  j += (playMode == 32 && mode != 32 ? "true" : "false");
+  j += ",\"show_rand\":";
+  j += (curShow >= 0 && curShow < numShows && shows[curShow].rand ? "true" : "false");
+  j += ",\"show_seq\":\"";
+  j += showSeqText();
+  j += "\",\"show_custom\":";
+  j += (showOrderLen ? "true" : "false");
+  j += ",\"cat_off\":\"";
+  j += catOffText;
+  j += "\",\"profile\":\"";
+  j += profName;
+  j += "\",\"sim\":";
+  j += (simMode ? "true" : "false");
+  j += ",\"roles\":";
+  j += String(rolesPresent);
+  j += ",\"scene\":";
+  j += String(curScene);
+  j += ",\"scene_name\":\"";
+  j += activeSceneName();
+  j += "\"";
+  j += scenePosJson();
+  j += previewStatusJson();
+  j += ",\"amps\":";
+  j += String(powerLastMa / 1000.0f, 2);
+  j += ",\"max_ma\":";
+  j += String(powerMaxMa);
+  j += ",\"psu_w\":";
+  j += String(psuWatt);
+  j += ",\"volt\":";
+  j += String(psuVolt);
+  j += ",\"led_ma\":";
+  j += String(ledFullMa);
+  j += ",\"limited\":";
+  j += (powerLimited ? "true" : "false");
+  j += extrasStatusJson();
+  j += clockStatusJson();
+  j += syncStatusJson();
+  j += progStatusJson();
+  j += "}";
   server.send(200, "application/json", j);
 }
 

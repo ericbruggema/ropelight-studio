@@ -442,7 +442,10 @@ Klopt de kaart net niet? Bij **Maken → Ontwerp → Kaart aanpassen** spiegel o
 met *Posities met de hand verbeteren* sleep je losse leds naar de goede plek.
 
 De pagina's staan in `web/`. Na een wijziging: `python web/embed.py` en de sketch opnieuw
-uploaden. Testen zonder ESP kan met `python web/devserver.py video.mp4` en dan
+uploaden. `embed.py` verkleint HTML, CSS en JavaScript (commentaar en inspringen weg, scheelt
+~12 KB flash); `--no-minify` zet dat uit, `--verify` controleert het. De firmware wordt gebouwd
+zonder C++-exceptions (`firmware/KerstmanLeds/build_opt.h`, scheelt ~94 KB flash; de code
+gebruikt nergens try/catch). Testen zonder ESP kan met `python web/devserver.py video.mp4` en dan
 `http://localhost:8795/scan.html?video=/video`.
 
 ### Met de pc

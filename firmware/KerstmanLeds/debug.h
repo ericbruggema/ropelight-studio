@@ -240,7 +240,7 @@ static void setupDebugWeb() {
   server.on("/api/debug", HTTP_GET, [] { server.send(200, "application/json", debugJson()); });
   server.on("/api/log", HTTP_GET, [] {                  // ?since=N -> regels na volgnummer N
     uint32_t since = server.hasArg("since") ? strtoul(server.arg("since").c_str(), NULL, 10) : 0;
-    server.send(200, "text/plain", logSince(since));
+    logSend(since);
   });
   server.on("/api/restart", HTTP_POST, [] { server.send(200, "text/plain", "herstarten"); delay(300); ESP.restart(); });
   server.on("/api/debug/resetgap", HTTP_POST, [] { maxLoopGapMs = 0; server.send(200, "text/plain", "ok"); });

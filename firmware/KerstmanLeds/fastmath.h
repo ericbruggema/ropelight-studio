@@ -8,11 +8,9 @@
 #pragma once
 
 #define FM_SIN_N 512                                   // punten per hele cirkel
-static float fmSinTab[FM_SIN_N + 1];
+#include "fastmath_tab.h"                              // vaste tabel in flash (scheelt 2 KB werkgeheugen en de double-sin)
 
-static void fastMathInit() {
-  for (int k = 0; k <= FM_SIN_N; k++) fmSinTab[k] = sin(k * 6.283185307179586 / FM_SIN_N);
-}
+static void fastMathInit() {}
 
 static inline float fastSin(float x) {
   float p = x * (FM_SIN_N / 6.2831853f);

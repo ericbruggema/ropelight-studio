@@ -174,7 +174,8 @@ static void initGeometry() {
 // Per led de dichtstbijzijnde leds, ook op een andere slang. Zo kunnen figuren afslaan
 // waar slangen elkaar kruisen in plaats van alleen de nummering te volgen.
 #define MAXNB 6
-static uint16_t nb[MAX_LEDS][MAXNB];
+static uint16_t (*nb)[MAXNB] = nullptr;                // buren per led: zo groot als het ontwerp (groeit alleen), niet vast MAX_LEDS
+static uint16_t nbCap = 0;
 static uint8_t nbCount[MAX_LEDS];
 
 static float ledStep = 6;                               // gewone afstand tussen twee leds (echte kaart)
@@ -189,6 +190,12 @@ static void buildGraph() {
   uint16_t acc = 0, step = 6;
   for (uint8_t b = 0; b < 64; b++) { acc += hist[b]; if (acc > NUM_LEDS / 2) { step = max<uint8_t>(b, 2); break; } }
   ledStep = step;
+  if (NUM_LEDS > nbCap) {
+    free(nb);
+    nb = (uint16_t(*)[MAXNB])malloc(sizeof(*nb) * (size_t)NUM_LEDS);
+    nbCap = nb ? NUM_LEDS : 0;
+  }
+  if (!nb) { memset(nbCount, 0, sizeof(nbCount)); LOG("buren: te weinig geheugen\n"); return; }   // dan lopen de lopers niet
   int maxD2 = (int)((step * 1.8f + 1) * (step * 1.8f + 1));
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
     int bestD[MAXNB]; nbCount[i] = 0;
