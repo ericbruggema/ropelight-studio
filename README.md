@@ -96,7 +96,7 @@ gescande plek.
 | Instellen | Tijdschema en tijdvakken | Stroomlimiet |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/17-instellen.jpg" width="230"> | <img src="docs/screenshots/18-tijdschema.jpg" width="230"> | <img src="docs/screenshots/19-stroomlimiet.jpg" width="230"> |
-| Helderheid, snelheid, animatiegroepen aan/uit. | Tijdvakken spelen automatisch een show. | Schatting van de stroom en een maximum. |
+| Helderheid, snelheid, animatiegroepen aan/uit. | Wanneer RopeLight aan is (tijdvakken staan nu bij Maken &rarr; Wanneer). | Schatting van de stroom en een maximum. |
 
 | Back-up en firmware | Live meetwaarden |
 |:---:|:---:|
@@ -285,8 +285,8 @@ Vier tabbladen:
 | Tabblad | Inhoud |
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen |
-| **Maken** | Ontwerp (incl. posities scannen, kaart spiegelen/draaien, posities met de hand verbeteren), Groepen, Scènes (met paletten) en Shows |
-| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet, of op de zon) met **tijdvakken** per show, **helderheid volgens de klok**, **locatie**, **weer**, **samen spelen**, **oud en nieuw**, **live meekijken** |
+| **Maken** | Ontwerp (incl. posities scannen, kaart spiegelen/draaien, posities met de hand verbeteren), Groepen (met plaatjes en hoofdgroepen), Scènes (met paletten), Shows, Demo's en Wanneer (tijdvakken) |
+| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet, of op de zon), **helderheid volgens de klok**, **locatie**, **weer**, **samen spelen**, **oud en nieuw**, **live meekijken** |
 | **Systeem** | wifi, **stroomlimiet**, **wachtwoord**, **back-up** (volledig of alleen instellingen), **firmware bijwerken** en debug |
 
 De ESP onthoudt alles na een herstart.
@@ -312,8 +312,8 @@ wat er *na elkaar* speelt: een afspeellijst van animaties, favorieten en scènes
 het ontwerp (profiel): max 8 shows van elk max 64 onderdelen, met naam, standaardduur per
 onderdeel, eigen duur per onderdeel, willekeurige volgorde en overgang hard, via zwart of
 **mengen** (het oude beeld vloeit over in het nieuwe). Je maakt
-ze bij **Maken → Shows** en speelt ze af bij **Spelen → Shows**. Met **tijdvakken** (Instellen,
-alleen als het tijdschema aan staat) speelt op vaste tijden vanzelf een show; kies je tijdens
+ze bij **Maken → Shows** en speelt ze af bij **Spelen → Shows**. Met **tijdvakken** (Maken → Wanneer,
+alleen als het tijdschema aan staat) speelt op vaste tijden vanzelf een show of demo; kies je tijdens
 een tijdvak zelf iets, dan blijft dat zo tot het tijdvak voorbij is. De oude ene show wordt bij
 de eerste start de show **"Alles"**. Zwaaien, Wielen, Fietsen en Ho-ho-ho kunnen niet los in een
 show; zet ze in een scène. Een show begint alleen bij onderdeel 1 als je hem zelf kiest; wordt het tijdschema

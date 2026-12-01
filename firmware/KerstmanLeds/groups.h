@@ -30,12 +30,17 @@ struct Group {
   uint8_t roles;            // bitmasker ROLE_*
   bool hasColor;
   uint8_t r, g, b;
+  uint8_t parent;           // valt onder groep nr. (GROUP_NONE = geen); zie groupsFixParents
 };
+#define GROUP_NONE 255
 static Group groups[MAX_GROUPS];
 static uint8_t gBits[MAX_GROUPS][GBYTES];
 static uint8_t numGroups = 0;
 static uint8_t rolesPresent = 0;            // welke rollen het profiel heeft
 static char profName[25] = "Kerstman";       // naam van het actieve profiel (profiles.h)
+
+static uint32_t gHasKids = 0;               // bit g: groep g heeft onderdelen (is een "oudergroep")
+static inline bool groupIsParent(uint8_t g) { return g < 32 && ((gHasKids >> g) & 1); }
 
 static inline bool inGroup(uint8_t g, uint16_t i) { return (gBits[g][i >> 3] >> (i & 7)) & 1; }
 static inline void groupSet(uint8_t g, uint16_t i, bool on) {
@@ -104,6 +109,37 @@ static uint8_t rolesFromText(const String &s) {
   return r;
 }
 
+// Nesten (één niveau): een groep kan onder een andere groep vallen. Een groep die zelf onder een
+// andere valt, kan geen ouder zijn. Een oudergroep (met minstens één onderdeel) heeft precies de
+// leds van zijn onderdelen samen; die worden hier opnieuw uitgerekend. Oudergroepen tellen niet mee
+// voor de basiskleur en niet als losse "delen" in animaties (rollen wel).
+// Aanroepen na laden, opslaan, verwijderen en verplaatsen van een groep.
+static void groupsFixParents() {
+  for (uint8_t g = 0; g < numGroups; g++) {
+    uint8_t p = groups[g].parent;
+    if (p >= numGroups || p == g) groups[g].parent = GROUP_NONE;
+  }
+  for (uint8_t g = 0; g < numGroups; g++) {          // ouder valt zelf ergens onder: koppeling vervalt
+    uint8_t p = groups[g].parent;
+    if (p != GROUP_NONE && groups[p].parent != GROUP_NONE) groups[g].parent = GROUP_NONE;
+  }
+  gHasKids = 0;
+  for (uint8_t g = 0; g < numGroups; g++) if (groups[g].parent != GROUP_NONE) gHasKids |= 1UL << groups[g].parent;
+  for (uint8_t p = 0; p < numGroups; p++) {
+    if (!groupIsParent(p)) continue;
+    memset(gBits[p], 0, GBYTES);
+    for (uint8_t c = 0; c < numGroups; c++)
+      if (groups[c].parent == p) for (uint16_t k = 0; k < GBYTES; k++) gBits[p][k] |= gBits[c][k];
+  }
+}
+// Na verwijderen (gone = nr, map: gone -> GROUP_NONE, erna één lager) of verwisselen (map: i <-> j)
+static void groupsRemapParents(const uint8_t *map, uint8_t nOld) {
+  for (uint8_t g = 0; g < numGroups; g++) {
+    uint8_t &p = groups[g].parent;
+    if (p < nOld) p = map[p];
+  }
+}
+
 // Basiskleuren uit de groepen (zonder groep met kleur: wit)
 static uint8_t baseCol[MAX_LEDS][3];
 static void applyGroupColors() {
@@ -112,7 +148,7 @@ static void applyGroupColors() {
   for (uint8_t g = 0; g < numGroups; g++) {
     if (groupSize(g)) rolesPresent |= groups[g].roles;
     if (groups[g].roles) for (uint16_t i = 0; i < NUM_LEDS; i++) if (inGroup(g, i)) ledRoles[i] |= groups[g].roles;
-    if (!groups[g].hasColor) continue;
+    if (!groups[g].hasColor || groupIsParent(g)) continue;
     for (uint16_t i = 0; i < NUM_LEDS; i++)
       if (inGroup(g, i)) { baseCol[i][0] = groups[g].r; baseCol[i][1] = groups[g].g; baseCol[i][2] = groups[g].b; }
   }

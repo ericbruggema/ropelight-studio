@@ -482,8 +482,8 @@
   function renderList() {
     const box = $("d-prg"), P = progs();
     const playing = devRunning(lastSt) ? lastSt.prog : -1;
-    box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">Een demo stapelt blokken: speel dit, wacht, herhaal,
-      kies willekeurig&hellip; Speelt ook in een show of tijdvak.</p>
+    box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">Een <b>demo</b> is een programmaatje met regels: speel dit, wacht,
+      herhaal, kies willekeurig, reageer op een tik. Voor lagen tegelijk gebruik je een sc&egrave;ne, voor een vaste rij na elkaar een show.</p>
       <h3>Demo's <small>(${P.length} van ${MAX_PROGS})</small></h3><div id="prgList"></div>
       <div class="mini"><button class="btn" id="prgNew" style="background:#b22">+ Nieuwe demo</button><button class="btn" id="prgEx">Voorbeelden</button>
         <label class="btn" style="flex:1;padding:8px 4px;font-size:13px" id="prgImpL">Importeren<input type="file" id="prgImp" accept=".txt,text/plain" hidden></label></div>
@@ -513,10 +513,10 @@
       }
     });
     if (!P.length) list.innerHTML = '<p class="muted">Nog geen demo\'s. Maak er een of kies een voorbeeld.</p>';
-    $("prgNew").onclick = () => {
+    $("prgNew").onclick = () => (window.whatToMake || ((c, go) => go()))("prg", () => {
       if (P.length >= MAX_PROGS) { alert(`Maximaal ${MAX_PROGS} demo's per ontwerp.`); return; }
       startEditor(-1, "Demo " + (P.length + 1), {main: [], tap: null}, true);
-    };
+    });
     $("prgEx").onclick = () => { exOpen = !exOpen; renderList(); };
     $("prgImp").onchange = e => importFile("/api/prog/import", e.target);
     if (exOpen) {
@@ -903,7 +903,83 @@
     d.querySelectorAll("button").forEach(b => b.onclick = () => set(b.dataset.c));
   }
   const groupOpts = () => [[255, "Alles"], ...dz.groups.map((g, i) => [i, g.name])];
+
+  // ------------------------------------------------------------------ durField: één duur-keuze voor overal
+  // Zelfde look in demo's, scènes en shows: getal + eenheid (sec / min), plus waar zinvol "1 rondje" en "tot klaar".
+  // Opgeslagen waarden blijven altijd seconden.
+  //
+  //   const el = durField(seconden, opts)      -> HTMLDivElement (class "durF"), zelf in de pagina hangen
+  //     opts.min = 1, opts.max = 3600, opts.step = 1      grenzen en stapgrootte in seconden (wacht: min 0.1, step 0.1)
+  //     opts.once = false       keuze "1 rondje" tonen   (waarde opts.onceValue, standaard 0)
+  //     opts.untilDone = false  keuze "tot klaar" tonen  (waarde opts.untilDoneValue, standaard 0;
+  //                             geef bij once+untilDone samen twee verschillende waarden op)
+  //     opts.std = ""          keuze met deze tekst tonen, bv. "standaard (60 s)" (waarde opts.stdValue, standaard 0)
+  //     opts.onChange(sec)      wordt na elke wijziging aangeroepen met de nieuwe waarde in seconden
+  //     opts.id                 optioneel: id van het getal-vak (de eenheid-keuze krijgt id + "U")
+  //   durRead(el)  of  el.durValue()  -> huidige waarde in seconden (of de waarde van "1 rondje"/"tot klaar")
+  //   durField.split(sec) -> {n, unit: "s"|"min"}   hoe een waarde getoond wordt (120 -> 2 min, 90 -> 1,5 min, 45 -> 45 s)
+  //   durField.join(n, unit, opts) -> seconden    terugrekenen, afgerond op opts.step en begrensd op min..max
+  const DUR_CSS = document.createElement("style");
+  DUR_CSS.textContent = `.durF{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.durF input{width:90px;margin:0}.durF select{width:auto;flex:1;min-width:0;margin:0}.durF.sp input{display:none}`;
+  document.head.appendChild(DUR_CSS);
+  function durOpts(o) {
+    o = Object.assign({min: 1, max: 3600, step: 1, once: false, untilDone: false, onceValue: 0, untilDoneValue: 0, std: "", stdValue: 0}, o || {});
+    o.max = Math.min(3600, o.max); return o;
+  }
+  function durSplit(sec) {
+    sec = +sec || 0;
+    if (sec >= 60 && Math.abs(sec / 60 * 100 - Math.round(sec / 60 * 100)) < 1e-6) return {n: Math.round(sec / 60 * 100) / 100, unit: "min"};
+    return {n: r1(sec), unit: "s"};
+  }
+  function durJoin(n, unit, o) {
+    o = durOpts(o);
+    let s = (+String(n).replace(",", ".") || 0) * (unit === "min" ? 60 : 1);
+    s = Math.round(s / o.step) * o.step;
+    s = Math.max(o.min, Math.min(o.max, s));
+    return o.step < 1 ? r1(s) : s;
+  }
+  function durField(val, opts) {
+    const o = durOpts(opts);
+    const special = o.std && val === o.stdValue ? "std" : o.once && val === o.onceValue ? "once" : o.untilDone && val === o.untilDoneValue ? "until" : "";
+    const sp = durSplit(special ? 60 : Math.max(o.min, Math.min(o.max, val)));
+    const d = document.createElement("div"); d.className = "durF" + (special ? " sp" : "");
+    d.innerHTML = `<input type="number" ${o.id ? `id="${o.id}"` : ""} inputmode="decimal" value="${sp.n}">
+      <select ${o.id ? `id="${o.id}U"` : ""}><option value="s">sec</option><option value="min">min</option>
+      ${o.std ? `<option value="std">${o.std}</option>` : ""}${o.once ? '<option value="once">1 rondje</option>' : ""}${o.untilDone ? '<option value="until">tot klaar</option>' : ""}</select>`;
+    const nb = d.querySelector("input"), us = d.querySelector("select");
+    us.value = special || sp.unit;
+    const lims = () => { const k = us.value === "min" ? 60 : 1; nb.min = o.min / k; nb.max = o.max / k; nb.step = us.value === "min" ? "any" : o.step; };
+    let lastUnit = us.value === "min" ? "min" : "s";
+    const value = () => us.value === "std" ? o.stdValue : us.value === "once" ? o.onceValue : us.value === "until" ? o.untilDoneValue : durJoin(nb.value, us.value, o);
+    const fire = () => { if (o.onChange) o.onChange(value()); };
+    nb.onchange = () => { const s = durJoin(nb.value, us.value, o); nb.value = us.value === "min" ? Math.round(s / 60 * 100) / 100 : s; fire(); };
+    us.onchange = () => {
+      d.classList.toggle("sp", us.value === "once" || us.value === "until" || us.value === "std");
+      if (us.value === "s" || us.value === "min") {
+        // ander eenheid: dezelfde tijd houden (2 min -> 120 sec), tenzij dat niet past
+        const s = durJoin(nb.value, lastUnit, o);
+        nb.value = us.value === "min" ? Math.max(o.min / 60, Math.round(s / 60 * 100) / 100) : s;
+        lastUnit = us.value; lims();
+      }
+      fire();
+    };
+    lims();
+    d.durValue = value;
+    return d;
+  }
+  durField.split = durSplit;
+  durField.join = durJoin;
+  const durRead = el => el && el.durValue ? el.durValue() : NaN;
+  window.durField = durField;
+  window.durRead = durRead;
+  // veld "Hoe lang" in het blok-blad met durField
   const durFmt = x => secTxt(x);
+  function fDur(box, lab, id, val, opts, on) {
+    const d = fWrap(box, `<div class="lab"><span>${lab}</span></div>`);
+    d.appendChild(durField(val, Object.assign({id, onChange: on}, opts)));
+    return d;
+  }
   function animOptions(cur) {
     const off = m => typeof modeOff === "function" && modeOff(m, dz.roles_present);
     const out = groups.map(([title, items]) => ({label: title, items: items.filter(([m]) => ![1, 22, 51].includes(m) && !off(m)).map(([m, nm]) => [m, plain(nm)])}));
@@ -920,21 +996,21 @@
     switch (n.t) {
       case "play":
         fSelect(box, "Animatie", "bsAnim", animOptions(n.m), n.m, v => upd(() => { n.m = +v; n.o = null; }, true));
-        fRange(box, "Hoe lang", "bsDur", 1, 600, 1, n.s, durFmt, v => upd(() => { n.s = Math.max(1, v); }));
+        fDur(box, "Hoe lang", "bsDur", n.s, {}, v => upd(() => { n.s = v; }));
         fSelect(box, "Op groep", "bsGrp", groupOpts(), n.g, v => upd(() => { n.g = +v; }));
         { const ob = document.createElement("div"); ob.id = "bsOpts"; box.appendChild(ob); animOpts(n, ob); }
         break;
       case "scene":
         fSelect(box, "Scène", "bsScene", dz.scenes.map((s, i) => [i, s.name]).concat(n.i < dz.scenes.length ? [] : [[n.i, sceneName(n.i)]]), n.i, v => upd(() => { n.i = +v; }));
-        fRange(box, "Hoe lang", "bsDur", 0, 600, 1, n.s, x => x ? secTxt(x) : "1 rondje", v => upd(() => { n.s = v; }));
-        note("0 = de scène speelt precies één keer rond.");
+        fDur(box, "Hoe lang", "bsDur", n.s, {once: true}, v => upd(() => { n.s = v; }));
+        note("<b>1 rondje</b> = de scène speelt precies één keer rond.");
         break;
       case "show":
         fSelect(box, "Show", "bsShow", dz.shows.map((s, i) => [i, s.name]).concat(n.i < dz.shows.length ? [] : [[n.i, showName(n.i)]]), n.i, v => upd(() => { n.i = +v; }));
-        fRange(box, "Hoe lang", "bsDur", 1, 3600, 1, n.s, durFmt, v => upd(() => { n.s = Math.max(1, v); }));
+        fDur(box, "Hoe lang", "bsDur", n.s, {}, v => upd(() => { n.s = v; }));
         break;
       case "wait":
-        fRange(box, "Hoe lang", "bsDur", 0, 60, 0.1, n.s, durFmt, v => upd(() => { n.s = v; }));
+        fDur(box, "Hoe lang", "bsDur", n.s, {min: 0.1, step: 0.1}, v => upd(() => { n.s = v; }));
         break;
       case "trans":
         fSelect(box, "Soort", "bsTrans", [[0, "Hard wisselen"], [1, "Via zwart (uit- en opkomen)"], [2, "Mengen (in elkaar overvloeien)"]], n.k, v => upd(() => { n.k = +v; }, true));
@@ -1026,7 +1102,7 @@
     while (base.length < 12) base.push(0);
     if (!sheet || sheet.id !== id || n.m !== m || !box.isConnected) return;
     box.innerHTML = `<h3>Opties van ${H(animName(m))}</h3><p class="muted" style="font-size:12.5px;margin:0 0 4px" id="bsOptNote">${n.o
-      ? "Dit blok heeft eigen opties." : "Nu zoals bij Demo's ingesteld. Verander je iets, dan krijgt dit blok eigen opties."}</p>`;
+      ? "Dit blok heeft eigen opties." : "Nu zoals bij Spelen ingesteld. Verander je iets, dan krijgt dit blok eigen opties."}</p>`;
     const set = (k, v) => upd(() => { if (!n.o) n.o = base.slice(0, 12); n.o[k] = +v & 255; base[k] = +v & 255; $("bsOptNote").textContent = "Dit blok heeft eigen opties."; });
     defs.forEach((o, k) => {
       const [name, type, , extra] = o, v = base[k], d = document.createElement("div"); d.className = "opt";
@@ -1053,7 +1129,7 @@
     });
     if (n.o) {
       const b = document.createElement("button"); b.className = "btn"; b.id = "bsOptReset"; b.type = "button"; b.style.width = "100%"; b.style.marginTop = "6px";
-      b.textContent = "Opties zoals bij Demo's"; b.onclick = () => upd(() => { n.o = null; }, true);
+      b.textContent = "Opties zoals bij Spelen"; b.onclick = () => upd(() => { n.o = null; }, true);
       box.appendChild(b);
     }
   }

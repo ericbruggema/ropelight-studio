@@ -445,6 +445,51 @@ static String progStatusJson() {
   return j + "],\"prog_info\":\"" + progJson(info, false) + "\"";
 }
 
+// ---------------------------------------------------------------- groepen verschoven
+// Groepen zijn verwijderd of verplaatst: map[oud] = nieuw nummer (255 = verwijderd), nOld = aantal
+// groepen ervoor. Groepnummers in de opgeslagen demo's gaan mee; namen werken toch al. Een nummer van
+// een verwijderde groep wordt de oude naam (die bestaat niet meer: "controleren" meldt het duidelijk
+// en afspelen slaat hem over, net als een naam die niet meer bestaat). Gaat dat niet (naam is een
+// getal of bestaat nog bij een andere groep), dan "alle". De lopende demo gaat ook mee.
+static void progsGroupMap(const uint8_t *map, uint8_t nOld, const char *goneName) {
+  char rbuf[MAX_GROUPS][18];
+  const char *repl[MAX_GROUPS];
+  if (nOld > MAX_GROUPS) nOld = MAX_GROUPS;
+  bool any = false;
+  for (uint8_t g = 0; g < nOld; g++) {
+    repl[g] = nullptr;
+    if (map[g] == g) continue;
+    any = true;
+    if (map[g] != 255) { snprintf(rbuf[g], sizeof(rbuf[g]), "%u", map[g]); repl[g] = rbuf[g]; continue; }
+    const char *nm = goneName ? goneName : "";
+    size_t L = strlen(nm); bool digits = L > 0;
+    for (size_t k = 0; k < L && k < 17; k++) { rbuf[g][k] = nm[k] == ' ' ? '_' : nm[k]; if (!isdigit((unsigned char)nm[k])) digits = false; }
+    rbuf[g][L < 17 ? L : 17] = 0;
+    bool clash = !L || digits || progHostName(PK_GROUP, rbuf[g], strlen(rbuf[g])) >= 0;
+    repl[g] = clash ? "alle" : rbuf[g];
+  }
+  if (!any) return;
+  for (uint8_t k = 0; k < numProgs; k++) {
+    ProgDef &P = progs[k];
+    int n = progRemapGroupText(P.code.c_str(), P.code.length(), repl, nOld, nullptr, 0);
+    char *buf = (char *)malloc(n + 1);
+    if (!buf) continue;
+    progRemapGroupText(P.code.c_str(), P.code.length(), repl, nOld, buf, n + 1);
+    P.code = String(buf);
+    free(buf);
+    bool endless = false;
+    P.ok = progCheck(P.code, false, &endless).length() == 0;
+    P.endless = endless;
+  }
+  progRemapGroupNodes(progCur, progVm, map, nOld);
+  if (progBGroup < nOld) progBGroup = map[progBGroup];
+  if (progFadeNext.group < nOld) progFadeNext.group = map[progFadeNext.group];
+  for (uint8_t k = 0; k < progScene.nl; k++) {
+    uint8_t &g = progScene.l[k].group;
+    if (g < nOld) g = map[g];
+  }
+}
+
 // ---------------------------------------------------------------- verwijderen
 // Demo i is weg: show-onderdelen en tijdvakken bijwerken
 static void progRemoved(uint8_t i) {

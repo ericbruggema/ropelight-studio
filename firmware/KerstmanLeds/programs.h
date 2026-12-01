@@ -602,6 +602,53 @@ static bool progCompile(const char *text, int len, Program &p, char *err, bool s
   return true;
 }
 
+// ---------------------------------------------------------------- groepnummers omzetten
+// Na het verwijderen/verplaatsen van een groep: groepverwijzingen met een NUMMER in de tekst
+// aanpassen (namen blijven gewoon werken). repl[oud] = nieuwe tekst voor dat nummer, of nullptr
+// = laten staan. Alleen de groepplekken worden geraakt: "color G", "uncolor G", "fx E G", "play .. g=G".
+// out == nullptr: alleen de lengte uitrekenen. Geeft de lengte van de nieuwe tekst (zonder 0).
+static int progRemapGroupText(const char *s, int len, const char *const *repl, uint8_t nrepl, char *out, int cap) {
+  PParse P{s, len, 0, 1, nullptr, false, false, 0, nullptr};
+  int o = 0, last = 0;
+  auto put = [&](const char *a, int n) { for (int k = 0; k < n; k++) { if (out && o < cap - 1) out[o] = a[k]; o++; } };
+  uint8_t kind = 0, arg = 0;                          // kind: 0 anders, 1 color/uncolor, 2 fx, 3 play
+  bool start = true;
+  for (;;) {
+    PTok t = pLex(P);
+    if (t.t == PT_EOF) break;
+    if (t.t != PT_WORD) { start = true; continue; }
+    if (start) {
+      start = false; arg = 0;
+      kind = (pEq(t, "color") || pEq(t, "uncolor")) ? 1 : pEq(t, "fx") ? 2 : pEq(t, "play") ? 3 : 0;
+      continue;
+    }
+    arg++;
+    PTok v = t; uint8_t skip = 0;
+    if (kind == 3) {
+      if (t.n < 2 || t.s[1] != '=' || (t.s[0] != 'g' && t.s[0] != 'G')) continue;
+      skip = 2; v.s += 2; v.n -= 2;
+    } else if (!((kind == 1 && arg == 1) || (kind == 2 && arg == 2))) continue;
+    long num;
+    if (!pInt(v, num) || num < 0 || num >= nrepl || !repl[num]) continue;
+    int at = (int)(t.s - s) + skip;
+    put(s + last, at - last);
+    put(repl[num], (int)strlen(repl[num]));
+    last = at + v.n;
+  }
+  put(s + last, len - last);
+  if (out && cap > 0) out[o < cap ? o : cap - 1] = 0;
+  return o;
+}
+// Hetzelfde voor een al vertaald programma en de lopende VM: map[oud] = nieuw (255 = alle leds)
+static void progRemapGroupNodes(Program &p, PVm &vm, const uint8_t *map, uint8_t nmap) {
+  for (uint8_t k = 0; k < p.nn; k++) {
+    PNode &N = p.n[k];
+    if ((N.op == PO_PLAY || N.op == PO_COLOR || N.op == PO_UNCOLOR || N.op == PO_FX) && N.g < nmap) N.g = map[N.g];
+  }
+  for (auto &o : vm.ovl) if (o.kind && o.g < nmap) o.g = map[o.g];
+  if (vm.qb.group < nmap) vm.qb.group = map[vm.qb.group];
+}
+
 // ================================================================ VM
 
 static void progVmReset(PVm &vm) {

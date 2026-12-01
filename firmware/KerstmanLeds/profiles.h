@@ -7,7 +7,8 @@
 //   leds=516
 //   pin=5
 //   map=<per led 4 hex-tekens: x en y>
-//   group=<naam>|<rollen, bv. wiel+puls>|<rrggbb of ->|<leds, bv. 0-104,120-135>
+//   group=<naam>|<rollen, bv. wiel+puls>|<rrggbb of ->|<leds, bv. 0-104,120-135>[|<valt onder: groepnr.>]
+//         (het 5e veld alleen als de groep onder een andere valt; oudere firmware slaat het over)
 //   scene=<naam>|<cyclus in 0,1 s>|<show 0/1>|<laag>;<laag>...   (zie scenes.h)
 //
 // Animatie-opties en show-instellingen blijven algemeen (NVS), want de
@@ -46,7 +47,9 @@ static String profileText() {
     const Group &G = groups[g];
     s += "group="; s += G.name; s += '|'; s += rolesText(G.roles); s += '|';
     if (G.hasColor) { char c[8]; snprintf(c, sizeof(c), "%02x%02x%02x", G.r, G.g, G.b); s += c; } else s += '-';
-    s += '|'; s += groupToRanges(g); s += '\n';
+    s += '|'; s += groupToRanges(g);
+    if (G.parent != GROUP_NONE) { s += '|'; s += G.parent; }
+    s += '\n';
   }
   for (uint8_t k = 0; k < numScenes; k++) {
     const Scene &sc = scenes[k];
@@ -172,6 +175,8 @@ static String applyProfileText(const String &text) {
       G.hasColor = c.length() == 6;
       if (G.hasColor) { long v = strtol(c.c_str(), nullptr, 16); G.r = v >> 16; G.g = (v >> 8) & 255; G.b = v & 255; }
       rangesToGroup(numGroups, fieldN(l, 3));
+      String par = fieldN(l, 4);                       // ontbreekt in oude bestanden
+      G.parent = par.length() ? (uint8_t)constrain(par.toInt(), 0, (long)GROUP_NONE) : GROUP_NONE;
       numGroups++;
     } else if (line.startsWith("scene=") && numScenes < MAX_SCENES) {
       String l = line.substring(6);
@@ -188,7 +193,7 @@ static String applyProfileText(const String &text) {
       sh.secs = constrain(fieldN(l, 1).toInt(), 5, 3600);
       sh.rand = fieldN(l, 2).toInt() != 0;
       sh.trans = constrain(fieldN(l, 3).toInt(), 0, 2);
-      sh.fade = constrain(fieldN(l, 4).toInt(), 1, 50);
+      sh.fade = constrain(fieldN(l, 4).toInt(), 1, SHOW_FADE_MAX);
       showItemsFromText(sh, fieldN(l, 5));
       numShows++;
     } else if (line.startsWith("slots=")) slotsFromText(line.substring(6));
@@ -196,6 +201,7 @@ static String applyProfileText(const String &text) {
     else if (textProfileLine(line)) {}
     else paletteProfileLine(line);
   }
+  groupsFixParents();
   rebuildGeometry();
   sceneInvalidate();
   animFresh = true;
@@ -311,7 +317,7 @@ static void migrateSanta(bool save) {
   for (auto &p : SANTA) {
     Group &G = groups[numGroups];
     strncpy(G.name, p.name, sizeof(G.name) - 1); G.name[sizeof(G.name) - 1] = 0;
-    G.roles = p.roles; G.hasColor = true; G.r = p.rgb >> 16; G.g = (p.rgb >> 8) & 255; G.b = p.rgb & 255;
+    G.roles = p.roles; G.hasColor = true; G.r = p.rgb >> 16; G.g = (p.rgb >> 8) & 255; G.b = p.rgb & 255; G.parent = GROUP_NONE;
     rangesToGroup(numGroups, p.leds);
     if (!p.leds[0]) {                                   // achterwiel: kandidaten linksonder in het frame
       rear = numGroups;
@@ -319,6 +325,7 @@ static void migrateSanta(bool save) {
     }
     numGroups++;
   }
+  groupsFixParents();
   rebuildGeometry();                                    // zoekt de cirkels
   if (rear != 255)                                      // alleen de leds op/binnen de gevonden velg houden
     for (uint16_t i = 0; i < NUM_LEDS; i++) if (inGroup(rear, i) && wheelOf[i] != 2) groupSet(rear, i, false);
@@ -369,7 +376,8 @@ static String designJson() {
     char c[8] = "";
     if (G.hasColor) snprintf(c, sizeof(c), "%02x%02x%02x", G.r, G.g, G.b);
     j += "{\"name\":\"" + String(G.name) + "\",\"roles\":\"" + rolesText(G.roles) + "\",\"color\":\"" + c +
-         "\",\"leds\":\"" + groupToRanges(g) + "\",\"n\":" + groupSize(g) + "}";
+         "\",\"leds\":\"" + groupToRanges(g) + "\",\"n\":" + groupSize(g) +
+         ",\"parent\":" + (G.parent == GROUP_NONE ? -1 : (int)G.parent) + "}";
   }
   j += "],\"scenes\":[";
   for (uint8_t s = 0; s < numScenes; s++) {
@@ -542,13 +550,27 @@ static void setupProfileWeb() {
   });
 
   // Groep opslaan: ?i=nr (of -1 = nieuw) &name= &roles=wiel+puls &color=rrggbb (leeg = geen) &leds=0-10,20
+  // &parent=nr: valt onder die groep (-1 of leeg = nergens onder). Eén niveau: zie groupsFixParents.
   server.on("/api/group", HTTP_POST, [] {
     int i = server.hasArg("i") ? server.arg("i").toInt() : -1;
+    int par = -2;                                      // -2 = niet meegegeven
+    if (server.hasArg("parent")) {
+      String a = server.arg("parent"); a.trim();
+      par = a.length() ? a.toInt() : -1;
+      if (par < 0 || par >= GROUP_NONE) par = -1;
+      bool isNew = i < 0 || i >= numGroups;
+      if (par >= 0) {
+        if (par >= numGroups || (!isNew && par == i)) { server.send(400, "text/plain", "die groep bestaat niet"); return; }
+        if (groups[par].parent != GROUP_NONE) { server.send(400, "text/plain", "die groep valt zelf al onder een andere groep"); return; }
+        if (!isNew && groupIsParent(i)) { server.send(400, "text/plain", "deze groep heeft zelf onderdelen en kan nergens onder vallen"); return; }
+      }
+    }
     if (i < 0 || i >= numGroups) {
       if (numGroups >= MAX_GROUPS) { server.send(400, "text/plain", "maximaal " + String(MAX_GROUPS) + " groepen"); return; }
       i = numGroups++;
       groups[i] = Group{}; memset(gBits[i], 0, GBYTES);
       strcpy(groups[i].name, "Groep");
+      groups[i].parent = GROUP_NONE;
     }
     Group &G = groups[i];
     if (server.hasArg("name")) cleanName(G.name, sizeof(G.name), server.arg("name"), "Groep");
@@ -558,20 +580,28 @@ static void setupProfileWeb() {
       G.hasColor = c.length() == 6;
       if (G.hasColor) { long v = strtol(c.c_str(), nullptr, 16); G.r = v >> 16; G.g = (v >> 8) & 255; G.b = v & 255; }
     }
-    if (server.hasArg("leds")) rangesToGroup(i, server.arg("leds"));
+    if (server.hasArg("leds") && !groupIsParent(i)) rangesToGroup(i, server.arg("leds"));   // oudergroep: leds = onderdelen
+    if (par != -2) G.parent = par < 0 ? GROUP_NONE : par;
+    groupsFixParents();                                // leds van oudergroepen = onderdelen samen
     rebuildGeometry(); sceneInvalidate(); animFresh = true;
     designSaved();
   });
   server.on("/api/group", HTTP_DELETE, [] {
     int i = server.arg("i").toInt();
     if (i < 0 || i >= numGroups) { server.send(404, "text/plain", "bestaat niet"); return; }
+    char gone[17]; strcpy(gone, groups[i].name);
+    uint8_t nOld = numGroups, map[MAX_GROUPS];
+    for (uint8_t k = 0; k < nOld; k++) map[k] = k < i ? k : k == i ? GROUP_NONE : k - 1;
     for (int k = i; k + 1 < numGroups; k++) { groups[k] = groups[k + 1]; memcpy(gBits[k], gBits[k + 1], GBYTES); }
     numGroups--;
+    groupsRemapParents(map, nOld);                     // onderdelen van een verwijderde ouder: weer los
     scenesGroupRemoved(i);
+    progsGroupMap(map, nOld, gone);                    // groepnummers in demo's
+    groupsFixParents();
     rebuildGeometry(); sceneInvalidate(); animFresh = true;
     designSaved();
   });
-  // Groep een plek omhoog/omlaag (?i=&d=-1|1): de volgorde bepaalt welke kleur wint
+  // Groep i verwisselen met groep i+d (?i=&d=-1|1, of verder): de volgorde bepaalt welke kleur wint
   server.on("/api/group/move", HTTP_POST, [] {
     int i = server.arg("i").toInt(), j = i + server.arg("d").toInt();
     if (i < 0 || j < 0 || i >= numGroups || j >= numGroups) { sendDesign(); return; }
@@ -582,6 +612,11 @@ static void setupProfileWeb() {
         uint8_t &g = scenes[s].l[k].group;
         if (g == i) g = j; else if (g == j) g = i;
       }
+    uint8_t map[MAX_GROUPS];
+    for (uint8_t k = 0; k < numGroups; k++) map[k] = k == i ? j : k == j ? i : k;
+    groupsRemapParents(map, numGroups);
+    progsGroupMap(map, numGroups, nullptr);            // groepnummers in demo's
+    groupsFixParents();
     rebuildGeometry(); sceneInvalidate();
     designSaved();
   });
@@ -652,7 +687,7 @@ static void setupProfileWeb() {
     if (server.hasArg("secs")) sh.secs = constrain(server.arg("secs").toInt(), 5, 3600);
     if (server.hasArg("rand")) sh.rand = server.arg("rand").toInt() != 0;
     if (server.hasArg("trans")) sh.trans = constrain(server.arg("trans").toInt(), 0, 2);
-    if (server.hasArg("fade")) sh.fade = constrain(server.arg("fade").toInt(), 1, 50);
+    if (server.hasArg("fade")) sh.fade = constrain(server.arg("fade").toInt(), 1, SHOW_FADE_MAX);
     if (server.hasArg("items")) {
       showItemsFromText(sh, server.arg("items"));
       uint8_t n = 0;                                     // alleen wat in een show mag

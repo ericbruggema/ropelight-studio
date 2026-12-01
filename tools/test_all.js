@@ -16,6 +16,8 @@ const SUITES = {
   text: require("./test/text"),
   parser: require("./test/parser"),
   peek: require("./test/peek"),
+  showshare: require("./test/showshare"),
+  groups: require("./test/groups"),
 };
 
 (async () => {

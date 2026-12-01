@@ -63,12 +63,12 @@ nav button[data-t].sel{color:#ff8ec4;font-weight:600}
 #miniLive .t small{display:block;font-size:11px;color:#d6bfca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #miniLive button{flex:none;height:34px;border-radius:8px;border:1px solid #6a3a58;background:#2a1a26;color:#fff;padding:0 10px;font-size:12px;cursor:pointer}
 body[data-tab=t-live] #miniLive{display:none}
-/* ontwerpkiezer bovenin Demo's en Maken */
+/* ontwerpkiezer bovenin Spelen en Maken */
 .pickRow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .pickRow .lbl{font-size:12px;color:#9a9aa8;flex:none}
 .pickRow select{flex:1;min-width:0;font-size:15px;padding:8px;border-radius:10px;border:1px solid #3a3a46;background:#1d1d26;color:#fff}
 .pickNote{font-size:12px;color:#9a9aa8;margin:-4px 0 10px}
-/* Demo's: actie-kaart bij het gekozen item */
+/* Spelen: actie-kaart bij het gekozen item */
 .actCard{background:#1b1b22;border:1px solid #4a2e3a;border-radius:12px;padding:10px 12px;margin:12px 0}
 .actCard h3{margin:0 0 6px;color:#fff;font-size:15px;font-weight:600}
 .actCard .durs{display:flex;gap:6px;margin:6px 0}
@@ -123,6 +123,9 @@ details.card[open]>summary.cardSum{margin-bottom:6px}
 .seg{display:flex;gap:0;margin:4px 0 8px;border:1px solid #333;border-radius:8px;overflow:hidden}
 .seg button{flex:1;background:#1c1c1c;border:0;color:#bbb;padding:8px 4px;font-size:14px;cursor:pointer}
 .seg button.sel{background:#3a1715;color:#fff}
+#dSeg{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#555 transparent}#dSeg button{flex:1 0 auto;padding:8px 10px}
+#dSeg::-webkit-scrollbar{height:6px}#dSeg::-webkit-scrollbar-thumb{background:#555;border-radius:3px}
+.kindLine{font-size:12px;color:#999;margin:-2px 2px 8px}.kindLine b{color:#ccc}
 .lrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #222;font-size:14px;cursor:pointer}
 .lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.sm{width:auto;min-width:36px;padding:6px 9px;font-size:14px;display:inline-block}
@@ -139,6 +142,7 @@ details.card[open]>summary.cardSum{margin-bottom:6px}
 .ord .row2{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #222;font-size:14px}
 .ord .row2 .nr{width:26px;color:#777;text-align:right;font-size:12px}
 .ord .row2 .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ord .row2 .durF input{width:52px;padding:5px}.ord .row2 .durF select{flex:none;width:auto;padding:5px 2px;font-size:13px;background:#1c1c1c;color:#eee;border:1px solid #333;border-radius:6px}
 .ord .row2 button{width:34px;padding:6px 0;font-size:14px;border:0;border-radius:6px;background:#2a2a2a;color:#eee}
 .ord .row2 button:disabled{opacity:.25}
 .ord .row2 input{width:58px;margin:0;padding:5px;font-size:14px}
@@ -230,7 +234,7 @@ small,.muted{color:#999}
     <div class="chips" id="setSeg"><button data-s="alg" class="sel">Algemeen</button><button data-s="klok">Klok &amp; schema</button><button data-s="weer">Weer &amp; locatie</button><button data-s="wifi">Wi-Fi</button><button data-s="samen">Samen spelen</button><button data-s="sys">Systeem</button></div>
     <div class="sub sel" id="s-alg">
     <h3>Animatiegroepen</h3>
-    <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Demo's en uit de show-editor.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Spelen en uit de show-editor.</p>
     <div class="pick" id="cats"></div>
     <h3>Voorbeeld</h3>
     <label class="sw"><input type="checkbox" id="liveOn" checked> Live meekijken <small id="fps"></small></label>
@@ -244,10 +248,9 @@ small,.muted{color:#999}
     <div class="sunRow"><label class="sw"><input type="checkbox" id="sunOff"> Uit bij zonsopkomst</label>
       <select id="sunOffOfs" title="verschuiving"></select></div>
     <small class="muted" id="sunInfo"></small>
-    <h3>Tijdvakken met een show <small id="slotn"></small></h3>
-    <div id="slots"></div>
-    <small class="muted">Werkt alleen als het tijdschema aan staat. Tijdens een tijdvak speelt die show vanzelf;
-      kies je zelf iets anders, dan blijft dat zo tot het tijdvak voorbij is.</small>
+    <h3>Tijdvakken</h3>
+    <p class="muted" style="font-size:13px;margin:2px 0 6px">Een show of demo op vaste tijden laten spelen stel je in bij
+      <b>Maken &rarr; Wanneer</b>. <button class="btn sm" id="toWhen">Naar Wanneer</button></p>
     <label class="sw"><input type="checkbox" id="ny"> Oud en nieuw: om 23:59 automatisch aftellen en vuurwerk</label>
     <small id="clock"></small>
     <h3>Helderheid volgens de klok <small id="dimNow"></small></h3>
@@ -358,7 +361,8 @@ small,.muted{color:#999}
   <section class="tab" id="t-design">
     <div class="pickRow"><span class="lbl">Werken in</span><select id="pickM" title="Ontwerp waarin je werkt"></select></div>
     <p class="pickNote" id="pickMNote"></p>
-    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button></div>
+    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button><button data-s="when">Wanneer</button></div>
+    <p class="kindLine"><b>Scène</b> = lagen tegelijk &middot; <b>Show</b> = na elkaar &middot; <b>Demo</b> = met regels &middot; <b>Wanneer</b> = op vaste tijden</p>
     <div id="d-prof"><div id="d-profMain"></div>
       <div class="card"><h3>Posities scannen</h3>
         <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
@@ -378,6 +382,16 @@ small,.muted{color:#999}
         </div>
       </div></div>
     <div id="d-grp" hidden></div><div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
+    <div id="d-when" hidden>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Laat een show of demo vanzelf spelen op vaste tijden, bijvoorbeeld
+        <i>17:00 tot 20:00 Avondshow</i>. Kies je zelf iets anders, dan blijft dat zo tot het tijdvak voorbij is.</p>
+      <div class="card"><h3>Tijdvakken <small id="slotn"></small></h3>
+        <div id="slots"></div>
+        <small class="muted" id="slotSched"></small>
+      </div>
+      <p class="muted" style="font-size:12px">Binnen een demo kun je ook op tijd kiezen (blokken <i>als het weekend is</i>, <i>tussen &hellip; en &hellip;</i>):
+        dat geldt alleen terwijl die demo speelt.</p>
+    </div>
   </section>
 
 </div>
@@ -387,7 +401,7 @@ small,.muted{color:#999}
   <div id="miniLive" title="Naar Live"><span class="d"></span><span class="t"><b id="mlNow">RopeLight</b><small id="mlSub"></small></span><button type="button" id="mlBtn" hidden>Terug naar show</button></div>
   <div id="navBtns">
   <button data-t="t-live" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live</button>
-  <button data-t="t-anim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Demo's</button>
+  <button data-t="t-anim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Spelen</button>
   <button data-t="t-design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Maken</button>
   <button data-t="t-set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Instellingen</button>
   </div>
@@ -454,8 +468,8 @@ const dzShows = () => (typeof dz !== "undefined" && dz.shows) || [];
 const dzProgs = () => (typeof dz !== "undefined" && dz.progs) || [];
 const escH = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
-// ---- tabbladen: Live, Demo's, Maken, Instellingen (onderaan op de telefoon, links op tablet en pc)
-// Live = de echte RopeLight. Demo's = voorbeeld op dit scherm (simulatie), daarna eventueel even op RopeLight.
+// ---- tabbladen: Live, Spelen, Maken, Instellingen (onderaan op de telefoon, links op tablet en pc)
+// Live = de echte RopeLight. Spelen = voorbeeld op dit scherm (simulatie), daarna eventueel even op RopeLight.
 // Maken = het ontwerp waarin je werkt (het actieve ontwerp direct, een ander ontwerp in de simulatie).
 let curTab = "t-live";
 document.body.dataset.tab = curTab;
@@ -492,7 +506,7 @@ $("setSeg").addEventListener("wheel", e => {
   s.scrollLeft += e.deltaY; e.preventDefault();
 }, {passive: false});
 
-// ---- welk ontwerp bekijk je (Demo's) en waarin werk je (Maken)
+// ---- welk ontwerp bekijk je (Spelen) en waarin werk je (Maken)
 let profs = {active: 0, list: []}, viewIdx = -1;          // -1 = het actieve ontwerp (op RopeLight)
 async function loadProfs() { try { profs = await (await (SIM_OK() ? SimUI.net : fetch)("/api/profiles")).json(); } catch (e) {} fillPickers(); }
 function fillPickers() {
@@ -516,7 +530,7 @@ for (const id of ["pickA", "pickM"]) $(id).onchange = async e => {
   await syncView();
   if (curTab === "t-design" && typeof renderDesign === "function") renderDesign();
 };
-// Zorg dat het beeld past bij het tabblad: Live = echte RopeLight; Demo's = simulatie van het gekozen ontwerp;
+// Zorg dat het beeld past bij het tabblad: Live = echte RopeLight; Spelen = simulatie van het gekozen ontwerp;
 // Maken = actief ontwerp direct, ander ontwerp in de simulatie. Instellingen: zoals het was.
 let syncing = null;
 async function syncView() {
@@ -539,7 +553,7 @@ window.viewDesign = async i => {
   if (curTab === "t-design" && typeof renderDesign === "function") renderDesign();
 };
 
-// ---- Demo's: demo's, eigen scènes en animaties. Tikken = voorbeeld; daarna even op RopeLight of aan een show toevoegen.
+// ---- Spelen: demo's, eigen scènes en animaties. Tikken = voorbeeld; daarna even op RopeLight of aan een show toevoegen.
 let curGroup = PRGG, actSel = null, peekDur = 300;
 function renderChips() {
   $("chips").innerHTML = "";

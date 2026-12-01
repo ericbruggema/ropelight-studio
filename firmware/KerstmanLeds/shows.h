@@ -7,6 +7,7 @@
 #define MAX_SHOWS 8
 #define MAX_SHOW_ITEMS 64
 #define MAX_SLOTS 6
+#define SHOW_FADE_MAX 100            // overgangsduur van een show: 1..100 tienden = 0,1..10 s
 
 struct ShowItem { uint8_t key; uint16_t secs; };     // secs 0 = standaardduur van de show
 struct ShowDef {
@@ -14,7 +15,7 @@ struct ShowDef {
   uint16_t secs;            // standaardduur per onderdeel
   bool rand;                // willekeurige volgorde
   uint8_t trans;            // 0 = hard wisselen, 1 = via zwart faden, 2 = mengen
-  uint8_t fade;             // fadeduur in tienden van seconden
+  uint8_t fade;             // fadeduur in tienden van seconden (1..SHOW_FADE_MAX)
   uint8_t n;
   ShowItem it[MAX_SHOW_ITEMS];
 };

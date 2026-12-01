@@ -809,7 +809,7 @@ static void anim5Memory() {
       uint8_t gmap[MAX_GROUPS];
       for (uint8_t g = 0; g < numGroups; g++) {
         uint16_t sz = groupSize(g);
-        gmap[g] = (sz && sz <= NUM_LEDS * 0.7f && nUnits < MAXU) ? nUnits++ : 255;
+        gmap[g] = (sz && !groupIsParent(g) && sz <= NUM_LEDS * 0.7f && nUnits < MAXU) ? nUnits++ : 255;
       }
       for (uint16_t i = 0; i < NUM_LEDS; i++)
         for (uint8_t g = 0; g < numGroups; g++) if (gmap[g] != 255 && inGroup(g, i)) memUnit5[i] = gmap[g];

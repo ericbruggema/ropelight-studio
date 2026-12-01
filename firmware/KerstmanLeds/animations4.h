@@ -780,7 +780,7 @@ static void animNeonSign() {
   float gap = Pr(0, 40, 0.15f, 2.0f), fd = Pr(1, 50, 0.3f, 2.5f), hold = Pr(2, 40, 1, 20);
   uint8_t colK = P(3, 0), nseg = constrain(P(4, 6), 2, 16);
   uint8_t unitG[MAX_GROUPS], nu = 0;                         // delen: de (niet-lege) groepen in volgorde
-  for (uint8_t g = 0; g < numGroups; g++) if (groupSize(g)) unitG[nu++] = g;
+  for (uint8_t g = 0; g < numGroups; g++) if (!groupIsParent(g) && groupSize(g)) unitG[nu++] = g;   // oudergroepen niet: hun onderdelen tellen
   bool useGroups = nu > 0;
   if (!useGroups) nu = nseg;                                 // geen groepen: gelijke stukken strip
   const float offDur = 0.5f, dark = 1.2f;

@@ -287,12 +287,74 @@ static void importScenes() {
   designSaved();
 }
 
+// Demotekst voor export: groepen, scènes en shows die met een NUMMER genoemd worden, krijgen hun
+// naam (spatie = '_'), zodat de demo in een ander ontwerp naar hetzelfde wijst. Volgt pLex in
+// programs.h: woorden tussen spatie/;/{/}/newline, '#' aan het begin van een woord = commentaar.
+// Naam alleen als die veilig terug te lezen is (niet leeg, geen cijfers, geen '_', niet "all").
+static String progRefName(const char *nm) {
+  String s(nm);
+  bool digits = true;
+  for (size_t k = 0; k < s.length(); k++) { char c = s[k]; if (c == '_') return ""; if (c < '0' || c > '9') digits = false; }
+  if (!s.length() || digits || s.equalsIgnoreCase("all") || s.equalsIgnoreCase("alles") || s.equalsIgnoreCase("alle")) return "";
+  s.replace(' ', '_');
+  return s;
+}
+static String progRefByName(char kind, const String &w) {       // kind: 'g' groep, 'c' scène, 's' show
+  if (!w.length() || w.length() > 3) return w;
+  for (size_t k = 0; k < w.length(); k++) if (w[k] < '0' || w[k] > '9') return w;
+  int v = w.toInt();
+  String n;
+  if (kind == 'g' && v < numGroups) n = progRefName(groups[v].name);
+  else if (kind == 'c' && v < numScenes) n = progRefName(scenes[v].name);
+  else if (kind == 's' && v < numShows) n = progRefName(shows[v].name);
+  return n.length() ? n : w;
+}
+static String progCodeByName(const String &c) {
+  String o; o.reserve(c.length() + 32);
+  size_t i = 0, n = c.length();
+  bool atStart = true;
+  char kw = 0; int arg = 0;           // kw: p(lay) c(olor) u(ncolor) f(x) s(cene) h (show), 0 = anders
+  auto delim = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == ';' || ch == '{' || ch == '}'; };
+  while (i < n) {
+    char ch = c[i];
+    if (ch == '#') { while (i < n && c[i] != '\n' && c[i] != ';') o += c[i++]; continue; }
+    if (ch == ' ' || ch == '\t' || ch == '\r') { o += ch; i++; continue; }
+    if (ch == '\n' || ch == ';' || ch == '{' || ch == '}') { o += ch; i++; atStart = true; continue; }
+    size_t a = i;
+    while (i < n && !delim(c[i])) i++;
+    String w = c.substring(a, i);
+    if (atStart) {
+      atStart = false; arg = 0; kw = 0;
+      if (w.equalsIgnoreCase("play")) kw = 'p';
+      else if (w.equalsIgnoreCase("color")) kw = 'c';
+      else if (w.equalsIgnoreCase("uncolor")) kw = 'u';
+      else if (w.equalsIgnoreCase("fx")) kw = 'f';
+      else if (w.equalsIgnoreCase("scene")) kw = 's';
+      else if (w.equalsIgnoreCase("show")) kw = 'h';
+      o += w; continue;
+    }
+    if (kw == 'p' && w.length() > 2 && (w[0] == 'g' || w[0] == 'G') && w[1] == '=') w = "g=" + progRefByName('g', w.substring(2));
+    else if ((kw == 'c' || kw == 'u') && arg == 0) w = progRefByName('g', w);
+    else if (kw == 'f' && arg == 1) w = progRefByName('g', w);
+    else if (kw == 's' && arg == 0) w = progRefByName('c', w);
+    else if (kw == 'h' && arg == 0) w = progRefByName('s', w);
+    arg++;
+    o += w;
+  }
+  return o;
+}
+
+// Show delen: "# KerstmanLeds show v1", groupnames=, scene=... (scène k = sleutel SCENE_KEY+k),
+// prog=<naam>|<tekst> (demo k = sleutel PROG_KEY+k, tekst in opgeslagen vorm met namen i.p.v.
+// nummers) en als laatste show=. Oudere firmware kent prog= hier niet en laat die regels en de
+// demo-sleutels weg. Gestreamd: de demoteksten kunnen samen groot zijn.
 static void sendShowExport() {
   int i = server.arg("i").toInt();
   if (!server.hasArg("i") || i < 0 || i >= numShows) { server.send(404, "text/plain", "bestaat niet"); return; }
   const ShowDef &sh = shows[i];
   int8_t newIdx[MAX_SCENES]; memset(newIdx, -1, sizeof(newIdx));
-  uint8_t order[MAX_SCENES], nSc = 0;
+  int8_t newProg[MAX_PROGS]; memset(newProg, -1, sizeof(newProg));
+  uint8_t order[MAX_SCENES], nSc = 0, porder[MAX_PROGS], nPr = 0;
   bool used[MAX_GROUPS] = {};
   String items;
   for (uint8_t k = 0; k < sh.n; k++) {
@@ -302,35 +364,75 @@ static void sendShowExport() {
       if (s >= numScenes) continue;
       if (newIdx[s] < 0) { newIdx[s] = nSc; order[nSc++] = s; markSceneGroups(scenes[s], used); }
       key = SCENE_KEY + newIdx[s];
-    } else if (key >= NUM_MODES) continue;  // NUM_MODES..139 (vrij), demo's en onbekende sleutels vallen weg
+    } else if (key >= PROG_KEY && key < PROG_KEY + MAX_PROGS) {
+      uint8_t p = key - PROG_KEY;
+      if (p >= numProgs) continue;
+      if (newProg[p] < 0) { newProg[p] = nPr; porder[nPr++] = p; }
+      key = PROG_KEY + newProg[p];
+    } else if (key >= NUM_MODES) continue;  // NUM_MODES..139 (vrij) en onbekende sleutels vallen weg
     if (items.length()) items += ',';
     items += key; items += ':'; items += sh.it[k].secs;
   }
-  String t = "# KerstmanLeds show v1\n" + groupNamesLine(used);
-  for (uint8_t k = 0; k < nSc; k++) t += sceneLine(scenes[order[k]]);
-  t += "show="; t += sh.name; t += '|'; t += sh.secs; t += '|'; t += sh.rand ? '1' : '0'; t += '|';
-  t += sh.trans; t += '|'; t += sh.fade; t += '|'; t += items; t += '\n';
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.sendHeader("Content-Disposition", String("attachment; filename=\"show-") + sh.name + ".txt\"");
-  server.send(200, "text/plain", t);
+  server.send(200, "text/plain", "");
+  server.sendContent(String("# KerstmanLeds show v1\n") + groupNamesLine(used));
+  for (uint8_t k = 0; k < nSc; k++) server.sendContent(sceneLine(scenes[order[k]]));
+  for (uint8_t k = 0; k < nPr; k++) {
+    const ProgDef &P = progs[porder[k]];
+    server.sendContent(String("prog=") + P.name + '|');
+    server.sendContent(progCodeByName(P.code));
+    server.sendContent("\n");
+  }
+  String t = "show="; t += sh.name; t += '|'; t += sh.secs; t += '|'; t += sh.rand ? '1' : '0'; t += '|';
+  t += sh.trans; t += '|'; t += sh.fade; t += '|'; t += items; t += '\n';
+  server.sendContent(t);
+  server.sendContent("");                   // einde (chunked)
+}
+
+// prog=-regel uit een showbestand: bestaande demo met dezelfde naam en dezelfde tekst (ook als die
+// hier nog nummers gebruikt) -> dat nummer, anders 255 (moet aangemaakt worden)
+static uint8_t progFindSame(const String &name, const String &code) {
+  char nm[17]; cleanName(nm, sizeof(nm), name, "Demo");
+  for (uint8_t k = 0; k < numProgs; k++) {
+    if (strcasecmp(progs[k].name, nm)) continue;
+    if (progs[k].code == code || progCodeByName(progs[k].code) == code) return k;
+  }
+  return 255;
 }
 
 static void importShow() {
   const String &body = server.arg("plain");
   String gl, showLine;
-  int nSc = 0;
+  int nSc = 0, nPr = 0, nNew = 0;
+  uint8_t pmap[MAX_PROGS];                  // demo k uit het bestand -> demo hier (255 = nieuw)
   forLines(body, [&](const String &l) {
     if (l.startsWith("groupnames=")) gl = l.substring(11);
     else if (l.startsWith("scene=")) nSc++;
+    else if (l.startsWith("prog=")) {       // meer dan MAX_PROGS kan een show niet noemen: de rest weg
+      if (nPr >= MAX_PROGS) return;
+      int bar = l.indexOf('|', 5);
+      pmap[nPr] = progFindSame(bar < 0 ? String() : l.substring(5, bar), bar < 0 ? String() : l.substring(bar + 1));
+      if (pmap[nPr] == 255) nNew++;
+      nPr++;
+    }
     else if (l.startsWith("show=") && !showLine.length()) showLine = l.substring(5);
   });
   if (!showLine.length()) { server.send(400, "text/plain", "geen show= gevonden"); return; }
   if (numShows >= MAX_SHOWS) { server.send(400, "text/plain", "maximaal " + String(MAX_SHOWS) + " shows: verwijder er eerst een"); return; }
   if (numScenes + nSc > MAX_SCENES) { server.send(400, "text/plain", "deze show heeft " + String(nSc) + " scènes, er passen er nog " + String(MAX_SCENES - numScenes) + " (maximaal " + String(MAX_SCENES) + ")"); return; }
+  if (numProgs + nNew > MAX_PROGS) { server.send(400, "text/plain", "deze show heeft " + String(nNew) + " nieuwe demo's, er passen er nog " + String(MAX_PROGS - numProgs) + " (maximaal " + String(MAX_PROGS) + ")"); return; }
   uint8_t gmap[256];
   parseGroupMap(gl, gmap);
   uint8_t base = numScenes;                 // scène k uit het bestand wordt scène base + k
+  int pk = 0;
   forLines(body, [&](const String &l) {
     if (l.startsWith("scene=") && numScenes < MAX_SCENES) parseSceneLine(l.substring(6), gmap, scenes[numScenes++]);
+  });
+  forLines(body, [&](const String &l) {     // na de scènes: demo's die een scène bij naam noemen
+    if (!l.startsWith("prog=") || pk >= nPr) return;
+    if (pmap[pk] == 255 && numProgs < MAX_PROGS) { pmap[pk] = numProgs; progProfileLine(l); }
+    pk++;
   });
   ShowDef &sh = shows[numShows];
   sh = ShowDef{};
@@ -338,22 +440,26 @@ static void importShow() {
   sh.secs = constrain(fieldN(showLine, 1).toInt(), 5, 3600);
   sh.rand = fieldN(showLine, 2).toInt() != 0;
   sh.trans = constrain(fieldN(showLine, 3).toInt(), 0, 2);
-  sh.fade = constrain(fieldN(showLine, 4).toInt(), 1, 50);
+  sh.fade = constrain(fieldN(showLine, 4).toInt(), 1, SHOW_FADE_MAX);
   showItemsFromText(sh, fieldN(showLine, 5));
-  uint8_t n = 0;                            // sleutels opnieuw nummeren; 100+ (oude favorieten, demo's) en onbekende weg
+  uint8_t n = 0;                            // sleutels opnieuw nummeren; 100..139 (oude favorieten) en onbekende weg
   for (uint8_t k = 0; k < sh.n; k++) {
     ShowItem it = sh.it[k];
     if (it.key >= SCENE_KEY && it.key < SCENE_KEY + MAX_SCENES) {
       int s = it.key - SCENE_KEY;
       if (s >= nSc) continue;
       it.key = SCENE_KEY + base + s;
+    } else if (it.key >= PROG_KEY && it.key < PROG_KEY + MAX_PROGS) {
+      int p = it.key - PROG_KEY;            // oude export zonder prog=-regels: nPr = 0, valt weg
+      if (p >= nPr || pmap[p] >= numProgs) continue;
+      it.key = PROG_KEY + pmap[p];
     } else if (it.key >= NUM_MODES || !modeShowable(it.key)) continue;
     sh.it[n++] = it;
   }
   sh.n = n;
   numShows++;
   sceneInvalidate();
-  LOG("show '%s' geïmporteerd (%d scènes, %u onderdelen)\n", sh.name, nSc, sh.n);
+  LOG("show '%s' geïmporteerd (%d scènes, %d demo's waarvan %d nieuw, %u onderdelen)\n", sh.name, nSc, nPr, nNew, sh.n);
   designSaved();
 }
 

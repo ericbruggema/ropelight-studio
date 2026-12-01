@@ -214,8 +214,30 @@ def in_slot(now, a, b):
     return a <= now < b if a < b else (now >= a or now < b)      # over middernacht
 
 
-def new_group(name, roles, color, leds_txt, leds):
-    return {"name": clean_name(name, 17, "Groep"), "roles": roles, "color": color, "set": parse_ranges(leds_txt, leds)}
+def new_group(name, roles, color, leds_txt, leds, parent=-1):
+    return {"name": clean_name(name, 17, "Groep"), "roles": roles, "color": color, "set": parse_ranges(leds_txt, leds),
+            "parent": parent}
+
+
+def fix_parents(G):
+    """Zoals groupsFixParents (groups.h): een niveau; een ouder heeft de leds van zijn onderdelen samen."""
+    for k, g in enumerate(G):
+        par = g.get("parent", -1)
+        if not 0 <= par < len(G) or par == k:
+            g["parent"] = -1
+    for g in G:
+        if g["parent"] >= 0 and G[g["parent"]]["parent"] >= 0:
+            g["parent"] = -1
+    for k, g in enumerate(G):
+        kids = [c for c in G if c["parent"] == k]
+        if kids:
+            g["set"] = set().union(*(c["set"] for c in kids))
+
+
+def remap_parents(G, m):
+    for g in G:
+        if g["parent"] >= 0:
+            g["parent"] = m.get(g["parent"], g["parent"])
 
 
 def santa_profile():
@@ -278,7 +300,7 @@ def design_json():
     return {"profile": State.active, "name": p["name"], "leds": p["leds"], "pin": p["pin"], "have_map": p["have_map"],
             "roles_present": rp, "wheels": wheels,
             "groups": [{"name": g["name"], "roles": roles_text(g["roles"]), "color": g["color"],
-                        "leds": ranges_text(g["set"]), "n": len(g["set"])} for g in p["groups"]],
+                        "leds": ranges_text(g["set"]), "n": len(g["set"]), "parent": g.get("parent", -1)} for g in p["groups"]],
             "scenes": [dict(s) for s in p["scenes"]],
             "shows": [dict(s) for s in p.get("shows", [])],
             "slots": [dict(s) for s in p.get("slots", [])],
@@ -293,7 +315,8 @@ def profile_text(i):
     if p["have_map"]:
         s += "map=" + "".join(f"{x:02x}{y:02x}" for x, y in map_points(p["leds"])) + "\n"
     for g in p["groups"]:
-        s += f"group={g['name']}|{roles_text(g['roles'])}|{g['color'] or '-'}|{ranges_text(g['set'])}\n"
+        par = f"|{g['parent']}" if g.get("parent", -1) >= 0 else ""
+        s += f"group={g['name']}|{roles_text(g['roles'])}|{g['color'] or '-'}|{ranges_text(g['set'])}{par}\n"
     for sc in p["scenes"]:
         s += f"scene={sc['name']}|{sc['cycle']}|{1 if sc['show'] else 0}|{sc['layers']}\n"
     for sh in p.get("shows", []):
@@ -327,9 +350,9 @@ def parse_profile(text):
         if l.startswith("map="):
             p["have_map"] = len(l) - 4 == leds * 4
         elif l.startswith("group=") and len(p["groups"]) < MAX_GROUPS:
-            f = (l[6:].split("|") + ["", "", "", ""])[:4]
+            f = (l[6:].split("|") + ["", "", "", "", ""])[:5]
             c = f[2].lower() if len(f[2]) == 6 else ""
-            p["groups"].append(new_group(f[0], roles_from_text(f[1]), c, f[3], leds))
+            p["groups"].append(new_group(f[0], roles_from_text(f[1]), c, f[3], leds, to_int(f[4], -1) if f[4] else -1))
         elif l.startswith("scene=") and len(p["scenes"]) < MAX_SCENES:
             f = (l[6:].split("|") + ["", "", "", ""])[:4]
             p["scenes"].append({"name": clean_name(f[0], 17, "Scene"), "cycle": clamp(to_int(f[1]), 0, 36000),
@@ -338,7 +361,7 @@ def parse_profile(text):
             f = (l[5:].split("|") + [""] * 6)[:6]
             p["shows"].append({"name": clean_name(f[0], 17, "Show"), "secs": clamp(to_int(f[1], 60), 5, 3600),
                                "rand": to_int(f[2]) != 0, "trans": clamp(to_int(f[3]), 0, 2),
-                               "fade": clamp(to_int(f[4], 10), 1, 50), "items": f[5]})
+                               "fade": clamp(to_int(f[4], 10), 1, 100), "items": f[5]})
         elif l.startswith("slots="):
             slots = l[6:]
         elif l.startswith("palette=") and npal < 4:
@@ -656,6 +679,19 @@ class H(http.server.SimpleHTTPRequestHandler):
             G, S = p["groups"], p["scenes"]
             if method == "POST" and r == "/api/group":
                 i = to_int(a["i"], -1) if "i" in a else -1
+                par = None
+                if "parent" in a:
+                    par = to_int(a["parent"], -1) if a["parent"].strip() else -1
+                    if not 0 <= par < 255:
+                        par = -1
+                    is_new = not 0 <= i < len(G)
+                    if par >= 0:
+                        if par >= len(G) or (not is_new and par == i):
+                            raise ApiError(400, "die groep bestaat niet")
+                        if G[par].get("parent", -1) >= 0:
+                            raise ApiError(400, "die groep valt zelf al onder een andere groep")
+                        if not is_new and any(c.get("parent", -1) == i for c in G):
+                            raise ApiError(400, "deze groep heeft zelf onderdelen en kan nergens onder vallen")
                 if not 0 <= i < len(G):
                     if len(G) >= MAX_GROUPS:
                         raise ApiError(400, f"maximaal {MAX_GROUPS} groepen")
@@ -669,14 +705,19 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if "color" in a:
                     c = a["color"].replace("#", "").lower()
                     g["color"] = c if len(c) == 6 and all(ch in "0123456789abcdef" for ch in c) else ""
-                if "leds" in a:
+                if "leds" in a and not any(c.get("parent", -1) == i for c in G):
                     g["set"] = parse_ranges(a["leds"], p["leds"])
+                if par is not None:
+                    g["parent"] = par
+                fix_parents(G)
                 return design_json()
             if method == "DELETE" and r == "/api/group":
                 i = to_int(a.get("i"), -1)
                 if not 0 <= i < len(G):
                     raise ApiError(404, "bestaat niet")
                 del G[i]
+                remap_parents(G, {k: (-1 if k == i else k - 1) for k in range(i, len(G) + 1)})
+                fix_parents(G)
                 for sc in S:                       # lagen naar deze groep -> alle leds, hogere schuiven op
                     ls = []
                     for lt in filter(None, sc["layers"].split(";")):
@@ -691,6 +732,8 @@ class H(http.server.SimpleHTTPRequestHandler):
                 j = i + to_int(a.get("d"))
                 if 0 <= i < len(G) and 0 <= j < len(G):
                     G[i], G[j] = G[j], G[i]
+                    remap_parents(G, {i: j, j: i})
+                    fix_parents(G)
                     for sc in S:
                         ls = []
                         for lt in filter(None, sc["layers"].split(";")):
@@ -811,7 +854,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if "trans" in a:
                     sh["trans"] = clamp(to_int(a["trans"]), 0, 2)
                 if "fade" in a:
-                    sh["fade"] = clamp(to_int(a["fade"], 10), 1, 50)
+                    sh["fade"] = clamp(to_int(a["fade"], 10), 1, 100)
                 if "items" in a:
                     sh["items"] = items_clean(a["items"], p, H.FAVS)
                 print(f"showdef {i}: {sh}")
@@ -870,7 +913,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                     its.append(f"{k}:{sec or 0}")
                 SH.append({"name": clean_name(f[0], 17, "Show"), "secs": clamp(to_int(f[1], 60), 5, 3600),
                            "rand": to_int(f[2]) != 0, "trans": clamp(to_int(f[3]), 0, 2),
-                           "fade": clamp(to_int(f[4], 10), 1, 50), "items": items_clean(",".join(its), p, H.FAVS)})
+                           "fade": clamp(to_int(f[4], 10), 1, 100), "items": items_clean(",".join(its), p, H.FAVS)})
                 return design_json()
             if method == "POST" and r == "/api/showdef/play":
                 i = to_int(a.get("i"), -1)

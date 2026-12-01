@@ -202,7 +202,7 @@ static void anim6Mosaic() {
     if (groups)
       for (uint16_t i = 0; i < NUM_LEDS; i++) {
         a6Cell[i] = numGroups;                                  // niet in een groep: eigen vak
-        for (uint8_t g = 0; g < numGroups; g++) if (inGroup(g, i)) { a6Cell[i] = g; break; }
+        for (uint8_t g = 0; g < numGroups; g++) if (!groupIsParent(g) && inGroup(g, i)) { a6Cell[i] = g; break; }
       }
     fbClear();
   }

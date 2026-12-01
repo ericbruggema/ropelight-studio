@@ -119,7 +119,7 @@ const hex2rgb = h => h ? [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 1
 document.querySelectorAll("#dSeg button").forEach(b => b.onclick = () => {
   dzSub = b.dataset.s;
   document.querySelectorAll("#dSeg button").forEach(x => x.classList.toggle("sel", x === b));
-  ["prof", "grp", "scn", "shw", "prg"].forEach(s => $("d-" + s) && ($("d-" + s).hidden = s !== dzSub));
+  ["prof", "grp", "scn", "shw", "prg", "when"].forEach(s => $("d-" + s) && ($("d-" + s).hidden = s !== dzSub));
   if (dzSub !== "grp") stopEditGroup();
   if (dzSub !== "scn") { stopPick(); stopPreview(); }
   renderDesign();
@@ -130,6 +130,7 @@ function renderDesign() {
   if (dzSub === "scn") renderScenes();
   if (dzSub === "shw") renderShows();
   if (dzSub === "prg" && typeof renderProgs === "function") renderProgs();   // blocks.js
+  if (dzSub === "when") renderSlots();
 }
 
 // ---------------------------------------------------------------- profielen
@@ -303,11 +304,38 @@ function wizard(step) {
     $("wClose").onclick = () => box.innerHTML = "";
   }
 }
+// ---- "Wat wil je maken?" bij + Nieuw: scène, show of demo (één keer kiezen, of uitzetten)
+const WTM = [["scn", "&#127916; Scène", "Lagen <b>tegelijk</b>: bv. sneeuw op de achtergrond en de muts rood-wit.", "sNew"],
+  ["shw", "&#128203; Show", "Dingen <b>na elkaar</b>: 2 min Sneeuw, dan je scène, dan een demo.", "shNew"],
+  ["prg", "&#129513; Demo", "Met <b>regels</b>: herhaal, kies willekeurig, als het weekend is, reageer op een tik.", "prgNew"]];
+let wtmSkip = false;
+function whatToMake(cur, go) {
+  if (wtmSkip || localStorage.getItem("rl_noWtm")) { wtmSkip = false; go(); return; }
+  const box = $("d-" + cur), old = $("wtm"); if (old) old.remove();
+  const c = document.createElement("div"); c.className = "card"; c.id = "wtm";
+  c.innerHTML = `<h3>Wat wil je maken?${xBtn(() => c.remove())}</h3>` +
+    WTM.map(([k, t, d]) => `<button class="btn" data-k="${k}" style="display:block;width:100%;text-align:left;margin:6px 0;${k === cur ? "background:#b22" : ""}">
+      <b>${t}</b><br><small>${d}</small></button>`).join("") +
+    `<label class="sw"><input type="checkbox" id="wtmNo"> Niet meer vragen</label>`;
+  c.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => {
+    if ($("wtmNo").checked) localStorage.setItem("rl_noWtm", "1");
+    c.remove();
+    const k = b.dataset.k;
+    if (k === cur) { go(); return; }
+    openSub(k);
+    const id = WTM.find(x => x[0] === k)[3];
+    setTimeout(() => { const nb = $(id); if (nb) { wtmSkip = true; nb.click(); wtmSkip = false; } }, 300);
+  });
+  box.prepend(c); c.scrollIntoView({block: "nearest"});
+}
+window.whatToMake = whatToMake;
 function openSub(s) { document.querySelector(`#dSeg button[data-s="${s}"]`).click(); }
 
 // ---------------------------------------------------------------- groepen
 let ed = null;          // bewerken: {i, name, color, hasColor, roles:Set, sel:Set}
 let edTool = "tap", edErase = false, edA = -1, drag = null, hlTimer = 0;
+let gCollapsed = new Set();   // ingeklapte oudergroepen (op naam)
+let gHover = -1;              // groep die in het voorbeeld oplicht (muis erboven of lang ingedrukt)
 
 function renderGroups() {
   const box = $("d-grp");
@@ -316,23 +344,99 @@ function renderGroups() {
     Tik een groep om hem te bewerken; de leds verschijnen dan in het voorbeeld bovenaan.</p><div id="gList"></div>
     <div class="mini"><button class="btn" id="gNew" style="background:#b22">+ Nieuwe groep</button><button class="btn" id="gSug">Voorstellen zoeken</button></div>
     <div id="sug"></div>`;
-  dz.groups.forEach((g, i) => {
+  gHover = -1;
+  const row = (g, i) => {
     const r = document.createElement("div"); r.className = "lrow";
+    const kids = gKids(i), child = gParent(i) >= 0, sib = gSiblings(i), k = sib.indexOf(i);
     const roles = g.roles ? g.roles.split("+").map(id => (ROLES.find(x => x[0] === id) || [, id])[1]).join(", ") : "";
-    r.innerHTML = `<span class="sw8" style="background:${g.color ? "#" + g.color : "transparent"}"></span>
-      <span class="nm"><b>${esc(g.name)}</b> <small>${g.n} leds${roles ? " &middot; " + roles : ""}</small></span>
-      <button class="btn sm" ${i ? "" : "disabled"}>&#9650;</button><button class="btn sm" ${i < dz.groups.length - 1 ? "" : "disabled"}>&#9660;</button>`;
-    const [up, down] = r.querySelectorAll("button");
-    up.onclick = e => { e.stopPropagation(); moveGroup(i, -1); };
-    down.onclick = e => { e.stopPropagation(); moveGroup(i, 1); };
-    r.onclick = () => startEdit(i);
+    const info = kids.length ? `${kids.length} onderdel${kids.length === 1 ? "" : "en"} &middot; ${g.n} leds` : `${g.n} leds`;
+    if (child) r.style.paddingLeft = "26px";
+    r.innerHTML = (kids.length ? `<button class="btn sm" title="onderdelen tonen/verbergen" style="min-width:26px">${gCollapsed.has(g.name) ? "&#9656;" : "&#9662;"}</button>` : "") +
+      `<canvas style="width:44px;height:44px;flex:none;border-radius:6px;background:#0c0c0c"></canvas>
+      <span class="nm"><b>${esc(g.name)}</b> <small>${info}${roles ? " &middot; " + roles : ""}</small></span>
+      <button class="btn sm" title="laten knipperen op RopeLight">&#128161;</button>
+      <button class="btn sm" ${k > 0 ? "" : "disabled"}>&#9650;</button><button class="btn sm" ${k < sib.length - 1 ? "" : "disabled"}>&#9660;</button>`;
+    const btns = [...r.querySelectorAll("button")];
+    if (kids.length) {
+      const tg = btns.shift();
+      tg.onclick = e => { e.stopPropagation(); gCollapsed.has(g.name) ? gCollapsed.delete(g.name) : gCollapsed.add(g.name); renderGroups(); };
+    }
+    const [bulb, up, down] = btns;
+    bulb.onclick = e => { e.stopPropagation(); fetch("/api/highlight", {method: "POST", body: new URLSearchParams({leds: g.leds || "", s: 5})}); };
+    up.onclick = e => { e.stopPropagation(); moveGroup(i, sib[k - 1] - i); };
+    down.onclick = e => { e.stopPropagation(); moveGroup(i, sib[k + 1] - i); };
+    groupThumb(r.querySelector("canvas"), i);
+    hoverRow(r, i);
+    r.onclick = () => { if (r._held) { r._held = false; return; } startEdit(i); };
     $("gList").appendChild(r);
+  };
+  dz.groups.forEach((g, i) => {                         // bovenste niveau in volgorde, onderdelen onder hun groep
+    if (gParent(i) >= 0) return;
+    row(g, i);
+    if (!gCollapsed.has(g.name)) gKids(i).forEach(c => row(dz.groups[c], c));
   });
   if (!dz.groups.length) $("gList").innerHTML = '<p class="muted">Nog geen groepen.</p>';
   $("gNew").onclick = () => startEdit(-1);
   $("gSug").onclick = suggest;
   renderLoose();
 }
+// Nesten (één niveau): parent = nummer van de groep waar hij onder valt (-1 = nergens onder).
+// Een groep met onderdelen heeft precies de leds van zijn onderdelen samen (de firmware rekent dat uit).
+const gParent = i => { const p = (dz.groups[i] || {}).parent; return p >= 0 && p < dz.groups.length && p !== i ? p : -1; };
+const gKids = i => dz.groups.map((g, c) => c).filter(c => gParent(c) === i);
+const gSiblings = i => dz.groups.map((g, c) => c).filter(c => gParent(c) === gParent(i));
+// Klein plaatje van het ontwerp: leds van groep i in zijn kleur, de rest vaag grijs. Zonder posities: een balk.
+function groupThumb(cv, gi) {
+  const W = 44, dpr = window.devicePixelRatio || 1, g = dz.groups[gi];
+  cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const [r, gg, b] = groupRGB(gi), col = `rgb(${r},${gg},${b})`, n = pos.length || dz.leds || 0;
+  if (!n) return;
+  if (!dz.have_map || !pos.length) {                    // balk: led 0 links, de laatste rechts
+    ctx.fillStyle = "#333"; ctx.fillRect(3, 18, W - 6, 8);
+    ctx.fillStyle = col;
+    g.set.forEach(i => ctx.fillRect(3 + i * (W - 6) / n, 18, Math.max(1, (W - 6) / n), 8));
+    return;
+  }
+  let x0 = 255, y0 = 255, x1 = 0, y1 = 0;
+  pos.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const s = (W - 6) / Math.max(1, x1 - x0, y1 - y0), ox = (W - (x1 - x0) * s) / 2, oy = (W - (y1 - y0) * s) / 2;
+  const dot = (i, rad) => { ctx.beginPath(); ctx.arc(ox + (pos[i][0] - x0) * s, oy + (pos[i][1] - y0) * s, rad, 0, 7); ctx.fill(); };
+  ctx.fillStyle = "rgba(150,150,150,0.25)";
+  for (let i = 0; i < pos.length; i++) if (!g.set.has(i)) dot(i, 0.9);
+  ctx.fillStyle = col;
+  g.set.forEach(i => { if (pos[i]) dot(i, 1.4); });
+}
+// Muis boven een rij (of lang indrukken op een telefoon): groep oplichten in het voorbeeld bovenaan
+function hoverRow(r, i) {
+  let t = 0;
+  r.onmouseenter = () => { gHover = i; };
+  r.onmouseleave = () => { if (gHover === i) gHover = -1; };
+  r.onpointerdown = e => {
+    if (e.pointerType === "mouse") return;
+    clearTimeout(t); r._held = false;
+    t = setTimeout(() => { gHover = i; r._held = true; }, 350);
+  };
+  const end = () => { clearTimeout(t); if (r._held && gHover === i) gHover = -1; };
+  r.onpointerup = end; r.onpointercancel = end;
+  r.oncontextmenu = e => { if (r._held) e.preventDefault(); };
+}
+function hoverDraw() {
+  const g = dz.groups[gHover];
+  if (!g) { gHover = -1; return false; }
+  const cv = $("live"), ctx = cv.getContext("2d"), S = cv.width / 256, [r, gg, b] = groupRGB(gHover);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < pos.length; i++) {
+    const x = (pos[i][0] + 0.5) * S, y = (pos[i][1] + 0.5) * S;
+    if (g.set.has(i)) {
+      ctx.fillStyle = `rgb(${r},${gg},${b})`; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+    } else { ctx.fillStyle = "rgba(160,160,160,0.3)"; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+  }
+  return true;
+}
+
 // Leds die in geen enkele groep zitten: laten knipperen, er een groep van maken of ze altijd uit zetten
 function looseLeds() {
   const inAny = new Set();
@@ -370,8 +474,10 @@ async function moveGroup(i, d) { dz = await dzFetch("/api/group/move", {i, d}); 
 
 function startEdit(i) {
   const g = dz.groups[i];
-  ed = g ? {i, name: g.name, color: g.color || "ffffff", hasColor: !!g.color, roles: new Set(g.roles ? g.roles.split("+") : []), sel: new Set(g.set)}
-         : {i: -1, name: "", color: "ffffff", hasColor: true, roles: new Set(), sel: new Set()};
+  gHover = -1;
+  ed = g ? {i, name: g.name, color: g.color || "ffffff", hasColor: !!g.color, roles: new Set(g.roles ? g.roles.split("+") : []), sel: new Set(g.set),
+            parent: gParent(i), isParent: gKids(i).length > 0}
+         : {i: -1, name: "", color: "ffffff", hasColor: true, roles: new Set(), sel: new Set(), parent: -1, isParent: false};
   edA = -1;
   stopPick();
   $("live").style.touchAction = "none";
@@ -382,6 +488,7 @@ function startEdit(i) {
 // index.html roept stopEdit() aan bij het verlaten van het tabblad Maken
 function stopEdit() { stopEditGroup(); stopPick(); }
 function stopEditGroup() {
+  gHover = -1;
   if (!ed) return;
   ed = null; edA = -1;
   $("live").style.touchAction = "";
@@ -392,6 +499,12 @@ function renderEditor() {
   const box = $("d-grp");
   box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}${xBtn("eCancel")}</h3>
     <input id="eName" placeholder="naam, bv. Voorwiel" value="${esc(ed.name)}">
+    <label style="display:block;margin:6px 0;font-size:14px">Valt onder <select id="ePar" ${ed.isParent ? "disabled" : ""}>
+      <option value="-1">&mdash; nergens onder &mdash;</option>${dz.groups.map((g, gi) => gi !== ed.i && gParent(gi) < 0
+        ? `<option value="${gi}" ${gi === ed.parent ? "selected" : ""}>${esc(g.name)}</option>` : "").join("")}</select></label>
+    ${ed.isParent ? `<p class="muted" style="font-size:13px;margin:2px 0 6px">Deze groep heeft ${gKids(ed.i).length} onderdelen: zijn leds zijn
+      de leds van de onderdelen samen. Kleur en leds kies je bij de onderdelen. Rollen, scènes en demo's werken met de hele groep.</p>` : ""}
+    <div ${ed.isParent ? "hidden" : ""}>
     <div class="row"><label class="sw" style="margin:4px 0"><input type="checkbox" id="eHasC" ${ed.hasColor ? "checked" : ""}> eigen kleur</label>
       <input type="color" id="eCol" value="#${ed.color}" style="width:60px;height:34px;padding:2px"></div>
     <h3>Leds <small id="eCount"></small></h3>
@@ -400,6 +513,7 @@ function renderEditor() {
     <small id="eHint"></small>
     <div class="mini"><button class="btn" id="eGrow">Groeien</button><button class="btn" id="eAll">Alles</button><button class="btn" id="eNone">Niets</button><button class="btn" id="eInv">Omkeren</button></div>
     <input id="eRanges" placeholder="led-nummers, bv. 0-104,120-135" style="font-size:14px">
+    </div>
     <h3>Rollen</h3><div class="pick" id="eRoles"></div>
     <div class="mini"><button class="btn" id="eCancel">Annuleren</button>${ed.i >= 0 ? '<button class="btn" id="eDel" style="background:#5a1a17">Verwijderen</button>' : ""}
       <button class="btn" id="eSave" style="background:#b22">Opslaan</button></div>
@@ -415,6 +529,7 @@ function renderEditor() {
     $("eRoles").appendChild(l);
   });
   $("eName").oninput = e => ed.name = e.target.value;
+  $("ePar").onchange = e => { ed.parent = +e.target.value; };
   $("eHasC").onchange = e => ed.hasColor = e.target.checked;
   $("eCol").oninput = e => { ed.color = e.target.value.slice(1); ed.hasColor = true; $("eHasC").checked = true; };
   $("eErase").onchange = e => edErase = e.target.checked;
@@ -425,13 +540,18 @@ function renderEditor() {
   $("eRanges").onchange = e => { ed.sel = parseRanges(e.target.value); selChanged(); };
   $("eCancel").onclick = () => { stopEdit(); renderGroups(); };
   if ($("eDel")) $("eDel").onclick = async () => {
-    if (!confirm(`Groep "${ed.name}" verwijderen? Lagen in scènes die hem gebruikten gaan naar "alle leds".`)) return;
+    if (!confirm(`Groep "${ed.name}" verwijderen? Lagen in scènes die hem gebruikten gaan naar "alle leds".` +
+      (ed.isParent ? " De onderdelen blijven bestaan." : ""))) return;
     const i = ed.i; stopEdit();
     dz = await dzFetch("/api/group?i=" + i, null, "DELETE"); await loadDesign();
   };
   $("eSave").onclick = async () => {
-    if (!ed.sel.size && !confirm("Deze groep heeft geen leds. Toch opslaan?")) return;
-    const p = {i: ed.i, name: ed.name || "Groep", roles: [...ed.roles].join("+"), color: ed.hasColor ? ed.color : "", leds: toRanges(ed.sel)};
+    if (!ed.isParent && !ed.sel.size && !confirm("Deze groep heeft geen leds. Toch opslaan?")) return;
+    const np = dz.groups[ed.parent];                   // wordt die groep nu pas een oudergroep? Dan vervallen zijn eigen leds
+    if (np && ed.parent !== gParent(ed.i) && !gKids(ed.parent).length && np.n &&
+        !confirm(`"${np.name}" krijgt hiermee onderdelen. Zijn leds worden dan de leds van zijn onderdelen samen (nu ${np.n} eigen leds). Doorgaan?`)) return;
+    const p = {i: ed.i, name: ed.name || "Groep", roles: [...ed.roles].join("+"), parent: ed.parent};
+    if (!ed.isParent) { p.color = ed.hasColor ? ed.color : ""; p.leds = toRanges(ed.sel); }
     stopEdit();
     await dzFetch("/api/group", p); await loadDesign();
   };
@@ -475,6 +595,7 @@ const setSel = (i, on) => on ? ed.sel.add(i) : ed.sel.delete(i);
 // Aanroepen vanuit index.html (pointer op het voorbeeld). true = afgehandeld.
 window.designPointer = (type, x, y) => {
   if (!ed) return pick ? pickPointer(type, x, y) : false;
+  if (ed.isParent) return true;                         // oudergroep: leds komen van de onderdelen
   if (type === "down") {
     if (edTool === "tap") { const i = nearest(x, y); if (i >= 0) { setSel(i, edErase ? false : !ed.sel.has(i)); selChanged(); } }
     else if (edTool === "rect") drag = {x0: x, y0: y, x, y};
@@ -496,12 +617,13 @@ window.designPointer = (type, x, y) => {
 };
 // Tekenen van de editor in het voorbeeld (in plaats van de live kleuren). true = getekend.
 window.designDraw = () => {
+  if (!ed && gHover >= 0 && dzSub === "grp") return hoverDraw();
   if (!ed) return pick && pos.length ? pickDraw() : false;
   const cv = $("live"), ctx = cv.getContext("2d"), S = cv.width / 256;
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
   const base = pos.map(() => [255, 255, 255]);
-  dz.groups.forEach((g, gi) => { if (gi === ed.i || !g.color) return; const c = hex2rgb(g.color); g.set.forEach(i => { if (base[i]) base[i] = c; }); });
+  dz.groups.forEach((g, gi) => { if (gi === ed.i || !g.color || gKids(gi).length) return; const c = hex2rgb(g.color); g.set.forEach(i => { if (base[i]) base[i] = c; }); });
   const ec = hex2rgb(ed.color);
   for (let i = 0; i < pos.length; i++) {
     const x = (pos[i][0] + 0.5) * S, y = (pos[i][1] + 0.5) * S;
@@ -721,10 +843,10 @@ function renderScenes() {
     $("sList").appendChild(r);
   });
   if (!dz.scenes.length) $("sList").innerHTML = '<p class="muted">Nog geen scènes.</p>';
-  $("sNew").onclick = () => {
+  $("sNew").onclick = () => whatToMake("scn", () => {
     if (dz.scenes.length >= MAX_SCENES) { alert(`Maximaal ${MAX_SCENES} scènes.`); return; }
     scTpl = true; renderScenes();
-  };
+  });
   $("sImp").onchange = e => importFile("/api/scene/import", e.target);
   renderPalettes();
 }
@@ -911,8 +1033,8 @@ function stepCard(p, k) {
       <b class="dzSt">Stap ${k + 1} <small>${fmtS(p.start)} &ndash; ${fmtS(p.start + p.dur)}</small></b>
       <span style="white-space:nowrap"><button class="btn sm">&#9650;</button><button class="btn sm">&#9660;</button><button class="btn sm" title="dupliceren">&#10697;</button><button class="btn sm del">&times;</button></span></div>
     <div class="row">${sc.manual ? `<label class="row" style="gap:4px">begin <input type="number" class="pSt" min="0" max="3600" step="0.5" value="${p.start}" style="width:70px"></label>` : ""}
-      <label class="row" style="gap:4px">duur <input type="number" class="pDur" min="0.2" max="3600" step="0.5" value="${p.dur}" style="width:70px"></label>
-      <label class="row" style="gap:4px">in-/uitfaden <input type="number" class="pFd" min="0" max="25" step="0.1" value="${p.fade}" style="width:64px"></label><small>s</small></div>
+      <span class="row" style="gap:4px;flex-wrap:nowrap">duur <span class="pDurBox"></span></span>
+      <label class="row" style="gap:4px">in-/uitfaden <input type="number" class="pFd" min="0" max="10" step="0.1" value="${p.fade}" style="width:64px"></label><small>s</small></div>
     <div class="pL"></div><div class="mini"><button class="btn pAdd">+ Laag in deze stap</button></div>`;
   const [up, down, dup, del] = d.querySelectorAll(".row button");
   up.disabled = k === 0; down.disabled = k === sc.steps.length - 1;
@@ -928,8 +1050,8 @@ function stepCard(p, k) {
   d.querySelector(".dzSt").onclick = () => selectStep(p.id);
   const num = (cls, fn) => { const el = d.querySelector(cls); if (el) el.onchange = () => edit(null, () => fn(+el.value || 0)); };
   num(".pSt", v => p.start = Math.min(3600, Math.max(0, round1(v))));
-  num(".pDur", v => p.dur = Math.min(3600, Math.max(0.2, round1(v))));
-  num(".pFd", v => p.fade = Math.min(25, Math.max(0, round1(v))));
+  d.querySelector(".pDurBox").replaceWith(durField(p.dur, {min: 0.2, step: 0.1, onChange: v => edit(null, () => p.dur = v)}));
+  num(".pFd", v => p.fade = Math.min(10, Math.max(0, round1(v))));
   d.querySelector(".pAdd").onclick = () => { if (!roomFor(1)) return; const L = fxL(1); edit(null, () => { p.layers.push(L); scOpen.add(L._id); scSel = p.id; }); };
   p.layers.forEach((L, j) => d.querySelector(".pL").appendChild(layerCard(L, p.layers, j, p)));
   if (!p.layers.length) d.querySelector(".pL").innerHTML = '<small class="muted">Lege stap: dan is het even donker (of alleen "Altijd aan").</small>';
@@ -1198,7 +1320,7 @@ function renderShows() {
   const box = $("d-shw");
   if (sh) { renderShowEditor(); return; }
   box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">Een show speelt animaties, scènes en demo's na elkaar af.
-    Kies een show bij Live, of laat hem op vaste tijden spelen (Instellingen &rarr; Klok &amp; schema). Vanuit Demo's voeg je ook iets toe.</p><div id="shList"></div>
+    Kies een show bij Live, of laat hem op vaste tijden spelen (Maken &rarr; Wanneer). Vanuit Spelen voeg je ook iets toe.</p><div id="shList"></div>
     <div class="mini"><button class="btn" id="shNew" style="background:#b22">+ Nieuwe show</button>
       <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Importeren<input type="file" id="shImp" accept=".txt,text/plain" hidden></label></div>`;
   $("shImp").onchange = e => importFile("/api/showdef/import", e.target);
@@ -1221,10 +1343,10 @@ function renderShows() {
     $("shList").appendChild(r);
   });
   if (!dz.shows.length) $("shList").innerHTML = '<p class="muted">Nog geen shows.</p>';
-  $("shNew").onclick = () => {
+  $("shNew").onclick = () => whatToMake("shw", () => {
     if (dz.shows.length >= SHOW_MAX) { alert(`Maximaal ${SHOW_MAX} shows.`); return; }
     sh = {i: -1, name: "", secs: 60, rand: false, trans: 1, fade: 10, items: []}; renderShows();
-  };
+  });
 }
 async function playShow(i) { await dzFetch("/api/showdef/play?i=" + i); load(); }
 function editShow(i) {
@@ -1239,25 +1361,25 @@ function renderShowEditor() {
   const prOpts = (dz.progs || []).map((p, i) => `<option value="${160 + i}">&#129513; ${esc(p.name)}</option>`).join("");   // demo's: 160+
   box.innerHTML = `<div class="card"><h3>${sh.i < 0 ? "Nieuwe show" : "Show bewerken"}${xBtn("hCancel")}</h3>
     <input id="hName" placeholder="naam, bv. Avond" value="${esc(sh.name)}">
-    <div class="row"><label class="row" style="gap:4px">seconden per onderdeel <input id="hSecs" type="number" min="5" max="3600" value="${sh.secs}" style="width:90px"></label></div>
+    <div class="opt"><div class="lab"><span>Standaard per onderdeel</span></div><span id="hSecsBox"></span></div>
     <label class="sw"><input type="checkbox" id="hRand" ${sh.rand ? "checked" : ""}> willekeurige volgorde</label>
     <div class="row"><div class="opt" style="flex:1;min-width:150px"><div class="lab"><span>Overgang</span></div>
       <select id="hTrans">${TRANS.map((t, k) => `<option value="${k}" ${sh.trans === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-      ${sh.trans ? `<label class="row" style="gap:4px">fadeduur <input id="hFade" type="number" min="0.1" max="5" step="0.1" value="${sh.fade / 10}" style="width:70px"> s</label>` : ""}</div>
+      ${sh.trans ? `<label class="row" style="gap:4px">fadeduur <input id="hFade" type="number" min="0.1" max="10" step="0.1" value="${sh.fade / 10}" style="width:70px"> s</label>` : ""}</div>
   </div>
-  <div class="card"><h3>Onderdelen <small>(${sh.items.length} van ${SHOW_ITEMS_MAX}; eigen duur leeg of 0 = standaard)</small></h3>
+  <div class="card"><h3>Onderdelen <small>(${sh.items.length} van ${SHOW_ITEMS_MAX})</small></h3>
     <div class="ord" id="hItems"></div>
     <div class="opt"><select id="hAdd"><option value="">Onderdeel toevoegen&hellip;</option>
       <optgroup label="Animaties">${anOpts}</optgroup>${scOpts ? `<optgroup label="Scènes">${scOpts}</optgroup>` : ""}${prOpts ? `<optgroup label="Demo's">${prOpts}</optgroup>` : ""}</select></div>
-    <div class="mini"><button class="btn" id="hAllA">Alle animaties</button><button class="btn" id="hAllS">Alle scènes</button><button class="btn" id="hClr">Leegmaken</button></div>
+    <div class="mini"><button class="btn" id="hAllA">Alle animaties</button><button class="btn" id="hAllS">Alle scènes</button><button class="btn" id="hAllP">Alle demo's</button><button class="btn" id="hClr">Leegmaken</button></div>
   </div>
   <div class="mini"><button class="btn" id="hCancel">Annuleren</button><button class="btn" id="hSave">Opslaan</button>
     <button class="btn" id="hPlay" style="background:#b22">Opslaan en afspelen</button></div>`;
   $("hName").oninput = e => sh.name = e.target.value;
-  $("hSecs").onchange = e => { sh.secs = Math.min(3600, Math.max(5, Math.round(+e.target.value) || 60)); e.target.value = sh.secs; renderShowItems(); };
+  $("hSecsBox").replaceWith(durField(sh.secs, {min: 5, onChange: v => { sh.secs = v; renderShowItems(); }}));
   $("hRand").onchange = e => sh.rand = e.target.checked;
   $("hTrans").onchange = e => { sh.trans = +e.target.value; renderShowEditor(); };
-  if ($("hFade")) $("hFade").onchange = e => { sh.fade = Math.min(50, Math.max(1, Math.round(+e.target.value * 10) || 10)); e.target.value = sh.fade / 10; };
+  if ($("hFade")) $("hFade").onchange = e => { sh.fade = Math.min(100, Math.max(1, Math.round(+e.target.value * 10) || 10)); e.target.value = sh.fade / 10; };
   const addKeys = keys => {
     for (const k of keys) {
       if (sh.items.length >= SHOW_ITEMS_MAX) { alert(`Maximaal ${SHOW_ITEMS_MAX} onderdelen.`); break; }
@@ -1268,6 +1390,9 @@ function renderShowEditor() {
   $("hAdd").onchange = e => { if (e.target.value !== "") addKeys([+e.target.value]); };
   $("hAllA").onclick = () => { const have = new Set(sh.items.map(x => x.k)); addKeys(showAnimKeys().filter(k => !have.has(k))); };
   $("hAllS").onclick = () => { const have = new Set(sh.items.map(x => x.k)); addKeys(dz.scenes.map((_, i) => 140 + i).filter(k => !have.has(k))); };
+  $("hAllP").onclick = () => { const have = new Set(sh.items.map(x => x.k)); addKeys((dz.progs || []).map((_, i) => 160 + i).filter(k => !have.has(k))); };
+  if (!(dz.progs || []).length) $("hAllP").disabled = true;
+  if (!dz.scenes.length) $("hAllS").disabled = true;
   $("hClr").onclick = () => { sh.items = []; renderShowEditor(); };
   $("hCancel").onclick = () => { sh = null; renderShows(); };
   const save = async play => {
@@ -1282,18 +1407,31 @@ function renderShowEditor() {
   $("hPlay").onclick = () => save(true);
   renderShowItems();
 }
+// soort onderdeel en hoe lang het echt speelt
+function showItemInfo(it) {
+  const kind = it.k >= 160 ? "demo" : it.k >= 140 ? "scène" : "animatie";
+  let dur;
+  if (it.s) dur = fmtS(it.s) + " (eigen duur)";
+  else if (it.k >= 160) dur = "tot de demo klaar is";
+  else dur = fmtS(sh.secs) + " (standaard)";
+  const scn = it.k >= 140 && it.k < 160 ? dz.scenes[it.k - 140] : null;
+  const cyc = scn && scn.cycle ? ` &middot; 1 rondje = ${fmtS(scn.cycle / 10)}` : "";
+  return `${kind} &middot; ${dur}${cyc}`;
+}
 function renderShowItems() {
   const box = $("hItems");
   if (!box) return;
   box.innerHTML = sh.items.length ? "" : '<p class="muted" style="font-size:13px">Nog leeg. Voeg hieronder onderdelen toe.</p>';
   sh.items.forEach((it, i) => {
     const r = document.createElement("div"); r.className = "row2";
-    r.innerHTML = `<span class="nr">${i + 1}</span><span class="nm">${keyName(it.k)}</span>
-      <input type="number" min="0" max="3600" placeholder="${it.k >= 160 ? "eigen tijd" : sh.secs}" value="${it.s || ""}" title="eigen duur in seconden${it.k >= 160 ? " (leeg = tot de demo klaar is)" : ""}">
+    r.innerHTML = `<span class="nr">${i + 1}</span><span class="nm">${keyName(it.k)}<br><small class="muted">${showItemInfo(it)}</small></span>
+      <span class="durSlot"></span>
       <button>&#9650;</button><button>&#9660;</button><button>&times;</button>`;
     const [up, down, del] = r.querySelectorAll("button");
     up.disabled = i === 0; down.disabled = i === sh.items.length - 1;
-    r.querySelector("input").onchange = e => { it.s = Math.min(3600, Math.max(0, Math.round(+e.target.value) || 0)); e.target.value = it.s || ""; };
+    const setDur = v => { it.s = v; const inf = r.querySelector(".nm small"); if (inf) inf.innerHTML = showItemInfo(it); };
+    r.querySelector(".durSlot").replaceWith(window.durField ? durField(it.s || 0, it.k >= 160 ? {untilDone: true, onChange: setDur}
+      : {std: `standaard`, onChange: setDur}) : document.createTextNode(""));
     up.onclick = () => { [sh.items[i - 1], sh.items[i]] = [sh.items[i], sh.items[i - 1]]; renderShowItems(); };
     down.onclick = () => { [sh.items[i + 1], sh.items[i]] = [sh.items[i], sh.items[i + 1]]; renderShowItems(); };
     del.onclick = () => { sh.items.splice(i, 1); renderShowEditor(); };
@@ -1301,13 +1439,16 @@ function renderShowItems() {
   });
 }
 
-// ---------------------------------------------------------------- tijdvakken (tabblad Instellen)
+// ---------------------------------------------------------------- tijdvakken (Maken → Wanneer)
+if ($("toWhen")) $("toWhen").onclick = async () => { await goTab("t-design"); openSub("when"); };
 let slotEdit = null;    // lokale kopie terwijl je wijzigt: [{from, to, show}]
 function renderSlots() {
   const box = $("slots");
   if (!box) return;
   const list = slotEdit || dz.slots.map(x => ({...x}));
   $("slotn").textContent = list.length ? `(${list.length} van ${SLOTS_MAX})` : "";
+  if ($("slotSched")) $("slotSched").innerHTML = $("schedOn") && $("schedOn").checked ? "Het tijdschema staat aan."
+    : '&#9888;&#65039; Tijdvakken werken alleen als het tijdschema aan staat (Instellingen &rarr; Klok &amp; schema &rarr; <i>Alleen aan tussen</i>).';
   box.innerHTML = "";
   const prs = dz.progs || [];
   if (!dz.shows.length && !prs.length) { box.innerHTML = '<p class="muted" style="font-size:13px">Maak eerst een show of demo (Maken &rarr; Shows of Demo\'s).</p>'; return; }

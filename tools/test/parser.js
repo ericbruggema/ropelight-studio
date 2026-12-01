@@ -65,6 +65,26 @@ module.exports = async function parser() {
     H.check(label, !why.length, why.join("; ") || `${playBlocks(p).length} play-blokken gelijk`);
   });
 
+  // durField (gedeelde duur-keuze): seconden -> getal+eenheid -> seconden blijft gelijk; tekst blijft seconden
+  if (typeof B.durField === "function" && B.durField.split && B.durField.join) {
+    const D = B.durField, why = [];
+    const cases = [[1, {}, 1, "s"], [45, {}, 45, "s"], [60, {}, 1, "min"], [90, {}, 1.5, "min"], [120, {}, 2, "min"],
+      [125, {}, 125, "s"], [3600, {}, 60, "min"], [0.5, {min: 0.1, step: 0.1}, 0.5, "s"], [2.5, {min: 0.1, step: 0.1}, 2.5, "s"]];
+    for (const [sec, o, n, unit] of cases) {
+      const sp = D.split(sec), back = D.join(sp.n, sp.unit, o);
+      if (sp.n !== n || sp.unit !== unit) why.push(`${sec}s toont als ${sp.n} ${sp.unit}, verwacht ${n} ${unit}`);
+      if (back !== sec) why.push(`${sec}s -> ${sp.n} ${sp.unit} -> ${back}s`);
+    }
+    if (D.join(2, "min") !== 120) why.push("2 min != 120 s");
+    if (D.join(90, "min") !== 3600) why.push("90 min niet begrensd op 3600 s");
+    if (D.join(0, "s") !== 1) why.push("0 s niet begrensd op 1 s");
+    if (D.join("1,5", "min") !== 90) why.push("'1,5' min != 90 s");
+    for (const code of ["play 18 120", "scene 0 0", "show 0 3600", "wait 0.5", "wait 90"]) {
+      try { const t = B.progPrint(B.progParse(code)); if (t !== code) why.push(`${code} -> ${t}`); } catch (e) { if (!/scène|show/.test(e.message)) why.push(`${code}: ${e.message}`); }
+    }
+    H.check("durField: seconden <-> getal+eenheid en tekst blijven gelijk", !why.length, why.join("; ") || `${cases.length} waarden`);
+  } else H.skip("durField", "window.durField niet gevonden");
+
   const bad = ["play 300 5", "repeat 3 {\n  play 18 5", "wait", "onbekend 3", "play sneeuw", "color 255 zzzzzz", "}"];
   const diff = [];
   for (const code of bad) {

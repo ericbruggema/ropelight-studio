@@ -10,8 +10,8 @@ De webpagina heeft vier tabbladen:
 | Tabblad | Inhoud |
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen: hier kies je wat er speelt |
-| **Maken** | **Ontwerp** (profielen, posities scannen, kaart aanpassen), **Groepen**, **Scènes** (met paletten) en **Shows** |
-| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema met tijdvakken per show, helderheid volgens de klok, aan/uit op de zon, locatie, weer, samen spelen, oud en nieuw, live meekijken |
+| **Maken** | **Ontwerp** (profielen, posities scannen, kaart aanpassen), **Groepen** (met plaatjes en hoofdgroepen), **Scènes** (lagen tegelijk, met paletten), **Shows** (na elkaar), **Demo's** (met regels) en **Wanneer** (tijdvakken) |
+| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema, helderheid volgens de klok, aan/uit op de zon, locatie, weer, samen spelen, oud en nieuw, live meekijken |
 | **Systeem** | wifi, stroomlimiet, wachtwoord, back-up, firmware bijwerken en debug |
 
 **Scène of show?** Een **scène** is wat er *tegelijk* speelt: lagen over groepen, eventueel in
@@ -137,7 +137,7 @@ leds=300
 pin=5
 sim=1
 map=<per led 4 hex-tekens: 2 voor x, 2 voor y>
-group=<naam>|<rollen>|<rrggbb of ->|<leds>
+group=<naam>|<rollen>|<rrggbb of ->|<leds>[|<hoofdgroep>]
 scene=<naam>|<cyclus>|<show>|<laag>;<laag>;...
 palette=<naam>|<rrggbb>,<rrggbb>,...
 show=<naam>|<sec per onderdeel>|<willekeurig 0/1>|<overgang 0/1/2>|<fadeduur>|<sleutel>:<sec>,...
@@ -153,7 +153,7 @@ text=<k>|<tekst>
 | `pin=` | datapin (standaard 5) |
 | `sim=` | `1` = simulatie-ontwerp (niets naar de leds); ontbreekt = gewoon |
 | `map=` | precies `leds × 4` hex-tekens, bv. `8040` = x 128, y 64. Klopt de lengte niet, dan geen posities |
-| `group=` | naam (max 16 tekens) · rollen met `+`, bv. `wiel+puls` (leeg = geen) · kleur `rrggbb` of `-` (geen eigen kleur) · leds als `0-104,120,130-135` |
+| `group=` | naam (max 16 tekens) · rollen met `+`, bv. `wiel+puls` (leeg = geen) · kleur `rrggbb` of `-` (geen eigen kleur) · leds als `0-104,120,130-135` · optioneel het nummer van de **hoofdgroep** (alleen als de groep eronder valt). Eén niveau diep: een hoofdgroep valt zelf nergens onder, en zijn leds zijn altijd precies alle leds van zijn onderdelen (wordt na laden opnieuw uitgerekend). Een hoofdgroep geeft geen eigen kleur en telt niet mee als los onderdeel in animaties als Neon en Mozaïek. Oudere firmware leest het 5e veld niet en ziet gewoon een groep |
 | `scene=` | naam (max 16) · cyclus in tienden van seconden (0 = geen tijdlijn, max 36000) · oude vlag *in de show* (`0`/`1`; alleen nog gebruikt bij het omzetten naar de show "Alles") · lagen gescheiden door `;` (zie [Laag als tekst](#laag-als-tekst)) |
 | `palette=` | eigen palet: naam · 2..8 kleuren. Altijd 4 regels op volgorde: de eerste is palet 8, de laatste palet 11. Een leeg vak is `palette=\|` |
 | `show=` | één regel per show (max 8): naam · standaard seconden per onderdeel · willekeurige volgorde · overgang `0` hard, `1` via zwart, `2` mengen · fadeduur in tienden van seconden · onderdelen als `sleutel:sec` (sec `0` = standaardduur), zie [Shows](#4-shows) |
@@ -422,11 +422,14 @@ scene=Muts knippert|0|0|0,6,17,0,255,1,0,0,0,0,...
 
 - **Scène importeren:** elke `scene=`-regel wordt een nieuwe scène. Groepen worden op naam
   gekoppeld (hoofdletters tellen niet); een naam die hier niet bestaat wordt *alle leds*.
-- **Show exporteren:** de `show=`-regel plus de scènes waar de show naar verwijst, als
-  `scene=`-regels (bestand begint met `# KerstmanLeds show v1`). Favorieten vallen weg (die
-  horen niet bij het ontwerp).
+- **Show exporteren:** de `show=`-regel plus de scènes en demo's waar de show naar verwijst, als
+  `scene=`- en `prog=`-regels (bestand begint met `# KerstmanLeds show v1`). In de demo's worden
+  groepsnummers vervangen door namen (spaties als `_`), zodat ze in een ander ontwerp de juiste
+  groep vinden. Favorieten vallen weg (die horen niet bij het ontwerp).
 - **Show importeren:** de scènes komen achter de bestaande scènes en de show wordt toegevoegd;
-  de scène-sleutels worden opnieuw genummerd. Onderdelen die hier niet in een show mogen
+  de scène-sleutels worden opnieuw genummerd. Een demo met dezelfde naam en tekst wordt
+  hergebruikt, andere demo's worden toegevoegd (past het niet onder de 12, dan gebeurt er niets en
+  krijg je een melding). Oude exports zonder `prog=`-regels werken nog; demo-onderdelen vallen dan weg. Onderdelen die hier niet in een show mogen
   vallen weg.
 
 Er moet plek zijn: max 16 scènes en 8 shows, anders verandert er niets en zegt de melding
@@ -447,7 +450,7 @@ Per show:
 | **Seconden per onderdeel** | standaardduur, 5..3600 s |
 | **Eigen duur** | per onderdeel een eigen duur; 0 = de standaardduur van de show |
 | **Willekeurige volgorde** | aan = de onderdelen in willekeurige volgorde |
-| **Overgang** | **hard wisselen**; **via zwart**: het beeld dooft uit in de fadeduur (0,1..5,0 s), dan wisselt het onderdeel en komt het nieuwe weer op; of **mengen**: het laatste beeld van het oude onderdeel vloeit in de fadeduur over in het nieuwe, dat al live speelt |
+| **Overgang** | **hard wisselen**; **via zwart**: het beeld dooft uit in de fadeduur (0,1..10 s), dan wisselt het onderdeel en komt het nieuwe weer op; of **mengen**: het laatste beeld van het oude onderdeel vloeit in de fadeduur over in het nieuwe, dat al live speelt |
 
 **Mengen** werkt in de zendbuffer: bij de wissel bewaart de firmware een kopie van het laatst
 verstuurde beeld en mengt die per beeld met het nieuwe (`xfStart`), van helemaal oud naar
@@ -478,7 +481,7 @@ oude vlag *in de show*, en de oude eigen volgorde, willekeurig en seconden.
 
 ### Tijdvakken
 
-Bij **Instellen → Tijdschema** koppel je tijdvakken aan een show (max 6), bv. 17:00–20:00 show 0.
+Bij **Maken → Wanneer** koppel je tijdvakken aan een show of demo (max 6), bv. 17:00–20:00 show 0.
 Tijdvakken werken **alleen als het tijdschema aan staat** (buiten "aan tussen" is alles uit).
 
 - Tijdens een tijdvak speelt automatisch die show.
@@ -767,9 +770,9 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `DELETE /api/profile?i=` | profiel i verwijderen (niet het actieve) |
 | `GET /api/profile/export` | profielbestand downloaden (`profiel-<naam>.txt`); `?i=` voor een ander profiel |
 | `POST /api/profile/import` | body = profieltekst (`text/plain`); komt in een vrije plek, wordt niet actief |
-| `POST /api/group?i=&name=&roles=&color=&leds=` | groep opslaan; `i` weglaten of -1 = nieuw. `roles` bv. `wiel+puls` of `uit`, `color` = `rrggbb` (leeg = geen eigen kleur), `leds` bv. `0-10,20`. Alleen meegegeven velden veranderen |
-| `DELETE /api/group?i=` | groep verwijderen; lagen ernaar gaan naar alle leds |
-| `POST /api/group/move?i=&d=-1\|1` | groep een plek omhoog/omlaag |
+| `POST /api/group?i=&name=&roles=&color=&leds=` | groep opslaan; `i` weglaten of -1 = nieuw. `roles` bv. `wiel+puls` of `uit`, `color` = `rrggbb` (leeg = geen eigen kleur), `leds` bv. `0-10,20`, `parent` = nummer van de hoofdgroep (-1 of leeg = geen; 400 bij een ongeldige keuze; `leds` wordt genegeerd voor een hoofdgroep). Alleen meegegeven velden veranderen |
+| `DELETE /api/group?i=` | groep verwijderen; lagen ernaar gaan naar alle leds, onderdelen van een hoofdgroep blijven bestaan, in demo's wordt een nummer de oude naam (de demo-controle meldt dan *onbekende groep*) |
+| `POST /api/group/move?i=&d=-1\|1` | groep verschuiven (wisselt met de groep `d` plekken verder); scènes, hoofdgroepen en demo's schuiven mee |
 | `POST /api/highlight?leds=&s=` | leds laten knipperen op de echte strip, `s` seconden (1..300, standaard 20). `?stop=1` stopt |
 | `POST /api/scene?i=&name=&cycle=&show=&layers=` | scène opslaan; `i` weglaten of -1 = nieuw. `cycle` in tienden van seconden, `show` 0/1 (oude vlag, de pagina gebruikt hem niet meer), `layers` = lagen met `;` |
 | `DELETE /api/scene?i=` | scène verwijderen |
@@ -781,7 +784,7 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `POST /api/showdef?i=&name=&secs=&rand=&trans=&fade=&items=` | show opslaan; `i` -1 = nieuw. `secs` 5..3600, `rand` 0/1, `trans` 0 hard / 1 via zwart / 2 mengen, `fade` 1..50 (tienden s), `items` = `sleutel:sec,...` |
 | `DELETE /api/showdef?i=` | show verwijderen |
 | `POST /api/showdef/play?i=` | show i afspelen (zet modus 22 en kiest deze show); geeft de status |
-| `GET /api/showdef/export?i=` | show als tekst: `groupnames=`, de gebruikte scènes en de `show=`-regel (zonder favorieten) |
+| `GET /api/showdef/export?i=` | show als tekst: `groupnames=`, de gebruikte scènes en demo's en de `show=`-regel (zonder favorieten) |
 | `POST /api/showdef/import` | body = geëxporteerde show; scènes en show komen erbij, sleutels opnieuw genummerd |
 | `POST /api/slots?slots=` | tijdvakken opslaan, bv. `17:00-20:00-0;20:00-23:00-p1` (max 6; leeg = geen; `p1` = demo 1) |
 | `.. /api/prog ..` | demo's opslaan, afspelen, delen: zie [Demo's](#4b-demos); ook `POST /api/profile/save?i=N` |
