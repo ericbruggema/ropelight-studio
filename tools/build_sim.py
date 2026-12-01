@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 FW = os.path.join(ROOT, "firmware", "KerstmanLeds")
 SIM = os.path.join(ROOT, "firmware", "sim")
-BUILD = os.path.join(SIM, ".build")
-OUT = os.path.join(ROOT, "web", "sim.wasm")
+BUILD = os.environ.get("SIM_BUILD") or os.path.join(SIM, ".build")   # eigen map: meerdere bouwers tegelijk
+OUT = os.environ.get("SIM_OUT") or os.path.join(ROOT, "web", "sim.wasm")
 
 EMSDK = os.environ.get("EMSDK") or os.path.join(os.path.expanduser("~"), "emsdk")
 EMXX = os.path.join(EMSDK, "upstream", "emscripten", "em++" + (".bat" if os.name == "nt" else ""))

@@ -20,3 +20,6 @@ firmware/sim/.build/
 # camerabeelden (je kamer) en tussenresultaten van de mapper niet publiceren
 mapper/out/*
 !mapper/out/ledmap.json
+
+# ruwe schermopnames (de mp4 in docs/video is het eindresultaat)
+docs/video/**/*.webm

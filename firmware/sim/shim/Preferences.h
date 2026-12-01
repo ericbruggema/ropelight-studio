@@ -1,6 +1,6 @@
 // Simulatie: NVS-instellingen in het geheugen. Wordt bij het openen van een ontwerp gevuld
-// met de back-up van de echte kerstman (opties, favorieten, show-lijst), zodat animaties en
-// favorieten er hetzelfde uitzien.
+// met de back-up van de echte kerstman (opties, show-lijst), zodat animaties en
+// opties er hetzelfde uitzien.
 #pragma once
 #include <Arduino.h>
 

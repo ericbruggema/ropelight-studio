@@ -1,6 +1,7 @@
 // a. Elke animatie 0..89 (behalve 1 meetpatroon, 22 show, 51 scène) op elk fixture-profiel:
 //    afspelen zonder fout, de modus blijft staan en het beeld is niet ~6 s lang helemaal zwart.
 "use strict";
+const NUM_M = 110;   // = NUM_MODES in KerstmanLeds.ino
 const H = require("./harness");
 
 const SKIP = new Set([1, 22, 51]);
@@ -16,7 +17,7 @@ module.exports = async function anims() {
     const roles = o.design && o.design.roles_present;
     const hasRoles = Array.isArray(roles) ? roles.length > 0 : !!roles;
     const bad = [], blackAllowed = [], still = [];
-    for (let m = 0; m < 90; m++) {
+    for (let m = 0; m < NUM_M; m++) {
       if (SKIP.has(m)) continue;
       try {
         await H.Sim.play({mode: m});
@@ -33,6 +34,6 @@ module.exports = async function anims() {
     const info = [o.name + ", " + o.leds + " leds"];
     if (blackAllowed.length) info.push("zwart toegestaan (geen rollen): " + blackAllowed.join(","));
     if (still.length) info.push("stilstaand beeld: " + still.join(","));
-    H.check(`${prof}: 87 animaties`, !bad.length, bad.length ? bad.join("; ") : info.join(" | "));
+    H.check(`${prof}: ${NUM_M - SKIP.size} animaties`, !bad.length, bad.length ? bad.join("; ") : info.join(" | "));
   }
 };

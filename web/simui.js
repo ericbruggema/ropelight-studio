@@ -34,7 +34,7 @@ body.simOn #simLabel,body.simOn #simRealBox{display:block}
 #simBanner .t{flex:1}#simBanner b{color:#fff}
 #simBanner .btn{padding:8px 10px;font-size:13px;flex:none;display:inline-block}
 #simBanner .go{background:#b8231c;color:#fff}
-body.simOn #simBanner{display:flex}
+body.simOn.simEdit[data-tab=t-design] #simBanner{display:flex}
 #simSeg{display:none;margin:0 0 8px}body.simOn #simSeg{display:flex}
 #simSeg button.sel{background:#0f6f68}
 #simSeg button[data-v=both]{display:none}
@@ -61,12 +61,10 @@ body.simOn #bar .prog i{background:#3cc9bd}
   const realCv = document.querySelector("#simRealBox canvas");
   $("panel").insertAdjacentHTML("afterbegin", '<div id="simBanner"><span class="t"></span>' +
     '<button class="btn" id="simStop">Stoppen</button><button class="btn go" id="simGo">Naar RopeLight</button></div>');
-  $("t-anim").insertAdjacentHTML("afterbegin", '<div class="seg" id="simSeg"><button data-v="sim">&#128065; Simulatie</button>' +
-    '<button data-v="real">&#128161; RopeLight</button><button data-v="both">Beide</button></div>');
   const bar = $("bar");
   if ($("bTags")) $("bTags").insertAdjacentHTML("afterend", '<span id="simTag"></span>');
   bar.insertAdjacentHTML("beforeend", '<div id="simInfo"></div>');
-  $("simStop").onclick = () => close();
+  $("simStop").onclick = () => window.viewDesign ? viewDesign(-1) : close();
   $("simGo").onclick = () => toReal();
   document.querySelectorAll("#simSeg button").forEach(b => b.onclick = () => setTarget(b.dataset.v));
   // op de telefoon: tik op het kleine beeld = even de echte RopeLight groot (en terug)
@@ -76,7 +74,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
   const DESIGN = [/^\/api\/design$/, /^\/api\/group/, /^\/api\/scene/, /^\/api\/showdef/, /^\/api\/slots$/, /^\/api\/palette$/,
     /^\/api\/prog/, /^\/api\/highlight$/, /^\/api\/map/, /^\/api\/profile\/edit$/];
   const VIEW = [/^\/api\/pixels$/, /^\/api\/tap$/, /^\/api\/findled$/];
-  const PLAY = [/^\/api\/mode$/, /^\/api\/opts$/, /^\/api\/fav\/play$/, /^\/api\/nav$/, /^\/api\/nav\/demo$/, /^\/api\/text$/];   // nav: statusbalk
+  const PLAY = [/^\/api\/mode$/, /^\/api\/opts$/, /^\/api\/nav$/, /^\/api\/nav\/demo$/, /^\/api\/text$/];   // nav: statusbalk
   const SETTINGS = [/^\/api\/bright$/, /^\/api\/speed$/, /^\/api\/hue$/];
   // alles wat het ontwerp verandert: daarna opslaan op RopeLight
   const SAVES = [/^\/api\/group(\/move)?$/, /^\/api\/scene$/, /^\/api\/scene\/import$/, /^\/api\/showdef$/, /^\/api\/showdef\/import$/,
@@ -134,22 +132,6 @@ body.simOn #bar .prog i{background:#3cc9bd}
       try { await toSim(); } catch (e) {}
       return r;
     }
-    // Favorieten staan op RopeLight. Bewaren in de simulatie: eerst de opties van de simulatie naar RopeLight
-    // (de favoriet neemt die mee), daarna ook in de simulatie, zodat afspelen daar ook werkt.
-    if (/^\/api\/fav\/(save|del)$/.test(p) && method === "POST" && U.target !== "real") {
-      if (p.endsWith("save")) {
-        const m = url.searchParams.get("m");
-        try {
-          const o = JSON.parse(Sim.request("GET", "/api/opts?m=" + m).text);
-          await netFetch(`/api/opts?m=${m}&reset=1`, {method: "POST"});
-          for (let k = 0; k < (o.v || []).length; k++)
-            if ((o.set >> k) & 1) await netFetch(`/api/opts?m=${m}&k=${k}&v=${o.v[k]}`, {method: "POST"});
-        } catch (e) {}
-      }
-      const r = await netFetch(input, init);
-      try { await toSim(); } catch (e) {}
-      return r;
-    }
     // Teksten horen bij het ontwerp: in de simulatie bewaren; ander ontwerp -> ontwerp opslaan, eigen ontwerp -> ook RopeLight
     if (p === "/api/text" && method === "POST" && U.target !== "real") {
       const r = await toSim();
@@ -165,7 +147,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
     // Ander ontwerp (edit): alles van het ontwerp naar de simulatie. Het actieve ontwerp gesimuleerd: bewerken
     // gaat gewoon naar RopeLight; scène/show spelen volgt de schakelaar; demo's (▶💡 in de blokken) altijd RopeLight.
     const designHere = U.edit ? is(DESIGN, p) : ((p === "/api/map" && method === "GET") ||
-      (U.target === "sim" && /^\/api\/(scene|showdef)\/play$/.test(p)));
+      (U.target === "sim" && /^\/api\/(scene|showdef|prog)\/play$/.test(p)));
     if (designHere || is(VIEW, p)) {
       const r = await toSim();
       if (U.edit && method !== "GET" && r.ok && is(SAVES, p)) scheduleSave();
@@ -230,7 +212,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
       if (real) Sim.set({bright: real.bright, speed: real.speed, hue: real.hue});
       U.on = true; U.idx = i; U.name = o.name; U.roles = o.design.roles_present;
       U.edit = i !== prof.active; U.saveMsg = "";
-      document.body.classList.add("simOn");
+      document.body.classList.add("simOn"); document.body.classList.toggle("simEdit", U.edit);
       const rm = await netFetch("/api/map").then(r => r.text()).catch(() => "");
       U.realPos = rm.trim() ? rm.trim().split("\n").map(l => l.split(" ").map(Number)) : [];
       setTarget("sim");
@@ -251,7 +233,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
     await flushSave();
     U.on = false; U.idx = -1;
     cancelAnimationFrame(U.raf);
-    document.body.classList.remove("simOn");
+    document.body.classList.remove("simOn", "simEdit");
     if (typeof loadMap === "function") await loadMap();
     if (typeof loadDesign === "function") await loadDesign().catch(() => {});
     if (typeof load === "function") load();
@@ -282,9 +264,10 @@ body.simOn #bar .prog i{background:#3cc9bd}
     $("simGo").textContent = U.edit ? "Naar RopeLight" : "Klaar";
     $("simTag").textContent = "simulatie: " + U.name;
     $("simSimCap").textContent = U.name;
+    $("simLabel").textContent = U.edit ? "SIMULATIE" : "VOORBEELD · alleen op dit scherm";
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => setTimeout(renderBanner, 0)));
+  document.querySelectorAll("nav button[data-t]").forEach(b => b.addEventListener("click", () => setTimeout(renderBanner, 0)));
 
   // ---------------------------------------------------------------- beelden
   // Snel tekenen (60 beelden/s): leds als stipjes in een klein beeld, dat vergroot en vervaagd
@@ -397,7 +380,7 @@ body.simOn #bar .prog i{background:#3cc9bd}
           if (!p || p.i === P.active || row.querySelector(".simBtn")) return;
           const b = document.createElement("button");
           b.className = "btn sm simBtn"; b.innerHTML = U.on && U.idx === p.i ? "&#128065; Bezig" : "&#128065; Simuleren";
-          b.onclick = () => open(p.i);
+          b.onclick = () => window.viewDesign ? viewDesign(p.i) : open(p.i);
           const use = row.querySelector("button");
           row.insertBefore(b, use || null);
         });
@@ -406,5 +389,5 @@ body.simOn #bar .prog i{background:#3cc9bd}
     };
   }
 
-  window.SimUI = {open, openActive, close, active: () => U.on, target: () => U.target, index: () => U.idx, editing: () => U.on && U.edit};
+  window.SimUI = {net: netFetch, open, openActive, close, active: () => U.on, target: () => U.target, index: () => U.idx, editing: () => U.on && U.edit};
 })();

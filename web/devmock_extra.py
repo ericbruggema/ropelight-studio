@@ -38,6 +38,7 @@ def _status(handler):
                 s = handler._status()
             s.update(_power_fields(s.get("leds", 516)))
             s.update(_progmock().status_fields(dev))      # demo's (devmock_progs.py)
+            _peek_fields(dev, s)
             return s
         except Exception:
             pass
@@ -89,6 +90,27 @@ def _int(v, lo, hi):
     return n if lo <= n <= hi else None
 
 
+# "even tonen" (?peek=sec op mode/scene/showdef/prog-play): na de tijd of /api/peek/stop terug naar wat er was
+PEEK = {}
+
+
+def _peek_restore(dev):
+    if not PEEK:
+        return
+    dev.State.mode, dev.State.cur_show = PEEK["mode"], PEEK["show"]
+    PEEK.clear()
+
+
+def _peek_fields(dev, s):
+    if not PEEK:
+        return
+    if PEEK["until"] and time.time() > PEEK["until"]:
+        _peek_restore(dev)
+        return
+    s.update(peek_left=int(PEEK["until"] - time.time()) if PEEK["until"] else -1, peek_back=PEEK["back"], peek_pos=PEEK["pos"],
+             peek_what=PEEK["what"])
+
+
 def handle(handler, method, path, params, body):
     path = urlparse(path).path
     params = dict(params or {})
@@ -107,6 +129,25 @@ def handle(handler, method, path, params, body):
     if method == "GET" and path == "/api/status":
         handler._send(200, _status(handler))
         return True
+
+    dev = _dev()
+    if dev is not None and method == "POST" and path == "/api/peek/stop":
+        _peek_restore(dev)
+        handler._send(200, "ok")
+        return True
+    if dev is not None and method == "POST" and path in ("/api/mode", "/api/scene/play", "/api/showdef/play", "/api/prog/play"):
+        if "peek" in params:
+            secs = _int(params.get("peek"), 0, 36000) or 0
+            if not PEEK:
+                with dev.State.lock:
+                    s = handler._status()
+                PEEK.update(mode=dev.State.mode, show=dev.State.cur_show,
+                            back=("Show " + s.get("show_name", "")) if s.get("mode") == 22 else "animatie " + str(s.get("play")),
+                            pos=s.get("show_pos", 0) if s.get("mode") == 22 else 0)
+            PEEK.update(until=time.time() + secs if secs else 0,
+                        what=("animatie " + params.get("m", "")) if path == "/api/mode" else path.split("/")[2] + " " + params.get("i", ""))
+        elif PEEK:
+            PEEK.clear()                                 # gewoon iets kiezen: even tonen is klaar
 
     # demo's (blokken): /api/prog*, progs in /api/design, tijdvakken met p<i>, showonderdelen 160+
     if _dev() is not None and _progmock().handle(_dev(), handler, method, path, params, text):

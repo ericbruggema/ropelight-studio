@@ -3,7 +3,7 @@
 //
 //   await Sim.load()                       sim.wasm ophalen en starten
 //   Sim.open(profielTekst, backup?)        -> {leds, name, map:[[x,y]..], groups:[..], design} of {error}
-//   await Sim.play({mode, opts}) / {scene:i} / {fav:i} / {fav:{mode,opts}} / {show:i} / {prog:i} / {code:"..."}
+//   await Sim.play({mode, opts}) / {scene:i} / {show:i} / {prog:i} / {code:"..."}
 //                                          (niets open: eerst het actieve ontwerp); Sim.stop() stopt een demo
 //   Sim.set({bright, speed, hue})
 //   Sim.frame(ms)                          -> Uint8Array rgb (leds*3), zoals /api/pixels op RopeLight
@@ -102,7 +102,7 @@
   };
   const post = (url, body) => S.request("POST", url, body);
 
-  // Ontwerp openen (profieltekst). backup = tekst van /api/backup van RopeLight (opties, favorieten).
+  // Ontwerp openen (profieltekst). backup = tekst van /api/backup van RopeLight (opties).
   S.open = function (text, backup) {
     const [pt, nt] = put(text), [pb, nb] = put(backup || "");
     const err = ex.sim_open(pt, nt, pb, nb);
@@ -124,7 +124,7 @@
     if (Array.isArray(o)) return {set: 0xFFF, v: o};
     return {set: o.set ?? o.mask ?? 0xFFF, v: o.v || o.val || []};
   };
-  // Animatie spelen met deze opties (zonder ze te bewaren, zoals een favoriet)
+  // Animatie spelen met deze opties (zonder ze te bewaren)
   function playMode(m, opts) {
     const r = post("/api/mode?m=" + m);
     const o = optsBody(opts);
@@ -160,7 +160,6 @@
     else if (w.show !== undefined) r = post("/api/showdef/play?i=" + w.show);
     else if (w.prog !== undefined) r = post("/api/prog/play?i=" + w.prog);
     else if (w.code !== undefined) r = post("/api/prog/play", {code: w.code});
-    else if (w.fav !== undefined) r = typeof w.fav === "object" ? playMode(w.fav.mode, w.fav.opts) : post("/api/fav/play?i=" + w.fav);
     else r = playMode(w.mode, w.opts);
     return {ok: r.ok, status: r.status, text: r.ok ? "" : r.text};
   }

@@ -13,7 +13,7 @@ async function loadSim() {
   globalThis.window = globalThis;
   vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "sim.js"), "utf8"), {filename: "web/sim.js"});
   Sim = globalThis.Sim;
-  await Sim.load(fs.readFileSync(path.join(ROOT, "web", "sim.wasm")));
+  await Sim.load(fs.readFileSync(process.env.SIM_WASM || path.join(ROOT, "web", "sim.wasm")));
   return Sim;
 }
 

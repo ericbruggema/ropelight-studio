@@ -18,6 +18,7 @@ static float bellyX = 128, bellyY = 128, bellyReach = 200;
 static float faceX = 150, faceY = 60;
 static float hatTopX = 150, hatTopY = 0;
 static bool animFresh = true;            // eerste beeld na het wisselen van animatie
+#include "animscratch.h"                // werkgeheugen van animaties op aanvraag
 
 // ---------------------------------------------------------------- hulpjes
 
@@ -118,8 +119,10 @@ static void initGeometry() {
   for (uint8_t w = 0; w <= MAX_WHEELS; w++) { wheelCx[w] = wheelCy[w] = 128; wheelR[w] = 0; }
   // Wielen: per groep met rol "wiel" de cirkel zoeken waar de meeste leds op liggen
   // (RANSAC). Leds buiten de groep of buiten de cirkel (frame) horen er niet bij.
-  static uint16_t cand[MAX_LEDS];
-  for (uint8_t g = 0; g < numGroups && numWheels < MAX_WHEELS; g++) {
+  // hulplijst alleen tijdens het rekenen (was een vaste buffer van 2 KB)
+  struct TmpCand { uint16_t *p; ~TmpCand() { free(p); } } tmpCand{(uint16_t *)malloc(sizeof(uint16_t) * (size_t)max<uint16_t>(NUM_LEDS, 1))};
+  uint16_t *cand = tmpCand.p;
+  for (uint8_t g = 0; cand && g < numGroups && numWheels < MAX_WHEELS; g++) {
     if (!(groups[g].roles & ROLE_WHEEL)) continue;
     uint16_t n = 0;
     for (uint16_t i = 0; i < NUM_LEDS; i++) if (inGroup(g, i)) cand[n++] = i;
@@ -583,33 +586,41 @@ static void animScanner() {
 struct Ball { float x, y, vx, vy; uint16_t hue; float restT; };
 static Ball balls[5];
 
-static void resetBall(Ball &b, uint8_t k, uint8_t dirMode, float height) {
+// height = hoogste vulling (0..1), low = laagste; dirMode 3 = willekeurige plek, valt recht omlaag
+// met een kleine zijwaartse duw en blijft binnen het ontwerp.
+static void resetBall(Ball &b, uint8_t k, uint8_t dirMode, float height, float low = -1) {
+  float h = low < 0 ? height : frand(min(low, height), height);
+  b.y = 245 - h * 235; b.vy = 0; b.restT = 0; b.hue = esp_random();
+  if (dirMode == 3) { b.x = frand(15, 240); b.vx = frand(-50, 50); return; }
   bool rtl = dirMode == 1 || (dirMode == 2 && k % 2);
   b.x = rtl ? 270 + k * 25 : -15 - k * 25; b.vx = rtl ? -45 : 45;
-  b.y = 245 - height * 235; b.vy = 0; b.restT = 0; b.hue = esp_random();
 }
 
 static void animBall() {
-  uint8_t n = constrain(P(2, 1), 1, 5), colKind = P(4, 3), dirMode = P(6, 0), endMode = P(10, 0);
-  float height = Ps(0, 95), bounce = Pr(1, 75, 0.4f, 0.92f), R = Pr(3, 50, 8, 36), g = Pr(7, 50, 200, 1000);
+  uint8_t n = constrain(P(2, 1), 1, 5), colKind = P(4, 3), dirMode = P(6, 3), endMode = P(10, 0);
+  float height = Ps(0, 100), low = Ps(11, 50), bounce = Pr(1, 75, 0.4f, 0.92f), R = Pr(3, 50, 8, 36), g = Pr(7, 50, 200, 1000);
   const float ground = 245;
-  if (animFresh) { for (uint8_t k = 0; k < 5; k++) resetBall(balls[k], k, dirMode, height); fbClear(); }
+  bool rnd = dirMode == 3;
+  if (animFresh) {
+    for (uint8_t k = 0; k < 5; k++) { resetBall(balls[k], k, dirMode, height, rnd ? low : -1); if (rnd) balls[k].vy = frand(-40, 0); }
+    fbClear();
+  }
   fbFade(powf(10, -3 + 2.5f * Ps(5, 50)));
   bool flash = false;
   for (uint8_t k = 0; k < n; k++) {
     Ball &b = balls[k];
     if (b.restT > 0) {                                   // ligt stil op de grond
       b.restT += animDt;
-      if (b.restT > 4) resetBall(b, k, dirMode, height);
+      if (b.restT > (rnd && endMode == 0 ? 0.4f : 4)) resetBall(b, k, dirMode, height, rnd ? low : -1);
     } else {
       b.vy += g * animDt; b.y += b.vy * animDt; b.x += b.vx * animDt;
       if (b.y > ground) {
         b.y = ground;
         if (fabsf(b.vy) > 60 && Pb(9, false)) flash = true;
         b.vy = -b.vy * bounce;
-        if (endMode == 1 && fabsf(b.vy) < 40) { b.vy = 0; b.restT = 0.001f; }   // blijven liggen
+        if ((endMode == 1 || rnd) && fabsf(b.vy) < 40) { b.vy = 0; b.restT = 0.001f; }   // blijven liggen
       }
-      if (dirMode == 2 && (b.x < 5 || b.x > 250)) { b.vx = -b.vx; b.x = constrain(b.x, 5, 250); }
+      if ((dirMode >= 2) && (b.x < 5 || b.x > 250)) { b.vx = -b.vx; b.x = constrain(b.x, 5, 250); }
       if (b.x > 275 || b.x < -20) resetBall(b, k, dirMode, height);
     }
     float cr, cg, cb;
@@ -631,7 +642,7 @@ static void animBall() {
 // ---------------------------------------------------------------- 18 sneeuw
 
 struct Flake { float x, y, v, landY, stop; bool on; };
-static Flake flakes[56];
+static Flake (*flakesP)[56] = nullptr;   // op aanvraag (animscratch.h)
 
 static void resetFlake(Flake &f, bool top) {
   f.on = true; f.x = frand(-40, 295); f.y = top ? frand(-30, -5) : frand(0, 255);
@@ -644,6 +655,8 @@ static void resetFlake(Flake &f, bool top) {
 }
 
 static void animSnow() {
+  if (!scratch(flakesP)) return;
+  Flake (&flakes)[56] = *flakesP;
   uint8_t n = 4 + Ps(0, 50) * 52;                       // aantal vlokken
   float R = Pr(1, 40, 3, 12), wind = Pr(2, 50, -60, 60);
   if (animFresh) for (auto &f : flakes) resetFlake(f, false);
@@ -683,7 +696,9 @@ static void animBreathWave() {
 // ---------------------------------------------------------------- 20 twinkelende sterren
 
 static void animTwinkle() {
-  static uint8_t tw[MAX_LEDS], twHue[MAX_LEDS];
+  static uint8_t (*twP)[MAX_LEDS] = nullptr, (*twHueP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(twP) || !scratch(twHueP)) return;
+  uint8_t (&tw)[MAX_LEDS] = *twP, (&twHue)[MAX_LEDS] = *twHueP;
   if (animFresh) memset(tw, 0, sizeof(tw));
   float keep = powf(10, -3 + 2.5f * Ps(1, 50));        // hoeveel er na 1 s over is
   uint16_t k = (uint16_t)(256.0f * powf(keep, animDt));
@@ -697,6 +712,11 @@ static void animTwinkle() {
     if (col == 1) { g = 190; b = 60; }                  // goud
     else if (col == 2) hsvF(accentHue, r, g, b);
     else if (col == 3) hsvF(twHue[i] << 8, r, g, b);
+    else if (col == 4) {                                // warm & koud door elkaar
+      float f = (twHue[i] >> 1) / 127.0f;
+      if (twHue[i] & 1) { r = 255; g = 130 + 100 * f; b = 20 + 140 * f; }   // amber .. warm wit
+      else { r = 80 + 120 * f; g = 140 - 20 * f; b = 255; }                  // ijsblauw .. violet
+    }
     float v = tw[i] / 255.0f;
     fbSet(i, baseCol[i][0] * bg + r * v, baseCol[i][1] * bg + g * v, baseCol[i][2] * bg + b * v);
   }

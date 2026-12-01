@@ -25,7 +25,7 @@ static const char *resetReasonText() {
   switch (esp_reset_reason()) {
     case ESP_RST_POWERON:   return "stroom aan";
     case ESP_RST_EXT:       return "resetknop";
-    case ESP_RST_SW:        return "herstart (software/update)";
+    case ESP_RST_SW:        return webpoolBootPanic ? "geheugen op (vangnet)" : "herstart (software/update)";
     case ESP_RST_PANIC:     return "crash";
     case ESP_RST_INT_WDT:   return "watchdog (interrupt)";
     case ESP_RST_TASK_WDT:  return "watchdog (taak)";
@@ -81,13 +81,13 @@ static String debugJson() {
   kv("heap_min", String(ESP.getMinFreeHeap()));
   kv("heap_block", String(ESP.getMaxAllocHeap()));
   kv("stack_free", String(uxTaskGetStackHighWaterMark(NULL)));
+  { String m; for (uint8_t k = 0; k < heapMarkN; k++) { m += k ? ", " : ""; m += heapMarkName[k]; m += '='; m += heapMarkVal[k]; } ks("heap_marks", m); }
+  ks("heap_bufs", "scene=" + String(scBufSize) + ", buren=" + String(nb ? (size_t)NUM_LEDS * sizeof(*nb) : 0) + ", animatiebuffers=" + String(scratchCount()));
   // opslag
   kv("sketch", String(cSketch));
   kv("sketch_free", String(cSketchFree));
   if (cNsOk) { kv("nvs_used", String(cNs.used_entries)); kv("nvs_total", String(cNs.total_entries)); }
-  uint8_t nOpts = cOpts, nFavs = 0;
-  for (auto &f : favs) if (f.mode != 255) nFavs++;
-  kv("opts_saved", String(nOpts)); kv("favs", String(nFavs)); kv("favs_max", String(NFAV));
+  kv("opts_saved", String(cOpts));
   String parts = "[";
   esp_partition_iterator_t it = esp_partition_find(ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, NULL);
   while (it) {
@@ -179,11 +179,11 @@ static String backupText() {
     free(b);
   };
   u8("mode"); u8("bright"); u16("speed"); u16("hue"); u16("show_s"); u16("sched_on"); u16("sched_off"); u16("maxma"); u16("psuw"); u8("volt"); u8("ledma");
-  bo("sched"); bo("newyear"); bo("showrand"); bo("txlow"); u32("favshow32");
+  bo("sched"); bo("newyear"); bo("showrand"); bo("txlow");
   bo("dim"); u16("dimfrom"); u16("dimto"); u8("dimpct"); i32("lat"); i32("lon");     // klok-extra's (clock.h)
   bo("sunon"); bo("sunoff"); i16("sunonofs"); i16("sunoffofs"); bo("wx"); bo("syncon"); u8("syncrole"); u8("syncgrp");
   if (prefs.isKey("showmask")) o += "u64 showmask " + String((uint32_t)(showMask >> 32)) + ":" + String((uint32_t)showMask) + "\n";
-  blob("map"); blob("favs"); blob("showorder"); blob("txt");
+  blob("map"); blob("showorder"); blob("txt");
   for (uint8_t m = 0; m < NUM_MODES; m++) blob(optKey(m).c_str());
   return o;
 }
@@ -200,6 +200,7 @@ static int restoreText(const String &body) {
     if (a < 0 || b < 0) continue;
     String type = line.substring(0, a), key = line.substring(a + 1, b), val = line.substring(b + 1);
     if (key == "ssid" || key == "pass" || key.length() > 15) continue;     // wifi blijft zoals het is
+    if (key == "favs" || key == "favshow" || key == "favshow32") continue;  // favorieten bestaan niet meer
     if (type == "u8") prefs.putUChar(key.c_str(), val.toInt());
     else if (type == "u16") prefs.putUShort(key.c_str(), val.toInt());
     else if (type == "u32") prefs.putULong(key.c_str(), strtoul(val.c_str(), NULL, 10));

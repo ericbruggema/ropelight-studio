@@ -2,7 +2,7 @@
 // Eén bron van waarheid is het tekstformaat (play 18 30, wait 0.5, repeat 3 { ... }, ...): parse() maakt er
 // blokken van, print() weer tekst. Statements worden pre-order genummerd (zoals de firmware), zodat
 // prog_at uit /api/status (of Sim.status()) de juiste blokken laat oplichten.
-// Gebruikt uit index.html: $, groups, ROLE_ANIMS, modeName, OPTS, optDefaultByte, favs, post, load;
+// Gebruikt uit index.html: $, groups, ROLE_ANIMS, modeName, OPTS, optDefaultByte, post, load;
 // uit design.js: dz, dzSub, dzFetch, loadDesign, importFile, modeOff, FX. Help-teksten: window.BLOCK_HELP (help.js).
 // Voor automatische opnames hebben knoppen vaste id's (#bxSave ...) en data-attributen (data-blk, data-cat, data-sid).
 "use strict";
@@ -107,12 +107,10 @@
   };
   const hex2 = b => (b & 255).toString(16).padStart(2, "0");
   const pad2 = n => String(n).padStart(2, "0");
-  const favList = () => (typeof favs !== "undefined" ? favs : []);
   const animName = m => plain(typeof modeName === "function" ? modeName(m) : "animatie " + m);
   const grpName = g => g === 255 ? "alles" : (dz.groups[g] ? dz.groups[g].name : "groep " + g);
   const sceneName = i => (dz.scenes[i] || {}).name || "scène " + i;
   const showName = i => (dz.shows[i] || {}).name || "show " + i;
-  const favName = i => (favList().find(f => f.i === i) || {}).name || "favoriet " + i;
   const fxDef = e => (typeof FX !== "undefined" && FX[e]) || ["effect " + e, "ksg"];
   const blockHelp = k => (window.BLOCK_HELP || {})[k] || "";
 
@@ -126,7 +124,9 @@
     "zeegolven", "zonsopkomst", "herfstbladeren", "onweer", "warp", "zwartgat", "pulsar", "caleidoscoop", "mieren", "botsautos",
     "vuurtoren", "stadionwave", "domino", "confetti", "glitterbal", "neonbord", "waterval", "bloei", "zandloper", "getijden",
     "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram", "tikkertje", "schilder", "doolhof",
-    "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst"];
+    "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst",
+    "kerstslinger", "stroboscoop", "praten", "mozaiek",
+    "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht"];
   let nid = 0;
   const mk = o => { o._id = ++nid; return o; };
   function reid(list) { list.forEach(n => { n._id = ++nid; if (n.kids) reid(n.kids); if (n.els) reid(n.els); }); return list; }
@@ -168,8 +168,7 @@
         if (kind === "group" && /^(all|alles|alle)$/i.test(v)) return 255;
         const list = kind === "mode" ? MODE_KEYS.map(name => ({name})) : kind === "group" ? dz.groups : kind === "scene" ? dz.scenes
           : kind === "show" ? dz.shows : null;
-        if (kind === "fav") { const f = favList().find(f => nameEq(f.name, v)); if (f) return f.i; }
-        else { const k = (list || []).findIndex(x => x && nameEq(x.name, v)); if (k >= 0) return k; }
+        { const k = (list || []).findIndex(x => x && nameEq(x.name, v)); if (k >= 0) return k; }
         err(tok, `onbekende ${what} '${v}'`);
       }
       return int(a, i, t, 0, 255, "een " + what);
@@ -249,8 +248,10 @@
           }
           return n;
         }
-        case "scene": case "fav": case "show":
-          return mk({t: w, i: ref(w, a, 0, t, {scene: "scène", fav: "favoriet", show: "show"}[w]), s: r1(num(a, 1, t, 0, 3600, "het aantal seconden"))});
+        case "fav":                                     // vervallen (favorieten bestaan niet meer): wordt "wacht"
+          return mk({t: "wait", s: r1(num(a, 1, t, 0, 3600, "het aantal seconden"))});
+        case "scene": case "show":
+          return mk({t: w, i: ref(w, a, 0, t, {scene: "scène", show: "show"}[w]), s: r1(num(a, 1, t, 0, 3600, "het aantal seconden"))});
         case "wait": return mk({t: w, s: r1(num(a, 0, t, 0, 3600, "het aantal seconden"))});
         case "trans": return mk({t: w, k: a[0] && /^(hard|zwart|mengen)$/i.test(a[0].v) ? ["hard", "zwart", "mengen"].indexOf(a[0].v.toLowerCase()) : int(a, 0, t, 0, 2, "de soort (0, 1 of 2)"), s: r1(a[1] ? num(a, 1, t, 0, 30, "de duur") : 1)});
         case "color": return mk({t: w, g: ref("group", a, 0, t, "groep"), c: hex6(a, 1, t)});
@@ -289,7 +290,7 @@
   function line(n) {
     switch (n.t) {
       case "play": return `play ${n.m} ${numStr(n.s)}` + (n.o ? " o=" + n.o.map(hex2).join("") + (n.mk ? " m=" + n.mk : "") : "") + (n.g !== 255 ? " g=" + n.g : "");
-      case "scene": case "fav": case "show": return `${n.t} ${n.i} ${numStr(n.s)}`;
+      case "scene": case "show": return `${n.t} ${n.i} ${numStr(n.s)}`;
       case "wait": return `wait ${numStr(n.s)}`;
       case "trans": return `trans ${n.k} ${numStr(n.s)}`;
       case "color": return `color ${n.g} ${n.c}`;
@@ -326,7 +327,7 @@
       const k = n.kids ? est(n.kids) : null;
       if (k && k.inf) inf = true;
       switch (n.t) {
-        case "play": case "fav": case "show": case "wait": s += n.s; break;
+        case "play": case "show": case "wait": s += n.s; break;
         case "scene": s += n.s || ((dz.scenes[n.i] || {}).cycle || 100) / 10; break;
         case "repeat": s += k.s * n.n; break;
         case "forever": s += k.s; inf = true; break;
@@ -348,7 +349,7 @@
   }
 
   // ------------------------------------------------------------------ soorten blokken
-  const CAT_OF = {play: "Afspelen", scene: "Afspelen", fav: "Afspelen", show: "Afspelen", wait: "Afspelen", trans: "Afspelen",
+  const CAT_OF = {play: "Afspelen", scene: "Afspelen", show: "Afspelen", wait: "Afspelen", trans: "Afspelen",
     color: "Licht", uncolor: "Licht", fx: "Licht", bright: "Licht", off: "Licht", clear: "Licht",
     set: "Tellen", add: "Tellen", ontap: "Starten"};
   const colorOf = n => CAT[n.t === "if" && VAR_CONDS.has(n.c.k) ? "Tellen" : CAT_OF[n.t] || "Besturing"];
@@ -362,7 +363,6 @@
     switch (n.t) {
       case "play": return `speel ${f(animName(n.m))} ${w(secTxt(n.s))}` + (n.g !== 255 ? ` op ${f(grpName(n.g))}` : "") + (n.o ? ' <span class="bxTag">eigen opties</span>' : "");
       case "scene": return `speel sc&egrave;ne ${f(sceneName(n.i))} ${w(n.s ? secTxt(n.s) : "1 rondje")}`;
-      case "fav": return `speel &#9733; ${f(favName(n.i))} ${w(secTxt(n.s))}`;
       case "show": return `speel show ${f(showName(n.i))} ${w(secTxt(n.s))}`;
       case "wait": return `wacht ${w(secTxt(n.s))}`;
       case "trans": return `overgang ${f(TRANS_N[n.k] || n.k)}` + (n.k ? ` ${w(secTxt(n.s))}` : "");
@@ -385,7 +385,7 @@
     }
     return H(n.t);
   }
-  const TITLE = {play: "speel animatie", scene: "speel scène", fav: "speel favoriet", show: "speel show", wait: "wacht", trans: "overgang",
+  const TITLE = {play: "speel animatie", scene: "speel scène", show: "speel show", wait: "wacht", trans: "overgang",
     color: "groep kleur", uncolor: "eigen kleur terug", fx: "effect", bright: "helderheid", off: "alles uit", clear: "alles weer normaal",
     stop: "stop de demo", set: "zet teller", add: "verhoog teller", repeat: "herhaal … keer", forever: "herhaal altijd", together: "tegelijk",
     random: "kies willekeurig één", do: "na elkaar", if: "als … dan", main: "bij start", tap: "bij tik op RopeLight"};
@@ -397,7 +397,6 @@
     Afspelen: [
       ["play", () => ({t: "play", m: 18, s: 30, o: null, g: 255})],
       ["scene", () => ({t: "scene", i: 0, s: 0}), () => dz.scenes.length ? "" : "nog geen scènes"],
-      ["fav", () => ({t: "fav", i: (favList()[0] || {i: 0}).i, s: 30}), () => favList().length ? "" : "nog geen favorieten"],
       ["show", () => ({t: "show", i: 0, s: 120}), () => dz.shows.length ? "" : "nog geen shows"],
       ["wait", () => ({t: "wait", s: 1})],
       ["trans", () => ({t: "trans", k: 2, s: 1})]],
@@ -930,10 +929,6 @@
         fRange(box, "Hoe lang", "bsDur", 0, 600, 1, n.s, x => x ? secTxt(x) : "1 rondje", v => upd(() => { n.s = v; }));
         note("0 = de scène speelt precies één keer rond.");
         break;
-      case "fav":
-        fSelect(box, "Favoriet", "bsFav", favList().map(f => [f.i, f.name]).concat(favList().some(f => f.i === n.i) ? [] : [[n.i, favName(n.i)]]), n.i, v => upd(() => { n.i = +v; }));
-        fRange(box, "Hoe lang", "bsDur", 1, 600, 1, n.s, durFmt, v => upd(() => { n.s = Math.max(1, v); }));
-        break;
       case "show":
         fSelect(box, "Show", "bsShow", dz.shows.map((s, i) => [i, s.name]).concat(n.i < dz.shows.length ? [] : [[n.i, showName(n.i)]]), n.i, v => upd(() => { n.i = +v; }));
         fRange(box, "Hoe lang", "bsDur", 1, 3600, 1, n.s, durFmt, v => upd(() => { n.s = Math.max(1, v); }));
@@ -1031,7 +1026,7 @@
     while (base.length < 12) base.push(0);
     if (!sheet || sheet.id !== id || n.m !== m || !box.isConnected) return;
     box.innerHTML = `<h3>Opties van ${H(animName(m))}</h3><p class="muted" style="font-size:12.5px;margin:0 0 4px" id="bsOptNote">${n.o
-      ? "Dit blok heeft eigen opties." : "Nu zoals bij Spelen ingesteld. Verander je iets, dan krijgt dit blok eigen opties."}</p>`;
+      ? "Dit blok heeft eigen opties." : "Nu zoals bij Demo's ingesteld. Verander je iets, dan krijgt dit blok eigen opties."}</p>`;
     const set = (k, v) => upd(() => { if (!n.o) n.o = base.slice(0, 12); n.o[k] = +v & 255; base[k] = +v & 255; $("bsOptNote").textContent = "Dit blok heeft eigen opties."; });
     defs.forEach((o, k) => {
       const [name, type, , extra] = o, v = base[k], d = document.createElement("div"); d.className = "opt";
@@ -1058,7 +1053,7 @@
     });
     if (n.o) {
       const b = document.createElement("button"); b.className = "btn"; b.id = "bsOptReset"; b.type = "button"; b.style.width = "100%"; b.style.marginTop = "6px";
-      b.textContent = "Opties zoals bij Spelen"; b.onclick = () => upd(() => { n.o = null; }, true);
+      b.textContent = "Opties zoals bij Demo's"; b.onclick = () => upd(() => { n.o = null; }, true);
       box.appendChild(b);
     }
   }
@@ -1186,7 +1181,7 @@
     if (ed && !devRunning(s)) ed.runCode = null;
     if (ed && visible()) applyRun();
     else if (!ed && visible() && was !== now) renderList();
-    if (was !== now && typeof curGroup !== "undefined" && curGroup === -4 && typeof showGroup === "function") showGroup(-4);   // Spelen -> Demo's
+    if (was !== now && typeof curGroup !== "undefined" && curGroup === -4 && typeof showGroup === "function") showGroup(-4);   // Demo's -> Demo's
   };
   // drawBar (index.html) roept dit aan na het tekenen: speelt er een demo, dan tonen we die
   window.progBar = s => {
@@ -1214,7 +1209,7 @@
       "Demo's maak en bewerk je bij Maken &rarr; Demo's.</p>" + (playing !== null ? '<button class="btn" id="prgStopAnim" style="width:100%">&#9632; Demo stoppen</button>' : "");
     if ($("prgStopAnim")) $("prgStopAnim").onclick = stopDev;
   };
-  document.querySelectorAll("nav button, #dSeg button").forEach(b => b.addEventListener("click", () => setTimeout(syncBody, 0)));
+  document.querySelectorAll("nav button[data-t], #dSeg button").forEach(b => b.addEventListener("click", () => setTimeout(syncBody, 0)));
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && sheet) { closeSheet(true); return; }
     if (!ed || !visible() || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;

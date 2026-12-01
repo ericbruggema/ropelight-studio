@@ -3,7 +3,7 @@
 > Top, middelpunt en focus zijn de rollen van groepen in het actieve ontwerp (zie ONTWERP.md). Bij de kerstman: top = muts en bolletje, middelpunt = buik, focus = gezicht.
 
 Het optiesysteem zoals het in de firmware zit. Elke animatie krijgt **12 vakjes** van 1 byte (eerst 10;
-de Stuiterbal heeft er 11 nodig). De webpagina bepaalt hoe een vakje eruitziet:
+de Stuiterbal heeft er 12 nodig). De webpagina bepaalt hoe een vakje eruitziet:
 
 | Teken | Soort | Waarde |
 |---|---|---|
@@ -28,7 +28,7 @@ knop met naam, ook te kiezen in de show.
 | Ho-ho-ho | Aantal ho's (N 1–5) · Pauze (S) · Top doet mee (A) · Kracht (S) |
 | Hartslag | Slagen per minuut (S 40–160) · Gloed (S) · Rest gedimd (S) · Kleur hart (C) |
 | Ademgolf | Tempo (S) · Richting (K: omlaag/omhoog/vanuit midden) · Diepte (S) · Golflengte (S) |
-| Twinkel | Aantal (S) · Uitdoven (S) · Achtergrond (S) · Kleur sterretjes (K: wit/goud/accent/willekeurig) |
+| Twinkel | Aantal (S) · Uitdoven (S) · Achtergrond (S) · Kleur sterretjes (K: wit/goud/accent/willekeurig/warm & koud) |
 
 ## Winter
 | Animatie | Opties |
@@ -49,7 +49,7 @@ knop met naam, ook te kiezen in de show.
 | Vuurrad | Aantal armen (N 2–8) · Draaisnelheid (S) · Brandduur (S) · Richting (K) · Kleuren (K: regenboog/vuur/accent) · **Bereik: tot de rand of verder** (S) |
 | Vuurwerkshow | Hoeveelheid (S) · Grote klappers (A) · Grootte (S) · Kleuren (K, incl. willekeurig) · Silhouet (S) · **Willekeurige tijden** (A) · **Fonkels** (S) |
 | Vuur | Vlamhoogte (S) · Onrust (S) · Soort (K: rood/blauw gas/groen/regenboog) · Vonken omhoog (A) |
-| Bliksem | Hoe vaak (S) · Vertakkingen (S) · Naflikkeren (A) · Regen tussendoor (A) · Kleur flits (K: wit/blauw/paars) |
+| Bliksem | Hoe vaak (S) · Vertakkingen (S) · Naflikkeren (A) · Regen tussendoor (A) · Kleur flits (K: wit/blauw/paars) · Gerommel min (S) · Narommelen min (S) · Gerommel max (S) · Narommelen max (S) · Startplek (K: bovenkant/overal; elke flits ergens anders) · Zigzag (S, hoe ver opzij per stap) · Lengte (S, 20–100% van de hoogte) |
 
 ## Kleur
 | Animatie | Opties |
@@ -58,7 +58,7 @@ knop met naam, ook te kiezen in de show.
 | Lavalamp | Aantal klodders (N 2–8) · Grootte (S) · Palet (K: regenboog/warm/koud/kerst) · Achtergrondkleur (C) |
 | Plasma | Schaal (S) · Palet (K: regenboog/vuur/ijs/kerst) · Onrust (S) · Helderheid (S) |
 | Kleurenwiel | Middelpunt (K: focus/middelpunt-rol/midden van de kaart) · Richting (K) · Aantal rondes (N 1–4) · Uitdoven naar buiten (S) |
-| Discobal | Aantal vlekjes (S) · Grootte (S) · Draaisnelheid (S) · Alleen wit (A) |
+| Discobal | Aantal vlekjes (S, 6–60) · Grootte (S) · Draaisnelheid (S) · Alleen wit (A) · Vullen van (S, kleinste baan) · Vullen tot (S, grootste baan; 100% = verste led) · Richting (K) · Achtergrond (S) |
 | Spotlicht | Grootte (S) · Blijft op gezicht (A) · Spotkleur (K: eigen/wit/accent) · Twee spots (A) |
 | Kleurverf | Kwastsnelheid (S) · Volgorde (K: eigen/accent/regenboog/willekeurig) · Witte flits (A) · Kwastlengte (S) |
 
@@ -70,7 +70,7 @@ knop met naam, ook te kiezen in de show.
 | Stuiterlijnen | Lijndikte (S) · Aantal lijnen (N 1–4) · Kruispunt wit (A) · Spoor (S) · **Snelheid** (S) · **Kleuren** (K, incl. willekeurig) · **Willekeurige richtingen** (A) |
 | Radar | Bundelbreedte (S) · Middelpunt (K) · Achtergrond (S) · Blips (A) · **Kleur** (K, incl. willekeurig) · **Snelheid** (S) |
 | Scanner | Bandbreedte (S) · Richting (K: omlaag/omhoog/links-rechts) · Bandkleur (K: wit/accent) · Pauze (S) · **Snelheid** (S) |
-| Stuiterbal | Hoogte (S) · Stuiterkracht (S) · Aantal (N 1–5) · Grootte (S) · Kleur (K) · Spoor (S) · Richting (K) · Zwaartekracht (S) · Kerstman op achtergrond (A) · Flits bij stuit (A) · **Aan het eind: blijven liggen / opnieuw** (K) |
+| Stuiterbal | Vullen tot (S, hoogte) · Stuiterkracht (S) · Aantal (N 1–5) · Grootte (S) · Kleur (K) · Spoor (S) · Richting (K: links-rechts/rechts-links/heen en weer/**willekeurige plek**, standaard) · Zwaartekracht (S) · Kerstman op achtergrond (A) · Flits bij stuit (A) · **Aan het eind: opnieuw / blijven liggen** (K) · Vullen van (S, laagste valhoogte bij willekeurige plek) |
 | Meteoren | Hoeveel (S) · Staartlengte (S) · Richting (K, incl. willekeurig) · Grootte (S) · Kleur (K) · **Snelheid** (S) · **Inslag met explosie** (A) |
 | Ruitenwisser | Zwaaihoek (S) · Aantal wissers (N 1–2) · Scharnier (K: top/middelpunt-rol/midden onder) · Snelheid (S) · Kleur (K) · **Lengte tot voorbij de rand** (S) |
 | Explosie | Middelpunt (K: middelpunt-rol/focus/willekeurig) · Ringdikte (S) · Pauze (S) · Alleen naar buiten (A) · **Kleur** (K) · **Snelheid** (S) |
@@ -102,7 +102,7 @@ knop met naam, ook te kiezen in de show.
 | Animatie | Opties |
 |---|---|
 | Vuurvliegjes | Aantal (S) · Grootte (S) · Knippertempo (S) · Kleur (C, standaard geelgroen) · Ontwerp zichtbaar (S) |
-| Golven aan zee | Golftempo (S) · Bereik (S) · Richting (K: van links/van rechts/van onder/van boven) · Schuim (S) · Waterkleur (C) |
+| Golven aan zee | Golftempo (S) · Vullen tot (S, verste golfrand) · Richting (K: van links/van rechts/van onder/van boven) · Schuim (S) · Waterkleur (C) · Vullen van (S, laagste stand) |
 | Zonsopkomst | Duur zonsopkomst (S, 10–180 s) · Vasthouden (S, 0–60 s) · Daarna (K: opnieuw/blijven staan/zonsondergang) · Zon zichtbaar (A) · Helderheid (S) |
 | Herfstbladeren | Hoeveelheid (S) · Grootte (S) · Valsnelheid (S) · Wind (S, 50% = geen) · Ontwerp zichtbaar (S) |
 | Onweer op afstand | Hoe vaak (S) · Grootte wolk (S) · Kleur flits (K: wit/blauw/paars/oranje) · Helderheid (S) · Wolken zichtbaar (S) |
@@ -115,9 +115,9 @@ knop met naam, ook te kiezen in de show.
 | Vuurtoren | Draaisnelheid (S) · Bundelbreedte (S) · Gloed rest (S) · Draaipunt (K: middelpunt-rol/top/midden van de kaart) · Kleur (K: warm wit/wit/accent/eigen kleuren) |
 | Stadionwave | Snelheid (S) · Breedte golf (S) · Richting (K: links-rechts/rechts-links/heen en weer) · Kleur (K: eigen/regenboog/accent/wit) · Opstaan in de hoogte (A) |
 | Domino | Valsnelheid (S) · Opzetten (K: terug lopen/vanaf het begin/alles tegelijk) · Kleur (K: eigen/accent/regenboog/wit) · Liggend zichtbaar (S) · Versnellen (A) |
-| Confetti-kanon | Aantal deeltjes (S) · Kracht (S) · Waaierbreedte (S) · Kanon (K: onder midden/middelpunt-rol/links en rechts/willekeurig) · Pauze (S, 0,3–5 s) |
+| Confetti-kanon | Aantal deeltjes (S) · Kracht (S) · Waaierbreedte (S) · Kanon (K: onder midden/middelpunt-rol/links en rechts/willekeurig) · Pauze (S, 0,3–5 s) · Vullen van (S) · Vullen tot (S): hoogte waartoe de papiertjes komen, per papiertje willekeurig daartussen |
 | Glitterbal | Hoeveelheid glitter (S) · Basiskleur (K: eigen kleuren/eigen kleur/accent) · Eigen kleur (C) · Basis helderheid (S) · Glitterduur (S) |
-| Neonbord | Tussentijd (S) · Flikkeren (S: hoe lang een deel start) · Aan blijven (S, 1–20 s) · Kleuren (K: eigen/neon roze/neon blauw/regenboog per deel) · Delen zonder groepen (N 2–16: gelijke stukken strip als het ontwerp geen groepen heeft) |
+| Neonbord | Tussentijd (S) · Flikkeren (S: hoe lang een deel start) · Aan blijven (S, 1–20 s) · Kleuren (K: eigen/neon roze/neon blauw/regenboog per deel) · Delen zonder groepen (N 2–16: gelijke stukken strip als het ontwerp geen groepen heeft) · Haperen (S: 0 = nooit, anders gemiddeld om de 30–4 s één deel dat 1x knippert, een paar keer knippert, even lang uit gaat of flakkert; wanneer en welk deel is willekeurig) |
 
 ## Reeks 5 (modus 69–88)
 > Op het tabblad Spelen: **Natuur** (69, 70, 72), **Techniek** (71, 73–78), **Spel** (79–83) en **Feest** (84–88). Middelpunt (K) werkt zoals bij reeks 4.
@@ -158,3 +158,28 @@ knop met naam, ook te kiezen in de show.
 | Pasen (87) | Aantal eieren (S) · Grootte (S) · Levensduur (S) · Streepjes (A) · Achtergrond (S) |
 | Koningsdag (88) | Golfsnelheid (S) · Vlag om de … (S 4–40 s) · Vlaggrootte (S) · Golflengte (S) |
 | Tekstscroller (89) | Snelheid (S) · Beweging (naar links / naar rechts / stil in het midden) · Grootte (passend / 1×–4×) · Stijl (normaal / vet / cursief / vet en cursief) · Kleur (eigen / regenboog / per letter / rood-groen) · Eigen kleur (C) · Achtergrond (S) · Glinsteren (A) · Tekst (K: Tekst 1–8, vakje 8). Elk ontwerp heeft **8 teksten** (regels `text=k\|…` in het ontwerpbestand); de optie *Tekst* kiest welke, dus een demo-blok, favoriet of scènelaag kan een eigen tekst spelen. Tekst 1 zonder eigen regel = de oude ene tekst (NVS `txt`). De tekst zelf: `GET /api/text?k=0..7` → `{"txt","slot","texts":[8],"max":120}`, `POST /api/text?k=&t=` (max. 120 bytes); opslaan start een lopende show niet opnieuw. Met `\|` scheid je teksten die om de beurt komen. Vervangers: `%tijd%` `%datum%` `%dag%` `%maand%` `%jaar%` `%kerst%` (dagen tot kerst) `%nieuwjaar%` `%naam%` (ontwerp) `%hart%` `%ster%` `%boom%` `%temp%` (bv. `8°`) `%weer%` (zonnig, half bewolkt, bewolkt, mist, motregen, regen, sneeuw, buien, sneeuwbuien, onweer); die laatste twee alleen met *Weer* aan (Instellen), anders `?`. Eigen 5×7-lettertype (tools/make_font.py → font5x7.h); op een raster is elke tekstpixel precies één led. |
+
+## Reeks 6 (modus 90–109)
+
+| Animatie | Opties |
+|---|---|
+| Kerstslinger (90) | Snelheid (S) · Richting (K: langs de strip/omlaag/omhoog/links-rechts/vanuit midden) · Golflengte (S) · Twinkels (S) · Palet (K: kerst/rood-wit/rood-groen/goud-wit) · Overgang (K: vloeiend/blokken) |
+| Stroboscoop (91) | Tempo (S) · Flitsen per reeks (N 1–8) · Pauze (S, 0,3–5 s) · Kleur (K: wit/accent/regenboog/eigen kleuren) · Waar (K: alles/willekeurig kwart/om en om links-rechts) · Willekeurige pauze (A) · Flitsduur (S). Nooit sneller dan ~8 flitsen per seconde |
+| Praten (92) | Kleur (C) · Bereik (S) · Spreektempo (S) · Pauzes (S) · Middelpunt (K: focus/middelpunt/midden figuur) · Vorm (K: cirkel/liggende balk/staande balk) · Balkdikte (S) · Ontwerp zichtbaar (A) |
+| Mozaïek (93) | Aantal vlakken (N 3–40) · Hoe vaak wisselen (S) · Overgang (K: vloeiend/springen) · Kleuren (K: willekeurig/kerst/pastel/tinten accent) · Vakken (K: vlakken/groepen/losse leds) · Voegen (A) · Vlakken schuiven (A) |
+| Sneeuwbol (94) | Hoeveelheid (S) · Schudden om de … s (S) · Schudkracht (S) · Valsnelheid (S) · Sneeuwkleur (K: wit/goud/zilverblauw/glitter regenboog) · Achtergrond (S) · Blijft liggen (A) |
+| Ouderwetse lampjes (95) | Lampafstand (S) · Lampgrootte (S) · Tempo (S) · Hoeveel tegelijk aan (S) · Kleurenset (K: klassiek/warm wit/pastel/accent) · Nagloeien (S) · Plaatsing (K: langs de strip/over het vlak) · Haperende lamp (A) |
+| Oplossen (96) | Snelheid (S) · Kleur (K: regenboog per ronde/willekeurig per led/accent/kerst/ontwerpkleuren) · Pauze vol (S) · Pauze leeg (S) · Korrels (K: losse leds/klontjes) · Zacht overgaan (A) · Leegmaken (K: naar zwart/meteen volgende kleur) |
+| Ogen in het donker (97) | Aantal paren (N 1–8) · Hoe vaak (S) · Oogafstand/grootte (S) · Knipperen (A) · Kleur (K: kattenogen geel/groen/rood/wit/accent) · Achtergrond (S) · Hoe lang open (S) |
+| Zeepbellen (98) | Aantal (N 1–16) · Grootte van (S) · Grootte tot (S) · Stijgsnelheid (S) · Wiebelen (S) · Glans (K: regenboog/zilver/accent) · Knappen (A) · Vullen van (knaphoogte) (S) · Vullen tot (knaphoogte) (S) |
+| Wolken (99) | Palet (K: pastel/avondrood/kerst/tinten accent) · Windrichting (K: naar rechts/naar links/omhoog/omlaag/schuin) · Windsnelheid (S) · Wolkgrootte (S) · Contrast (donkere gaten) (S) · Helderheid (S) |
+| Dansende schaduwen (100) | Aantal vlekken (N 2–10) · Grootte (S) · Snelheid (S) · Kleuren (K: warm/regenboog/eigen kleuren/accent) · Achtergrond (S) · Omgekeerd (donkere schaduwen) (A) |
+| Popcorn (101) | Hoeveelheid (S) · Vullen van (hoogte) (S) · Vullen tot (hoogte) (S) · Zwaartekracht (S) · Kleur (K: popcorn/regenboog/accent) · Korrelgrootte (S) · Pan zichtbaar (A) |
+| Game of Life (102) | Rastergrootte (N 8–48) · Tempo (S) · Kleur (K: leeftijd/regenboog/accent/groen) · Nagloeien (S) · Startdichtheid (S) · Opnieuw na stilstand (A) |
+| Verkeerslicht (103) | Groentijd (S) · Oranjetijd (S) · Roodtijd (S) · Indeling (K: banden boven-onder/banden links-rechts/drie lampen) · Knipperend oranje (nachtstand) (A) · Groen knippert voor oranje (A, standaard uit) · Achtergrond (uit-lampen) (S) |
+| Julia-fractal (104) | Snelheid (S) · Zoom (S) · Detail (S) · Palet (K: vuur/ijs/regenboog/accent) · Draaien (A) · Kleuren laten lopen (S) |
+| Lissajous (105) | Snelheid (S) · Spoorlengte (S) · Verhouding (K: 1:2/2:3/3:4/3:5/wisselend) · Lijndikte (S) · Kleur (K: regenboog langs het spoor/accent/wit) · Aantal punten (N 1–3) |
+| DNA-spiraal (106) | Draaisnelheid (S) · Windingen (S) · Breedte (S) · Kleur streng 1 (C) · Kleur streng 2 (C) · Sporten (A) · Richting (K: staand/liggend) |
+| Schotse ruit (107) | Palet (K: kerst rood-groen/blauw-groen/rood-zwart/tinten accent) · Ruitgrootte (S) · Schuifsnelheid (S) · Richting (K: schuin/horizontaal/stil) · Weefstructuur (A) |
+| Zonnestralen (108) | Middelpunt (K: focus/middelpunt/midden figuur) · Aantal stralen (N 3–24) · Draaisnelheid (S) · Straalbreedte (S) · Kleur (K: regenboog/warm/kerst/accent) · Pulseren (S) · Vullen tot (S) |
+| TV-licht (109) | Hoe vaak scènewissel (S) · Flakkeren (S) · Kleurtint (K: koel/warm/kleurrijk) · Licht vanaf (K: links/rechts/onder/overal) · Helderheid (S) |

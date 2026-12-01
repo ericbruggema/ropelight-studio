@@ -240,7 +240,8 @@ static void scenesGroupRemoved(uint8_t g) {
 }
 
 // ---- afspelen
-static uint8_t *scBuf = nullptr;          // per laag: beeld (3 bytes/led) + x en y (2 bytes/led)
+static uint8_t *scBuf = nullptr;          // per laag een beeld (3 bytes/led); uitgerekte lagen ook eigen x en y (2 bytes/led)
+static uint8_t *scLX[MAX_LAYERS], *scLY[MAX_LAYERS];   // coördinaten per laag (anders animX/animY zelf)
 static size_t scBufSize = 0;
 static int8_t scBufFor = -1;              // voor welke scène de buffers klaarstaan (PREVIEW_SCENE = voorbeeld)
 static uint32_t scStart = 0, lStart[MAX_LAYERS];
@@ -256,18 +257,25 @@ static bool prepareScene(int8_t s) {
   const Scene *scp = s == PREVIEW_SCENE ? &previewScene : s == PROG_SCENE ? &progScene : (s >= 0 && s < numScenes ? &scenes[s] : nullptr);
   if (!scp) return false;
   const Scene &sc = *scp;
-  size_t need = (size_t)max<uint8_t>(sc.nl, 1) * NUM_LEDS * 5;
+  auto stretched = [&](const Layer &L) { return L.stretch && L.group < numGroups; };
+  uint8_t ns = 0;
+  for (uint8_t k = 0; k < sc.nl; k++) if (stretched(sc.l[k])) ns++;
+  size_t need = ((size_t)max<uint8_t>(sc.nl, 1) * 3 + (size_t)ns * 2) * NUM_LEDS;
   if (need > scBufSize) {
     free(scBuf); scBuf = (uint8_t *)malloc(need);
     scBufSize = scBuf ? need : 0;
     if (!scBuf) { LOG("scène: geen geheugen voor %u lagen\n", sc.nl); scFailed = true; return false; }
   }
   memset(scBuf, 0, need);
+  uint8_t *coords = scBuf + (size_t)max<uint8_t>(sc.nl, 1) * NUM_LEDS * 3;
   for (uint8_t k = 0; k < sc.nl; k++) {
     const Layer &L = sc.l[k];
-    uint8_t *cx = scBuf + (size_t)k * NUM_LEDS * 5 + NUM_LEDS * 3, *cy = cx + NUM_LEDS;
+    scLX[k] = animX; scLY[k] = animY;
+    if (!stretched(L)) continue;
+    uint8_t *cx = coords, *cy = coords + NUM_LEDS;
+    coords += (size_t)NUM_LEDS * 2;
     memcpy(cx, animX, NUM_LEDS); memcpy(cy, animY, NUM_LEDS);
-    if (!L.stretch || L.group >= numGroups) continue;
+    scLX[k] = cx; scLY[k] = cy;
     uint8_t x0 = 255, x1 = 0, y0 = 255, y1 = 0;            // groep uitrekken naar 0..255
     for (uint16_t i = 0; i < NUM_LEDS; i++)
       if (inGroup(L.group, i)) { x0 = min(x0, mapX[i]); x1 = max(x1, mapX[i]); y0 = min(y0, mapY[i]); y1 = max(y1, mapY[i]); }
@@ -617,8 +625,8 @@ static void animScene() {
     bool fresh = keepFresh || !lActive[k];
     if (fresh) lStart[k] = animMs;
     lActive[k] = true;
-    uint8_t *buf = scBuf + (size_t)k * NUM_LEDS * 5;
-    curX = buf + NUM_LEDS * 3; curY = curX + NUM_LEDS;
+    uint8_t *buf = scBuf + (size_t)k * NUM_LEDS * 3;
+    curX = scLX[k]; curY = scLY[k];
     if (L.kind == 1) {
       if (!layerAnimOk(L.src)) continue;
       memcpy(fb, buf, NUM_LEDS * 3);                    // eigen beeld terug (sporen, deeltjes)

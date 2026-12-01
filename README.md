@@ -22,7 +22,7 @@ In het kort:
   zet het in een show of op vaste tijden.
 - **Simulatie in de browser**: dezelfde firmware als WebAssembly in je telefoon. Probeer een ander ontwerp, terwijl
   RopeLight gewoon doorspeelt.
-- **89 animatiemodi** (0–88) in groepen, plus eigen **scènes** (lagen, stappen, paletten) en **shows**.
+- **109 animatiemodi** (0–88 en 90–109) in groepen, plus eigen **scènes** (lagen, stappen, paletten) en **shows**.
 - **Eigen ontwerpen** voor elke vorm, tot **1000 leds**, ook rasters/ledmatrixen en
   **simulatie-ontwerpen** die alleen in het voorbeeld spelen.
 - **Eigen led-driver**: asynchrone RMT, 3 bytes per led, maximaal ~66 beelden per seconde op 516 leds.
@@ -127,12 +127,8 @@ Bij **Maken &rarr; Demo's** bouw je een demo door blokken te stapelen. Tik een b
 op de witte lijn. Tik een blok om het in te stellen. &#9654;&#128065; speelt de demo in de simulatie,
 &#9654;&#128161; op RopeLight zelf, en het blok dat speelt licht op.
 
-| Eenvoudig: *Eerste demo* (1,5 min) | Uitgebreid: *Avondshow* (2,5 min) |
-|---|---|
-| <a href="docs/video/demo-1-eerste-demo.mp4"><img src="docs/video/demo-1-eerste-demo.gif" width="260" alt="Eerste demo, stap voor stap"></a> | <a href="docs/video/demo-2-avondshow.mp4"><img src="docs/video/demo-2-avondshow.gif" width="260" alt="Avondshow, stap voor stap"></a> |
-| herhaal 3 keer: Sneeuw, de muts rood, wacht, Regenboog | herhaal altijd, overgang mengen, kies willekeurig, de muts knippert, als kans 30% vuurwerk, bij tik een bliksem |
-
-De gifs zijn versneld; klik voor de video op normale snelheid.
+Uitlegvideo's (promo, eerste demo, oud en nieuw, raster 25&times;25) per apparaat staan in `docs/video/<apparaat>/`;
+ze worden gemaakt met `python tools/record_demos.py` (zie [docs/VIDEO_PLAN.md](docs/VIDEO_PLAN.md)).
 
 | Soort | Blokken |
 |---|---|
@@ -270,6 +266,7 @@ aan staat. De gekozen modus, de helderheid en de ontwerpen blijven bewaard na ee
 | 51 scène | speelt de gekozen scène van het ontwerp |
 | 52–88 | nog 37 animaties in de groepen **Natuur** (o.a. vuurvliegjes, waterval, getijden), **Ruimte** (warp, zwart gat, pulsar), **Techniek** (zandloper, hartmonitor, laserscan, glitch, hologram), **Spel** (mieren, domino, tikkertje, doolhof, memory) en **Feest** (stadionwave, confetti, Valentijn, Halloween, Pasen, Koningsdag). Zie [OPTIES.md](OPTIES.md) |
 | 89 | **Tekstscroller**: 8 eigen teksten per ontwerp (optie *Tekst* kiest welke; ook `%tijd%`, `%datum%`, `%kerst%`, `%temp%`, `%weer%` …), vet/cursief, 1×–4×. Het mooist op een raster zoals 100x10 |
+| 90–109 | nog 20 animaties: **Kerstslinger**, **Stroboscoop**, **Praten**, **Mozaïek**, **Sneeuwbol**, **Ouderwetse lampjes**, **Oplossen**, **Ogen in het donker**, **Zeepbellen**, **Wolken**, **Dansende schaduwen**, **Popcorn**, **Game of Life**, **Verkeerslicht**, **Julia-fractal**, **Lissajous**, **DNA-spiraal**, **Schotse ruit**, **Zonnestralen** en **TV-licht**. Zie [OPTIES.md](OPTIES.md) |
 
 Op de webpagina staan de animaties in groepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur,
 Ruimte, Techniek, Spel, Feest, Overig). Bij **Instellen → Animatiegroepen** zet je groepen uit
@@ -367,14 +364,16 @@ opties*. Met **Standaard** zet je ze terug. Wat elke optie doet staat in [OPTIES
 - Opslag: per animatie 14 bytes in het flashgeheugen (`o<modus>`), alleen aangepaste vakjes tellen.
 - In de code: `P(k, standaard)`, `Ps(k, %)`, `Pr(k, %, laag, hoog)`, `Pb(k, aan)` in `options.h`.
   De namen en standaardwaarden voor de webpagina staan in `web/opts.js` (volgorde = `k`).
-- **Favorieten** (max 12): *Bewaar als favoriet* slaat een animatie met zijn opties op onder een
-  naam. Ze staan bij Spelen onder *Favorieten* en kunnen ook in een show (Maken → Shows).
+- **Even tonen**: iets tijdelijk op RopeLight spelen terwijl er een show loopt; daarna gaat de show
+  verder bij hetzelfde onderdeel (zie hieronder). Favorieten bestaan niet meer (een oude demoregel
+  `fav i s` wordt gewoon wachten).
 - **Pac-Man en Snake** lopen over een buren-netwerk (de dichtstbijzijnde leds, ook op een
   andere slang) en slaan af op kruispunten.
 
-API: `GET /api/opts?m=N`, `POST /api/opts?m=N&k=K&v=V` (of `&reset=1`), `GET /api/favs`,
-`POST /api/fav/save?m=N&name=..`, `/api/fav/play?i=`, `/api/fav/del?i=`
-(`/api/fav/show?i=&on=` is van de oude show en wordt door de pagina niet meer gebruikt).
+API: `GET /api/opts?m=N`, `POST /api/opts?m=N&k=K&v=V` (of `&reset=1`).
+Even tonen: `&peek=SEC` op `POST /api/mode`, `/api/scene/play`, `/api/showdef/play` en `/api/prog/play`
+(1..36000 seconden, `0` = tot je stopt), `POST /api/peek/stop` = meteen terug. De status heeft dan
+`peek_left` (seconden, -1 = tot je stopt), `peek_what`, `peek_back` en `peek_pos` (showonderdeel, 1-based, of 0).
 
 **Programma-indeling:** sinds 27-11-2026 *Minimal SPIFFS* (1,9 MB programma). Compileren met
 `esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs`.

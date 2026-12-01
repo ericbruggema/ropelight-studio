@@ -34,7 +34,9 @@ static void firePalette(uint8_t h, uint8_t kind, float &r, float &g, float &b) {
 }
 
 static void animFire() {
-  static uint8_t heat[FIRE_H][FIRE_W];
+  static uint8_t (*heatP)[FIRE_H][FIRE_W] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(heatP)) return;
+  uint8_t (&heat)[FIRE_H][FIRE_W] = *heatP;
   struct Spark { float x, y; bool on; };
   static Spark sparks[6];
   if (animFresh) { memset(heat, 0, sizeof(heat)); for (auto &s : sparks) s.on = false; }
@@ -75,7 +77,7 @@ static void animFire() {
 // ---------------------------------------------------------------- 25 bliksem
 
 static void animLightning() {
-  static uint16_t path[90];
+  static uint16_t path[160];
   static uint8_t len = 0;
   static float age = 99, next = 1, rumbleT = 0, rumbleLen = 1, sheetT = 0, sheetX = 128;
   struct Drop { float x, y; };
@@ -90,24 +92,36 @@ static void animLightning() {
   if ((next -= animDt) <= 0) {                         // nieuwe flits: van boven naar beneden
     len = 0; age = 0; next = every * frand(0.5f, 1.5f);
     rumbleT = rumbleLen = frand(nMin, nMax);           // daarna rommelt het een tijd na
-    uint16_t cur = 0; uint8_t topY = 255;
-    for (uint8_t tries = 0; tries < 40; tries++) {     // willekeurig een van de hoogste leds
-      uint16_t cc = esp_random() % NUM_LEDS;
-      if (posY(cc) < topY) { topY = posY(cc); cur = cc; }
+    // Start: bovenkant = de hoogste led rond een willekeurige plek in de breedte; overal = een willekeurige led
+    uint16_t cur = esp_random() % NUM_LEDS;
+    if (P(9, 0) == 0) {
+      int rx = esp_random() % 256, best = 9999;
+      for (uint16_t i = 0; i < NUM_LEDS; i++) {
+        int sc = posY(i) + 3 * abs((int)posX(i) - rx);
+        if (sc < best) { best = sc; cur = i; }
+      }
     }
+    int zig = (int)Pr(10, 40, 6, 34);                  // hoe ver hij per stap opzij mag
+    int stopY = posY(cur) + (int)(Pr(11, 100, 0.2f, 1.0f) * 256);   // lengte (vullen tot)
     uint16_t heads[3] = {cur, 0, 0}; uint8_t nh = 1;
     path[len++] = cur;
-    for (uint8_t step = 0; step < 40 && len < 90; step++) {
-      for (uint8_t h = 0; h < nh && len < 90; h++) {
-        uint16_t cands[16]; uint8_t n = 0, cy = posY(heads[h]), cx = posX(heads[h]);
-        for (uint16_t i = 0; i < NUM_LEDS && n < 16; i++) {
+    for (uint8_t step = 0; step < 60 && len < 160; step++) {
+      for (uint8_t h = 0; h < nh && len < 160; h++) {
+        // willekeurig kiezen uit ALLE leds net eronder (niet steeds de eerste paar in de lijst)
+        uint16_t pick = 0xFFFF, pick2 = 0xFFFF, n = 0; int cy = posY(heads[h]), cx = posX(heads[h]);
+        if (cy >= stopY) continue;
+        for (uint16_t i = 0; i < NUM_LEDS; i++) {
           int dx = (int)posX(i) - cx, dy = (int)posY(i) - cy;
-          if (dy > 2 && dy < 16 && abs(dx) < 14) cands[n++] = i;
+          if (dy > 2 && dy < 16 && abs(dx) < zig) {
+            n++;
+            if (esp_random() % n == 0) { pick2 = pick; pick = i; }
+            else if (pick2 == 0xFFFF || esp_random() % n == 0) pick2 = i;
+          }
         }
         if (!n) continue;
-        heads[h] = cands[esp_random() % n];
-        path[len++] = heads[h];
-        if (nh < 3 && esp_random() % 100 < branch) heads[nh++] = cands[esp_random() % n];   // vertakking
+        heads[h] = pick;
+        path[len++] = pick;
+        if (nh < 3 && pick2 != 0xFFFF && esp_random() % 100 < branch) heads[nh++] = pick2;   // vertakking
       }
     }
   }
@@ -169,8 +183,12 @@ static void animAurora() {
 // ---------------------------------------------------------------- 27 kaarsjes
 
 static void animCandles() {
-  static uint8_t level[MAX_LEDS], target[MAX_LEDS];
-  static uint16_t outTimer[MAX_LEDS];
+  static uint8_t (*levelP)[MAX_LEDS] = nullptr, (*targetP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(levelP) || !scratch(targetP)) return;
+  uint8_t (&level)[MAX_LEDS] = *levelP, (&target)[MAX_LEDS] = *targetP;
+  static uint16_t (*outTimerP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(outTimerP)) return;
+  uint16_t (&outTimer)[MAX_LEDS] = *outTimerP;
   if (animFresh) for (uint16_t i = 0; i < NUM_LEDS; i++) { level[i] = target[i] = 180; outTimer[i] = 0; }
   float flick = Ps(0, 50), warm = Ps(1, 30), bright = Ps(3, 100);
   uint8_t chance = 2 + flick * 25, lo = 200 - flick * 120;

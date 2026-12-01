@@ -677,10 +677,12 @@ static void anim5Painter() {
 
 // ---------------------------------------------------------------- 81 doolhof-oplosser
 
-static uint16_t dfsStack5[MAX_LEDS];
+static uint16_t (*dfsStack5P)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
 static uint8_t dfsState5[MAX_LEDS];                       // 0 onbezocht, 1 doodlopend, 2.. op het pad (2 + diepte)
 
 static void anim5Maze() {
+  if (!scratch(dfsStack5P)) return;
+  uint16_t (&dfsStack5)[MAX_LEDS] = *dfsStack5P;
   static uint16_t sp = 0;
   static float acc = 0, hold = -1;
   float speed = Pr(0, 50, 5, 80);

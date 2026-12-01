@@ -18,6 +18,7 @@ body{display:flex;flex-direction:column;height:100dvh}
 #hint{position:absolute;right:10px;top:6px;font-size:11px;color:#555;pointer-events:none}
 #liveBtn{position:absolute;left:10px;bottom:8px;z-index:4;background:#1c1c22cc;color:#ccc;border:1px solid #3a3a46;border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer}
 #liveOffMsg{display:none;color:#666;font-size:13px}
+body.simOn #hint{display:none}
 body.liveOff:not(.simOn) #live,body.liveOff:not(.simOn) #hint{display:none}
 body.liveOff:not(.simOn) #liveOffMsg{display:block}
 body.liveOff #simRealBox{display:none!important}
@@ -48,10 +49,42 @@ body.liveOff #simRealBox{display:none!important}
 @keyframes barloop{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 #live{cursor:pointer;touch-action:manipulation}
 #panel{flex:1;overflow-y:auto;padding:10px 12px 16px;-webkit-overflow-scrolling:touch}
-nav{flex:none;display:flex;border-top:1px solid #2a2a2a;background:#161616;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:#999;font-size:12px;padding:8px 0 9px;cursor:pointer}
-nav button b{display:block;font-size:20px;line-height:1.2;font-weight:400}
-nav button.sel{color:#ff5a4f}
+nav{flex:none;display:flex;flex-direction:column;border-top:1px solid #2a2a2a;background:#161616;padding-bottom:env(safe-area-inset-bottom)}
+#navBtns{display:flex}
+nav button[data-t]{flex:1;background:none;border:0;color:#a8a8b6;font-size:12px;padding:7px 0 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button[data-t] svg{width:22px;height:22px;flex:none}
+nav button[data-t].sel{color:#ff8ec4;font-weight:600}
+#brand{display:none}
+/* mini-livebalk: wat RopeLight echt speelt, op elk tabblad behalve Live */
+#miniLive{display:flex;align-items:center;gap:8px;margin:6px 8px 2px;background:#221a1e;border:1px solid #4a2e3a;border-radius:12px;padding:5px 6px 5px 10px;cursor:pointer;min-height:44px}
+#miniLive .d{width:8px;height:8px;border-radius:4px;background:#ff6b62;flex:none}
+#miniLive .t{flex:1;min-width:0;line-height:1.25}
+#miniLive .t b{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#miniLive .t small{display:block;font-size:11px;color:#d6bfca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#miniLive button{flex:none;height:34px;border-radius:8px;border:1px solid #6a3a58;background:#2a1a26;color:#fff;padding:0 10px;font-size:12px;cursor:pointer}
+body[data-tab=t-live] #miniLive{display:none}
+/* ontwerpkiezer bovenin Demo's en Maken */
+.pickRow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.pickRow .lbl{font-size:12px;color:#9a9aa8;flex:none}
+.pickRow select{flex:1;min-width:0;font-size:15px;padding:8px;border-radius:10px;border:1px solid #3a3a46;background:#1d1d26;color:#fff}
+.pickNote{font-size:12px;color:#9a9aa8;margin:-4px 0 10px}
+/* Demo's: actie-kaart bij het gekozen item */
+.actCard{background:#1b1b22;border:1px solid #4a2e3a;border-radius:12px;padding:10px 12px;margin:12px 0}
+.actCard h3{margin:0 0 6px;color:#fff;font-size:15px;font-weight:600}
+.actCard .durs{display:flex;gap:6px;margin:6px 0}
+.actCard .durs button{flex:1;border:1px solid #3a3a46;background:#1d1d26;color:#ddd;border-radius:10px;padding:9px 4px;font-size:14px;cursor:pointer}
+.actCard .durs button.sel{border-color:#ff7ab8;background:#2a1a26;color:#fff;font-weight:600}
+.actCard .go{width:100%;background:#b8326f;color:#fff;font-weight:600;padding:12px 4px}
+.actCard .go.stop{background:#444}
+.actCard select{width:100%;font-size:15px;padding:8px;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#eee;margin-top:6px}
+/* Live-tabblad */
+.peekBox{background:#2a2212;border:1px solid #6a5222;border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.peekBox .t{flex:1;min-width:0;font-size:14px;color:#ffe1a8}.peekBox .t b{color:#fff}
+.peekBox .btn{flex:none;padding:9px 12px}
+.lvNext{font-size:14px;color:#c4c4cf}.lvNext div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #222}
+#setSeg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#555 transparent;padding-bottom:6px}#setSeg button{flex:none}
+#setSeg::-webkit-scrollbar{height:6px}#setSeg::-webkit-scrollbar-thumb{background:#555;border-radius:3px}#setSeg::-webkit-scrollbar-track{background:transparent}
+.sub{display:none}.sub.sel{display:block}
 .tab{display:none}.tab.sel{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{flex:none;border:1px solid #333;background:#1c1c1c;color:#ccc;border-radius:16px;padding:6px 12px;font-size:14px}
@@ -71,11 +104,14 @@ nav button.sel{color:#ff5a4f}
 details summary{cursor:pointer;color:#999;font-size:13px;margin:8px 0}
 .hue{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;border:0;
 background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
-.fav{position:relative}.fav .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;
-background:#555;color:#fff;font-size:13px;line-height:22px;padding:0;display:none}
-.editing .fav .x{display:block}
 .card{background:#181818;border:1px solid #262626;border-radius:10px;padding:8px 10px;margin:10px 0}
 .card h3{margin:2px 0 6px}
+details.card>summary.cardSum{list-style:none;color:inherit;font-size:inherit;margin:0;display:flex;align-items:center;gap:8px}
+details.card>summary.cardSum::-webkit-details-marker{display:none}
+details.card>summary.cardSum h3{margin:2px 0;flex:1}
+details.card>summary.cardSum .chev{color:#999;transition:transform .15s}
+details.card[open]>summary.cardSum .chev{transform:rotate(90deg)}
+details.card[open]>summary.cardSum{margin-bottom:6px}
 .kv{width:100%;border-collapse:collapse;font-size:13px}.kv td{padding:2px 0;vertical-align:top}
 .kv td:first-child{color:#888;width:45%;padding-right:8px}.kv td:last-child{color:#ddd;word-break:break-word}
 .spark{display:flex;gap:8px;flex-wrap:wrap}.spark div{flex:1;min-width:140px}
@@ -123,10 +159,29 @@ small,.muted{color:#999}
 .badge{display:inline-block;background:#5a1a17;color:#fff;border-radius:9px;padding:0 7px;margin-left:6px;font-size:11px;font-weight:400;vertical-align:middle}
 .pbar{height:8px;background:#3a3a3a;border-radius:4px;margin:6px 0;overflow:hidden}.pbar i{display:block;height:100%;background:#d33;width:0}
 .card p.muted{font-size:13px;margin:2px 0 6px}
-@media (min-width:800px){            /* pc of tablet: voorbeeld links, opties rechts */
-  body{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:minmax(0,1fr) auto;height:100vh}
-  #view{grid-row:1;grid-column:1;height:auto;min-height:0;overflow:hidden}   /* voorbeeld krimpt, statusbalk blijft in beeld */#bar{grid-row:2;grid-column:1}
-  #panel{grid-column:2}nav{grid-column:2}
+@media (max-width:799px){            /* telefoon: Live krijgt het grote beeld, de rest een kleiner voorbeeld */
+  body[data-tab=t-anim] #view,body[data-tab=t-design] #view{height:30dvh}
+  body[data-tab=t-set] #view,body[data-tab=t-set] #bar{display:none}
+  body:not([data-tab=t-live]) #bOpts,body:not([data-tab=t-live]) #bInfo{display:none}
+}
+@media (min-width:800px){            /* tablet: smalle balk links, voorbeeld in het midden, opties rechts */
+  body{display:grid;grid-template-columns:92px minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) auto;height:100vh}
+  #view{grid-row:1;grid-column:2;height:auto;min-height:0;overflow:hidden}   /* voorbeeld krimpt, statusbalk blijft in beeld */
+  #bar{grid-row:2;grid-column:2}
+  #panel{grid-column:3;grid-row:1/3}
+  nav{grid-column:1;grid-row:1/3;border-top:0;border-right:1px solid #2a2a2a;padding:10px 0}
+  #navBtns{flex-direction:column;gap:4px}
+  nav button[data-t]{flex:none;padding:10px 0}
+  #miniLive{display:none}
+}
+@media (min-width:1100px){           /* desktop: zijbalk met namen en onderin de livekaart */
+  body{grid-template-columns:220px minmax(0,1fr) 440px}
+  #brand{display:block;padding:6px 18px 16px;font-weight:700;color:#fff;font-size:17px}
+  nav button[data-t]{flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;font-size:15px;margin:0 10px;border-radius:10px}
+  nav button[data-t].sel{background:#2a1a26}
+  #miniLive{display:flex;margin:auto 10px 6px;flex-wrap:wrap;order:3}
+  #miniLive .t{flex-basis:100%}
+  body[data-tab=t-live] #miniLive{display:none}
 }
   .pwGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0 4px }
   .pwGrid label { display: flex; flex-direction: column; font-size: 13px; color: #aab }
@@ -147,20 +202,40 @@ small,.muted{color:#999}
 <div class="prog" id="bProg"><i></i></div><div id="bTime"></div><div id="bNav" hidden></div><div class="opts" id="bOpts"></div><div id="bInfo"></div></div>
 
 <div id="panel">
-  <section class="tab sel" id="t-anim">
+  <section class="tab sel" id="t-live">
+    <div class="peekBox" id="peekBox" hidden><div class="t" id="peekTxt"></div><button type="button" class="btn" id="peekStop">Terug naar show</button></div>
+    <div class="card"><h3>Show</h3>
+      <div class="row"><select id="lvShow" style="flex:1;min-width:0;font-size:15px;padding:8px;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#eee"></select>
+        <button type="button" class="btn" id="lvPower" style="padding:9px 12px">Uitzetten</button></div>
+      <div class="lvNext" id="lvNext"></div>
+    </div>
+    <h3>Helderheid <small id="brv"></small></h3><input type="range" min="1" max="255" id="br">
+    <h3>Snelheid <small id="spv"></small></h3><input type="range" min="25" max="400" step="5" id="sp">
+    <h3>Kleur <small>(radar, bal, lijnen, kleurverf, ruitenwisser)</small></h3>
+    <input type="range" min="0" max="65535" step="256" id="hue">
+    <p class="muted" style="font-size:13px" id="lvSched"></p>
+    <p class="muted" style="font-size:13px" id="lvSync"></p>
+  </section>
+
+  <section class="tab" id="t-anim">
+    <div class="pickRow"><span class="lbl">Bekijken in</span><select id="pickA" title="Ontwerp waarin je kijkt"></select></div>
+    <p class="pickNote" id="pickANote"></p>
     <div class="chips" id="chips"></div>
     <div class="grid" id="modes"></div>
+    <div id="act"></div>
     <div id="opts"></div>
   </section>
 
   <section class="tab" id="t-set">
-    <h3>Helderheid</h3><input type="range" min="1" max="255" id="br">
-    <h3>Snelheid <small id="spv"></small></h3><input type="range" min="25" max="400" step="5" id="sp">
-    <h3>Kleur <small>(radar, bal, lijnen, kleurverf, ruitenwisser)</small></h3>
-    <input type="range" min="0" max="65535" step="256" id="hue">
+    <div class="chips" id="setSeg"><button data-s="alg" class="sel">Algemeen</button><button data-s="klok">Klok &amp; schema</button><button data-s="weer">Weer &amp; locatie</button><button data-s="wifi">Wi-Fi</button><button data-s="samen">Samen spelen</button><button data-s="sys">Systeem</button></div>
+    <div class="sub sel" id="s-alg">
     <h3>Animatiegroepen</h3>
-    <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Spelen en uit de show-editor.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Demo's en uit de show-editor.</p>
     <div class="pick" id="cats"></div>
+    <h3>Voorbeeld</h3>
+    <label class="sw"><input type="checkbox" id="liveOn" checked> Live meekijken <small id="fps"></small></label>
+    </div>
+    <div class="sub" id="s-klok">
     <h3>Tijdschema</h3>
     <label class="sw"><input type="checkbox" id="schedOn"> Alleen aan tussen</label>
     <div class="row"><input type="time" id="t1"> en <input type="time" id="t2"></div>
@@ -180,6 +255,8 @@ small,.muted{color:#999}
     <div class="row"><input type="time" id="dimFrom"> en <input type="time" id="dimTo"></div>
     <div class="opt"><div class="lab"><span>Helderheid dan</span><span id="dimPctV"></span></div><input type="range" min="5" max="100" step="5" id="dimPct"></div>
     <small class="muted">Gaat zacht omlaag en weer omhoog (ongeveer 2 minuten). Alleen de leds, niet het voorbeeld.</small>
+    </div>
+    <div class="sub" id="s-weer">
     <h3>Locatie <small id="locNow"></small></h3>
     <div class="row locRow"><input id="locQ" placeholder="plaats, bv. Utrecht"><button class="btn" id="locFind" type="button">Zoek</button></div>
     <div class="row locRow"><input id="locLat" inputmode="decimal" placeholder="breedte (52.09)"><input id="locLon" inputmode="decimal" placeholder="lengte (5.12)"><button class="btn" id="locSave" type="button">Bewaar</button></div>
@@ -187,44 +264,22 @@ small,.muted{color:#999}
     <h3>Weer</h3>
     <label class="sw"><input type="checkbox" id="wxOn"> Weer ophalen voor <code>%temp%</code> en <code>%weer%</code> <small id="wxNow"></small></label>
     <small class="muted">Elke 30 minuten bij open-meteo.com (gratis, zonder account), met je locatie afgerond op ~1 km.</small>
+    </div>
+    <div class="sub" id="s-samen">
     <h3>Samen spelen <small id="syncNow"></small></h3>
     <label class="sw"><input type="checkbox" id="syncOn"> Met andere RopeLights op dit netwerk</label>
     <div class="row"><select id="syncRole"><option value="0">Leider: anderen volgen mij</option><option value="1">Volger: speel mee met de leider</option></select>
       <select id="syncGrp"></select></div>
     <small class="muted">De leider bepaalt wat er speelt, de volgers doen tegelijk mee (eigen helderheid). Kan een volger iets niet, of is de leider weg, dan speelt hij zijn eigen keuze.</small>
-    <h3>Voorbeeld</h3>
-    <label class="sw"><input type="checkbox" id="liveOn" checked> Live meekijken <small id="fps"></small></label>
-  </section>
-
-  <section class="tab" id="t-design">
-    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button></div>
-    <div id="d-prof"><div id="d-profMain"></div>
-      <div class="card"><h3>Posities scannen</h3>
-        <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
-          daarna rekent je telefoon uit waar elke led zit.</p>
-        <a class="btn" href="/scan" style="background:#b22">Scanner openen</a>
-        <p style="margin:6px 0 2px"><small id="mapinfo"></small></p>
-        <h3>Kaart aanpassen</h3>
-        <div class="mini" id="mapOps"><button class="btn" data-op="flipx">Spiegelen &harr;</button><button class="btn" data-op="flipy">Spiegelen &varr;</button>
-          <button class="btn" data-op="rot90">Draai &#8635;</button><button class="btn" data-op="rot270">Draai &#8634;</button></div>
-        <small id="mapOpInfo"></small>
-        <label class="sw"><input type="checkbox" id="mEdit"> Posities met de hand verbeteren</label>
-        <div id="mEditBox" hidden>
-          <p class="muted"><button type="button" class="xClose" data-x="#mEditDone" title="sluiten" aria-label="sluiten">&times;</button>Alle leds staan als stip in het voorbeeld. Wijs of tik een stip aan voor het nummer (rood = led ervoor,
-            blauw = led erna) en sleep hem naar de juiste plek. Elke verplaatsing wordt meteen opgeslagen.</p>
-          <small id="mEditInfo"></small>
-          <button class="btn" id="mEditDone" style="width:100%;margin-top:6px">Klaar</button>
-        </div>
-      </div></div>
-    <div id="d-grp" hidden></div><div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
-  </section>
-
-  <section class="tab" id="t-debug">
+    </div>
+    <div class="sub" id="s-wifi">
     <div class="card"><h3>Wifi</h3><p style="margin:2px 0 6px"><small id="st"></small></p>
       <h3>Ander wifi-netwerk</h3>
       <input id="ssid" placeholder="netwerknaam"><input id="pass" type="password" placeholder="wachtwoord">
       <button class="btn" style="width:100%;margin-top:6px" onclick="wifi()">Opslaan en herstarten</button>
     </div>
+    </div>
+    <div class="sub" id="t-debug">
     <div class="card"><h3>Stroom en voeding <span class="badge" id="pwLim" hidden>begrensd</span></h3>
       <table class="kv"><tr><td>Verbruik nu (geschat)</td><td id="pwNow">-</td></tr><tr><td>Limiet</td><td id="pwMax">-</td></tr></table>
       <div class="pwGrid">
@@ -297,42 +352,76 @@ small,.muted{color:#999}
       <div class="mini"><button class="btn" id="aFactory" style="background:#5a1a17">Fabrieksinstellingen (wifi blijft)</button></div>
       <small id="actInfo"></small>
     </div>
+    </div>
   </section>
+
+  <section class="tab" id="t-design">
+    <div class="pickRow"><span class="lbl">Werken in</span><select id="pickM" title="Ontwerp waarin je werkt"></select></div>
+    <p class="pickNote" id="pickMNote"></p>
+    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button></div>
+    <div id="d-prof"><div id="d-profMain"></div>
+      <div class="card"><h3>Posities scannen</h3>
+        <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
+          daarna rekent je telefoon uit waar elke led zit.</p>
+        <a class="btn" href="/scan" style="background:#b22">Scanner openen</a>
+        <p style="margin:6px 0 2px"><small id="mapinfo"></small></p>
+        <h3>Kaart aanpassen</h3>
+        <div class="mini" id="mapOps"><button class="btn" data-op="flipx">Spiegelen &harr;</button><button class="btn" data-op="flipy">Spiegelen &varr;</button>
+          <button class="btn" data-op="rot90">Draai &#8635;</button><button class="btn" data-op="rot270">Draai &#8634;</button></div>
+        <small id="mapOpInfo"></small>
+        <label class="sw"><input type="checkbox" id="mEdit"> Posities met de hand verbeteren</label>
+        <div id="mEditBox" hidden>
+          <p class="muted"><button type="button" class="xClose" data-x="#mEditDone" title="sluiten" aria-label="sluiten">&times;</button>Alle leds staan als stip in het voorbeeld. Wijs of tik een stip aan voor het nummer (rood = led ervoor,
+            blauw = led erna) en sleep hem naar de juiste plek. Elke verplaatsing wordt meteen opgeslagen.</p>
+          <small id="mEditInfo"></small>
+          <button class="btn" id="mEditDone" style="width:100%;margin-top:6px">Klaar</button>
+        </div>
+      </div></div>
+    <div id="d-grp" hidden></div><div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
+  </section>
+
 </div>
 
 <nav>
-  <button data-t="t-anim" class="sel"><b>&#10024;</b>Spelen</button>
-  <button data-t="t-design"><b>&#9999;&#65039;</b>Maken</button>
-  <button data-t="t-set"><b>&#9881;</b>Instellen</button>
-  <button data-t="t-debug"><b>&#128736;</b>Systeem</button>
+  <div id="brand">RopeLight Studio</div>
+  <div id="miniLive" title="Naar Live"><span class="d"></span><span class="t"><b id="mlNow">RopeLight</b><small id="mlSub"></small></span><button type="button" id="mlBtn" hidden>Terug naar show</button></div>
+  <div id="navBtns">
+  <button data-t="t-live" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live</button>
+  <button data-t="t-anim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Demo's</button>
+  <button data-t="t-design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Maken</button>
+  <button data-t="t-set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Instellingen</button>
+  </div>
 </nav>
 
 <script>window.RL_LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100"> <defs><linearGradient id="tx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".6" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe196"/></linearGradient></defs> <g transform="translate(0,0)"> <defs> <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1726"/><stop offset="1" stop-color="#0b0b10"/></linearGradient> <linearGradient id="rope" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5a4f"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#5adcd2"/></linearGradient> <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.6"/></filter> </defs> <rect width="100" height="100" rx="22" fill="url(#bg)"/> <path d="M13 87 C18 52 48 26 68 36 C90 48 78 84 52 76 C28 69 44 22 88 13" fill="none" stroke="url(#rope)" stroke-width="9" stroke-linecap="round" opacity=".35" filter="url(#glow)"/> <path d="M13 87 C18 52 48 26 68 36 C90 48 78 84 52 76 C28 69 44 22 88 13" fill="none" stroke="#2a2433" stroke-width="5" stroke-linecap="round"/> <g filter="url(#glow)" opacity=".9"><circle cx="13.0" cy="87.0" r="3.1" fill="#ff5a4f"/><circle cx="14.6" cy="79.0" r="3.1" fill="#ff614e"/><circle cx="17.2" cy="71.0" r="3.1" fill="#ff684e"/><circle cx="20.5" cy="63.5" r="3.1" fill="#ff6e4d"/><circle cx="24.9" cy="56.3" r="3.1" fill="#ff754d"/><circle cx="29.9" cy="49.7" r="3.1" fill="#ff7c4c"/><circle cx="35.8" cy="43.8" r="3.1" fill="#ff834b"/><circle cx="42.5" cy="38.9" r="3.1" fill="#ff8a4b"/><circle cx="50.1" cy="35.3" r="3.1" fill="#ff914a"/><circle cx="58.3" cy="33.8" r="3.1" fill="#ff9749"/><circle cx="66.3" cy="35.3" r="3.1" fill="#ff9e49"/><circle cx="73.2" cy="39.9" r="3.1" fill="#ffa548"/><circle cx="77.9" cy="46.8" r="3.1" fill="#ffac48"/><circle cx="79.5" cy="55.0" r="3.1" fill="#ffb347"/><circle cx="78.2" cy="63.1" r="3.1" fill="#ffb850"/><circle cx="74.1" cy="70.3" r="3.1" fill="#ffbd59"/><circle cx="67.5" cy="75.4" r="3.1" fill="#ffc362"/><circle cx="59.5" cy="77.1" r="3.1" fill="#ffc86b"/><circle cx="51.3" cy="75.8" r="3.1" fill="#ffcd74"/><circle cx="44.4" cy="71.2" r="3.1" fill="#ffd27d"/><circle cx="41.2" cy="63.6" r="3.1" fill="#ffd886"/><circle cx="41.2" cy="55.4" r="3.1" fill="#ffdd8f"/><circle cx="43.6" cy="47.3" r="3.1" fill="#f9e198"/><circle cx="47.3" cy="40.1" r="3.1" fill="#e3e0a0"/><circle cx="52.4" cy="33.3" r="3.1" fill="#ccdfa9"/><circle cx="58.3" cy="27.4" r="3.1" fill="#b5dfb1"/><circle cx="64.8" cy="22.5" r="3.1" fill="#9edeb9"/><circle cx="72.0" cy="18.4" r="3.1" fill="#88ddc1"/><circle cx="79.8" cy="15.2" r="3.1" fill="#71ddca"/><circle cx="87.7" cy="13.1" r="3.1" fill="#5adcd2"/></g> <g><circle cx="13.0" cy="87.0" r="1.9" fill="#ff5a4f"/><circle cx="14.6" cy="79.0" r="1.9" fill="#ff614e"/><circle cx="17.2" cy="71.0" r="1.9" fill="#ff684e"/><circle cx="20.5" cy="63.5" r="1.9" fill="#ff6e4d"/><circle cx="24.9" cy="56.3" r="1.9" fill="#ff754d"/><circle cx="29.9" cy="49.7" r="1.9" fill="#ff7c4c"/><circle cx="35.8" cy="43.8" r="1.9" fill="#ff834b"/><circle cx="42.5" cy="38.9" r="1.9" fill="#ff8a4b"/><circle cx="50.1" cy="35.3" r="1.9" fill="#ff914a"/><circle cx="58.3" cy="33.8" r="1.9" fill="#ff9749"/><circle cx="66.3" cy="35.3" r="1.9" fill="#ff9e49"/><circle cx="73.2" cy="39.9" r="1.9" fill="#ffa548"/><circle cx="77.9" cy="46.8" r="1.9" fill="#ffac48"/><circle cx="79.5" cy="55.0" r="1.9" fill="#ffb347"/><circle cx="78.2" cy="63.1" r="1.9" fill="#ffb850"/><circle cx="74.1" cy="70.3" r="1.9" fill="#ffbd59"/><circle cx="67.5" cy="75.4" r="1.9" fill="#ffc362"/><circle cx="59.5" cy="77.1" r="1.9" fill="#ffc86b"/><circle cx="51.3" cy="75.8" r="1.9" fill="#ffcd74"/><circle cx="44.4" cy="71.2" r="1.9" fill="#ffd27d"/><circle cx="41.2" cy="63.6" r="1.9" fill="#ffd886"/><circle cx="41.2" cy="55.4" r="1.9" fill="#ffdd8f"/><circle cx="43.6" cy="47.3" r="1.9" fill="#f9e198"/><circle cx="47.3" cy="40.1" r="1.9" fill="#e3e0a0"/><circle cx="52.4" cy="33.3" r="1.9" fill="#ccdfa9"/><circle cx="58.3" cy="27.4" r="1.9" fill="#b5dfb1"/><circle cx="64.8" cy="22.5" r="1.9" fill="#9edeb9"/><circle cx="72.0" cy="18.4" r="1.9" fill="#88ddc1"/><circle cx="79.8" cy="15.2" r="1.9" fill="#71ddca"/><circle cx="87.7" cy="13.1" r="1.9" fill="#5adcd2"/></g> </g> <text x="118" y="56" font-family="\'Segoe UI\',system-ui,sans-serif" font-size="40" font-weight="700" fill="url(#tx)">RopeLight</text> <text x="120" y="84" font-family="\'Segoe UI\',system-ui,sans-serif" font-size="21" font-weight="400" letter-spacing="7" fill="#b9b3c6">STUDIO</text> </svg>';</script>
 <script src="opts.js"></script>
 <script src="opts2.js"></script>
+<script src="opts7.js"></script>
+<script src="opts8.js"></script>
+<script src="opts9.js"></script>
 <script>
 "use strict";
 const groups = [
   ["Vorm", [[6, "Kleuren"], [10, "Glans"], [34, "Hartslag"], [19, "Ademgolf"], [20, "Twinkel"]]],
-  ["Winter", [[18, "Sneeuw"], [37, "Rijp"], [38, "Sterrenhemel"], [39, "Cadeautjes"], [36, "Kerstboom"],
-              [35, "Snoepstok"], [26, "Noorderlicht"], [27, "Kaarsjes"]]],
+  ["Winter", [[18, "Sneeuw"], [90, "Kerstslinger"], [37, "Rijp"], [38, "Sterrenhemel"], [39, "Cadeautjes"], [36, "Kerstboom"],
+              [35, "Snoepstok"], [26, "Noorderlicht"], [27, "Kaarsjes"], [94, "Sneeuwbol"], [95, "Ouderwetse lampjes"]]],
   ["Vuur", [[11, "Vuurwerkpijl"], [12, "Vuurrad"], [13, "Vuurwerkshow"], [24, "Vuur"], [25, "Bliksem"]]],
-  ["Kleur", [[2, "Regenboog"], [40, "Lavalamp"], [41, "Plasma"], [42, "Kleurenwiel"], [43, "Discobal"],
-             [44, "Spotlicht"], [21, "Kleurverf"]]],
+  ["Kleur", [[2, "Regenboog"], [40, "Lavalamp"], [41, "Plasma"], [42, "Kleurenwiel"], [93, "Mozaïek"], [43, "Discobal"],
+             [44, "Spotlicht"], [21, "Kleurverf"], [96, "Oplossen"], [100, "Dansende schaduwen"], [107, "Schotse ruit"]]],
   ["Beweging", [[3, "Links &rarr; rechts"], [4, "Boven &rarr; onder"], [5, "Vanuit midden"], [14, "Stuiterlijnen"],
                 [15, "Radar"], [16, "Scanner"], [17, "Stuiterbal"], [29, "Meteoren"], [30, "Ruitenwisser"],
                 [31, "Explosie"], [45, "Vijver"], [49, "Wind"], [50, "Matrix"]]],
   ["Natuur", [[52, "Vuurvliegjes"], [53, "Golven aan zee"], [54, "Zonsopkomst"], [55, "Herfstbladeren"],
-              [56, "Onweer op afstand"], [69, "Waterval"], [70, "Bloei"], [72, "Getijden"]]],
-  ["Ruimte", [[57, "Warp-snelheid"], [58, "Zwart gat"], [59, "Pulsar"], [60, "Caleidoscoop"], [63, "Vuurtoren"]]],
+              [56, "Onweer op afstand"], [69, "Waterval"], [70, "Bloei"], [72, "Getijden"], [98, "Zeepbellen"], [99, "Wolken"]]],
+  ["Ruimte", [[57, "Warp-snelheid"], [58, "Zwart gat"], [59, "Pulsar"], [60, "Caleidoscoop"], [63, "Vuurtoren"], [104, "Julia-fractal"], [105, "Lissajous"], [108, "Zonnestralen"]]],
   ["Techniek", [[73, "Radar met echo's"], [74, "Hartmonitor"], [75, "Laserscan"], [76, "Glitch"], [77, "Laadbalk"],
-                [78, "Hologram"], [71, "Zandloper"]]],
+                [78, "Hologram"], [71, "Zandloper"], [106, "DNA-spiraal"]]],
   ["Spel", [[28, "Pac-Man"], [46, "Snake"], [47, "Tetris"], [48, "Pingpong"], [61, "Mieren"], [62, "Botsautootjes"],
-            [65, "Domino"], [79, "Tikkertje"], [80, "Schilder"], [81, "Doolhof-oplosser"], [82, "Kettingreactie"], [83, "Memory"]]],
-  ["Feest", [[64, "Stadionwave"], [66, "Confetti-kanon"], [67, "Glitterbal"], [68, "Neonbord"], [84, "Lichtjesparade"],
-             [85, "Valentijn"], [86, "Halloween"], [87, "Pasen"], [88, "Koningsdag"]]],
+            [65, "Domino"], [79, "Tikkertje"], [80, "Schilder"], [81, "Doolhof-oplosser"], [82, "Kettingreactie"], [83, "Memory"], [101, "Popcorn"], [102, "Game of Life"], [103, "Verkeerslicht"]]],
+  ["Feest", [[64, "Stadionwave"], [66, "Confetti-kanon"], [67, "Glitterbal"], [68, "Neonbord"], [91, "Stroboscoop"], [92, "Praten"], [84, "Lichtjesparade"],
+             [85, "Valentijn"], [86, "Halloween"], [87, "Pasen"], [88, "Koningsdag"], [97, "Ogen in het donker"]]],
   ["Tekst", [[89, "Tekstscroller"]]],
-  ["Overig", [[33, "Klok"], [32, "Aftellen"], [0, "Looplicht"], [1, "Scanpatroon"]]],
+  ["Overig", [[33, "Klok"], [32, "Aftellen"], [0, "Looplicht"], [1, "Scanpatroon"], [109, "TV-licht"]]],
 ];
 // Animaties die alleen werken op groepen met een rol (wiel, zwaai, trap, puls). Ze horen bij een
 // ontwerp, niet in de algemene lijst: je gebruikt ze als laag in een scène (tabblad Ontwerp).
@@ -355,41 +444,114 @@ document.addEventListener("click", e => {
   if (k[0] === "#") { const t = document.getElementById(k.slice(1)); if (t) t.click(); }
   else { const f = xFns.get(+k.slice(1)); if (f) f(); }
 }, true);
-let curMode = -1, favs = [], favPlaying = -1, editFavs = false;
-const FAVG = -1;                                   // groepnummer van "Favorieten"
+let curMode = -1;
 const SHOWG = -3;                                  // groepnummer van "Shows"
 const SCNG = -2;                                   // groepnummer van "Scènes"
 const PRGG = -4;                                   // groepnummer van "Demo's" (blocks.js)
 const isOff = m => typeof modeOff === "function" && window.dzRoles !== undefined && modeOff(m, window.dzRoles);
 const dzScenes = () => (typeof dz !== "undefined" && dz.scenes) || [];
 const dzShows = () => (typeof dz !== "undefined" && dz.shows) || [];
+const dzProgs = () => (typeof dz !== "undefined" && dz.progs) || [];
+const escH = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
-// ---- tabbladen onderaan
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("sel", x === b));
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("sel", t.id === b.dataset.t));
+// ---- tabbladen: Live, Demo's, Maken, Instellingen (onderaan op de telefoon, links op tablet en pc)
+// Live = de echte RopeLight. Demo's = voorbeeld op dit scherm (simulatie), daarna eventueel even op RopeLight.
+// Maken = het ontwerp waarin je werkt (het actieve ontwerp direct, een ander ontwerp in de simulatie).
+let curTab = "t-live";
+document.body.dataset.tab = curTab;
+const SIM_OK = () => !!(window.SimUI && window.Sim);
+async function goTab(t) {
+  curTab = t; document.body.dataset.tab = t;
+  document.querySelectorAll("nav button[data-t]").forEach(x => x.classList.toggle("sel", x.dataset.t === t));
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("sel", x.id === t));
   if (window.toolOff) toolOff();                       // leds verslepen (tools.js) uit bij elk ander tabblad
-  if (b.dataset.t !== "t-design" && typeof stopEdit === "function") stopEdit();
-  if (b.dataset.t === "t-design" && typeof renderDesign === "function") renderDesign();
-  if (b.dataset.t === "t-set" && typeof renderSlots === "function") renderSlots();
+  if (t !== "t-design" && typeof stopEdit === "function") stopEdit();
+  setSub(curSub);                                      // Systeem-deel (t-debug) alleen "sel" als Instellingen open is
   $("panel").scrollTop = 0;
-});
+  await syncView();
+  if (t === "t-design" && typeof renderDesign === "function") renderDesign();
+  if (t === "t-set" && typeof renderSlots === "function") renderSlots();
+  if (t === "t-live") renderLive();
+}
+document.querySelectorAll("nav button[data-t]").forEach(b => b.onclick = () => goTab(b.dataset.t));
+// Instellingen: tabbladen bovenin
+let curSub = "alg";
+function setSub(k) {
+  curSub = k;
+  document.querySelectorAll("#setSeg button").forEach(b => b.classList.toggle("sel", b.dataset.s === k));
+  const selB = document.querySelector("#setSeg button.sel");   // gekozen tab altijd in beeld schuiven
+  if (selB) selB.scrollIntoView({block: "nearest", inline: "nearest"});
+  document.querySelectorAll("#t-set .sub").forEach(d => d.classList.toggle("sel", d.id === (k === "sys" ? "t-debug" : "s-" + k) && curTab === "t-set"));
+  if (k === "klok" && curTab === "t-set" && typeof renderSlots === "function") renderSlots();
+}
+document.querySelectorAll("#setSeg button").forEach(b => b.onclick = () => { setSub(b.dataset.s); $("panel").scrollTop = 0; });
+// Muiswiel boven de tabs schuift ze opzij (op een pc zonder touchpad kan het anders niet)
+$("setSeg").addEventListener("wheel", e => {
+  const s = e.currentTarget;
+  if (s.scrollWidth <= s.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  s.scrollLeft += e.deltaY; e.preventDefault();
+}, {passive: false});
 
-// ---- animaties: groepen als chips, knoppen eronder
-let curGroup = 0;
+// ---- welk ontwerp bekijk je (Demo's) en waarin werk je (Maken)
+let profs = {active: 0, list: []}, viewIdx = -1;          // -1 = het actieve ontwerp (op RopeLight)
+async function loadProfs() { try { profs = await (await (SIM_OK() ? SimUI.net : fetch)("/api/profiles")).json(); } catch (e) {} fillPickers(); }
+function fillPickers() {
+  if (viewIdx >= 0 && !profs.list.some(p => p.i === viewIdx)) viewIdx = -1;
+  if (viewIdx === profs.active) viewIdx = -1;
+  const cur = viewIdx < 0 ? profs.active : viewIdx;
+  for (const id of ["pickA", "pickM"]) {
+    const sel = $(id); if (!sel) continue;
+    sel.innerHTML = profs.list.map(p => `<option value="${p.i}">${p.i === profs.active ? "● " : ""}${escH(p.name)} (${p.leds} leds${p.i === profs.active ? ", op RopeLight" : ""})</option>`).join("");
+    sel.value = cur;
+  }
+  const other = viewIdx >= 0, nm = (profs.list.find(p => p.i === profs.active) || {}).name || "RopeLight";
+  $("pickANote").innerHTML = !SIM_OK() ? "Voorbeeld niet beschikbaar: tikken speelt meteen op RopeLight."
+    : other ? `Alleen op dit scherm. RopeLight speelt gewoon <b>${escH(nm)}</b>.` : "Tik iets aan: je ziet het eerst alleen hier. Daarna kun je het even op RopeLight laten zien.";
+  $("pickMNote").innerHTML = other ? `Wijzigingen worden bewaard in dit ontwerp. RopeLight speelt gewoon <b>${escH(nm)}</b>.` : "";
+}
+for (const id of ["pickA", "pickM"]) $(id).onchange = async e => {
+  const i = +e.target.value;
+  if (!SIM_OK() && i !== profs.active) { alert("De simulatie is niet beschikbaar in deze browser."); fillPickers(); return; }
+  viewIdx = i === profs.active ? -1 : i; actSel = null;
+  await syncView();
+  if (curTab === "t-design" && typeof renderDesign === "function") renderDesign();
+};
+// Zorg dat het beeld past bij het tabblad: Live = echte RopeLight; Demo's = simulatie van het gekozen ontwerp;
+// Maken = actief ontwerp direct, ander ontwerp in de simulatie. Instellingen: zoals het was.
+let syncing = null;
+async function syncView() {
+  if (!SIM_OK()) { fillPickers(); return; }
+  while (syncing) await syncing;                       // één tegelijk: snel wisselen van tabblad gaat goed
+  let done; syncing = new Promise(r => done = r);
+  try {
+    const want = curTab === "t-live" ? -2 : curTab === "t-anim" ? (viewIdx < 0 ? profs.active : viewIdx)
+      : curTab === "t-design" ? (viewIdx < 0 ? -2 : viewIdx) : null;
+    if (want === -2) { if (SimUI.active()) await SimUI.close(); }
+    else if (want !== null && (!SimUI.active() || SimUI.index() !== want)) await SimUI.open(want, {stay: true});
+  } catch (e) { console.error(e); }
+  finally { syncing = null; done(); fillPickers(); if (curTab === "t-anim") showGroup(curGroup); }
+}
+
+// Een ontwerp bekijken vanuit de ontwerpenlijst (Simuleren) of de simulatie stoppen (-1)
+window.viewDesign = async i => {
+  viewIdx = i < 0 || i === profs.active ? -1 : i; actSel = null;
+  if (i >= 0 && curTab !== "t-anim" && curTab !== "t-design") await goTab("t-anim"); else await syncView();
+  if (curTab === "t-design" && typeof renderDesign === "function") renderDesign();
+};
+
+// ---- Demo's: demo's, eigen scènes en animaties. Tikken = voorbeeld; daarna even op RopeLight of aan een show toevoegen.
+let curGroup = PRGG, actSel = null, peekDur = 300;
 function renderChips() {
   $("chips").innerHTML = "";
   const add = (title, g) => {
     const c = document.createElement("button"); c.textContent = title; c.onclick = () => showGroup(g);
     c.classList.toggle("sel", g === curGroup); $("chips").appendChild(c);
   };
-  if (favs.length) add("\u2605 Favorieten", FAVG);
-  if (dzScenes().length) add("\ud83c\udfac Sc\u00e8nes", SCNG);
-  add("⭐ Shows", SHOWG);
-  if (typeof dz !== "undefined" && (dz.progs || []).length) add("🧩 Demo's", PRGG);
+  add("Demo's", PRGG);
+  add("Mijn scènes", SCNG);
   groups.forEach(([title], i) => { if (catOn(title)) add(title, i); });
 }
-// Animatiegroepen aan/uit (Instellen); de lijst staat op RopeLight zelf
+// Animatiegroepen aan/uit (Instellingen); de lijst staat op RopeLight zelf
 let catOff = new Set();
 const catOn = title => !catOff.has(title);
 function renderCats() {
@@ -406,58 +568,109 @@ function renderCats() {
     box.appendChild(l);
   });
 }
-function showGroup(g) {
-  curGroup = g; renderChips();
-  $("modes").innerHTML = "";
-  $("modes").classList.toggle("editing", g === FAVG && editFavs);
-  if (g === SCNG) {
-    dzScenes().forEach((sc, i) => {
-      const b = document.createElement("button"); b.textContent = sc.name;
-      if (curMode === 51 && window.curSceneIdx === i) b.className = "on";
-      b.onclick = () => post("/api/scene/play?i=" + i);
-      $("modes").appendChild(b);
-    });
-    $("opts").innerHTML = '<p class="muted" style="font-size:13px">Scènes maak en bewerk je bij Maken &rarr; Scènes.</p>';
-    return;
-  }
-  if (g === PRGG && window.progGroup) { progGroup($("modes"), $("opts")); return; }
-  if (g === SHOWG) {
-    dzShows().forEach((sh, i) => {
-      const b = document.createElement("button"); b.textContent = sh.name;
-      if (curMode === 22 && window.curShowIdx === i) b.className = "on";
-      b.onclick = () => post("/api/showdef/play?i=" + i);
-      $("modes").appendChild(b);
-    });
-    $("opts").innerHTML = '<p class="muted" style="font-size:13px">' + (dzShows().length ? "" : "Nog geen shows. ") +
-      "Shows maak en bewerk je bij Maken &rarr; Shows. Tijdvakken met een show stel je in bij Instellen.</p>";
-    return;
-  }
-  if (g === FAVG) {
-    for (const f of favs.filter(f => !isOff(f.m))) {
-      const b = document.createElement("button"); b.className = "fav" + (f.i === favPlaying ? " on" : ""); b.dataset.i = f.i;
-      b.textContent = f.name; b.insertAdjacentHTML("beforeend", '<span class="x" title="Verwijderen">&times;</span>');
-      b.onclick = e => {
-        if (e.target.classList.contains("x")) {
-          if (confirm(`Favoriet "${f.name}" verwijderen?`)) favPost("/api/fav/del?i=" + f.i);
-        } else post("/api/fav/play?i=" + f.i);
-      };
-      $("modes").appendChild(b);
-    }
-    const ed = document.createElement("button"); ed.textContent = editFavs ? "Klaar" : "Bewerken";
-    ed.onclick = () => { editFavs = !editFavs; showGroup(FAVG); }; $("modes").appendChild(ed);
-    $("opts").innerHTML = "";
-    return;
-  }
-  for (const [m, n] of groups[g][1]) {
-    if (isOff(m)) continue;                         // rol ontbreekt in dit ontwerp
-    const b = document.createElement("button"); b.innerHTML = n; b.dataset.m = m;
-    if (m === curMode) b.className = "on";
-    b.onclick = () => post("/api/mode?m=" + m);      // load() ziet de nieuwe modus en tekent de opties
-    $("modes").appendChild(b);
-  }
-  renderOpts(curMode >= 0 && groups[g][1].some(([m]) => m === curMode) ? curMode : -1);
+const playUrl = a => a.kind === "mode" ? "/api/mode?m=" + a.i : a.kind === "scene" ? "/api/scene/play?i=" + a.i : "/api/prog/play?i=" + a.i;
+function pickItem(kind, i) {
+  actSel = {kind, i};
+  post(playUrl(actSel));                               // in de simulatie (voorbeeld); zonder simulatie: meteen op RopeLight
+  markSel(); renderAct();
+  renderOpts(kind === "mode" ? i : -1);
 }
-showGroup(0);
+function markSel() {
+  document.querySelectorAll("#modes button").forEach(b => {
+    const d = b.dataset, a = actSel;
+    const on = !!a && ((a.kind === "mode" && d.m !== undefined && +d.m === a.i) || (a.kind === "scene" && d.sc !== undefined && +d.sc === a.i) ||
+      (a.kind === "prog" && d.prg !== undefined && +d.prg === a.i));
+    b.className = on ? "on" : "";
+  });
+}
+function showGroup(g) {
+  if (g !== SCNG && g !== PRGG && !groups[g]) g = PRGG;
+  curGroup = g; renderChips();
+  const box = $("modes"); box.innerHTML = "";
+  const btn = (txt, data, kind, i) => {
+    const b = document.createElement("button"); b.innerHTML = txt; Object.assign(b.dataset, data);
+    b.onclick = () => pickItem(kind, i); box.appendChild(b);
+  };
+  const empty = t => box.innerHTML = `<p class="muted" style="grid-column:1/-1;font-size:13px;margin:0">${t}</p>`;
+  if (g === SCNG) {
+    dzScenes().forEach((sc, i) => btn(escH(sc.name), {sc: i}, "scene", i));
+    if (!dzScenes().length) empty("Nog geen scènes. Maak ze bij Maken &rarr; Scènes.");
+  } else if (g === PRGG) {
+    dzProgs().forEach((p, i) => btn(escH(p.name), {prg: i}, "prog", i));
+    if (!dzProgs().length) empty("Nog geen demo's. Maak ze bij Maken &rarr; Demo's.");
+  } else {
+    for (const [m, n] of groups[g][1]) if (!isOff(m)) btn(n, {m}, "mode", m);
+  }
+  markSel(); renderAct();
+  renderOpts(actSel && actSel.kind === "mode" && groups[g] && groups[g][1].some(([m]) => m === actSel.i) ? actSel.i : -1);
+}
+const selName = a => !a ? "" : a.kind === "mode" ? modeName(a.i) : a.kind === "scene" ? escH((dzScenes()[a.i] || {}).name || "scène")
+  : escH((dzProgs()[a.i] || {}).name || "demo");
+const selKey = a => a.kind === "mode" ? a.i : a.kind === "scene" ? 140 + a.i : 160 + a.i;
+function renderAct() {
+  const box = $("act");
+  if (!actSel || curTab !== "t-anim") { box.innerHTML = ""; return; }
+  const other = viewIdx >= 0, sim = SIM_OK() && SimUI.active();
+  const L = liveSt;
+  const back = L && L.peek_left !== undefined ? "" : L && L.mode === 22 && L.show_count ? `Daarna gaat show <b>${escH(L.show_name || "")}</b> verder bij onderdeel ${L.show_pos}.`
+    : L ? "Daarna speelt RopeLight weer wat er nu speelt." : "";
+  const shows = dzShows().map((s, i) => `<option value="${i}">${escH(s.name)}</option>`).join("");
+  const canShow = !(actSel.kind === "mode" && typeof NOT_IN_SHOW !== "undefined" && NOT_IN_SHOW.has(actSel.i));
+  box.innerHTML = `<div class="actCard"><h3>${selName(actSel)}</h3>` +
+    (other ? `<p class="muted" style="font-size:13px;margin:0 0 6px">Dit ontwerp staat niet op RopeLight. Je ziet het alleen hier.</p>
+      <button type="button" class="btn" id="actEdit" style="width:100%">Bewerken bij Maken</button>`
+    : `<p class="muted" style="font-size:13px;margin:0">${sim ? "Speelt nu alleen op dit scherm." : "Speelt op RopeLight."} Even op RopeLight laten zien:</p>
+      <div class="durs">${[[30, "30 s"], [300, "5 min"], [0, "Tot ik stop"]].map(([v, t]) => `<button type="button" data-p="${v}" class="${v === peekDur ? "sel" : ""}">${t}</button>`).join("")}</div>
+      <button type="button" class="btn go" id="actGo"></button>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">${back}</p>
+      ${canShow && shows ? `<select id="actShow"><option value="">Aan show toevoegen&hellip;</option>${shows}</select>` : ""}
+      ${actSel.kind !== "mode" ? '<button type="button" class="btn" id="actEdit" style="width:100%;margin-top:6px">Bewerken bij Maken</button>' : ""}`) +
+    `<small id="actMsg"></small></div>`;
+  box.querySelectorAll(".durs button").forEach(b => b.onclick = () => { peekDur = +b.dataset.p; renderAct(); });
+  if ($("actGo")) $("actGo").onclick = async () => {
+    if (peekInfo(liveSt)) { $("actGo").disabled = true; await peekStop(); $("actMsg").textContent = "Gestopt; RopeLight speelt weer verder."; }
+    else await peekNow(actSel, peekDur);
+  };
+  drawGo();
+  if ($("actShow")) $("actShow").onchange = e => { if (e.target.value !== "") addToShow(+e.target.value, actSel); };
+  if ($("actEdit")) $("actEdit").onclick = async () => {
+    const seg = actSel.kind === "scene" ? "scn" : actSel.kind === "prog" ? "prg" : "prof";
+    await goTab("t-design");
+    const b = document.querySelector(`#dSeg button[data-s="${seg}"]`); if (b) b.click();
+  };
+}
+// De knop wisselt: speelt er iets even op RopeLight, dan stop je het ermee.
+function drawGo() {
+  const b = $("actGo"); if (!b) return;
+  const on = !!peekInfo(liveSt);
+  b.disabled = false;
+  b.textContent = on ? "Stop op RopeLight laten zien" : "Op RopeLight laten zien";
+  b.classList.toggle("stop", on);
+}
+// Even op RopeLight: ?peek=seconden (0 = tot ik stop). Animatie: eerst de opties uit het voorbeeld meenemen.
+async function peekNow(a, secs) {
+  const sim = SIM_OK() && SimUI.active(), net = sim ? SimUI.net : fetch;
+  try {
+    if (a.kind === "mode" && sim) {
+      const o = JSON.parse(Sim.request("GET", "/api/opts?m=" + a.i).text);
+      await net(`/api/opts?m=${a.i}&reset=1`, {method: "POST"});
+      for (let k = 0; k < (o.v || []).length; k++)
+        if ((o.set >> k) & 1) await net(`/api/opts?m=${a.i}&k=${k}&v=${o.v[k]}`, {method: "POST"});
+    }
+    const r = await net(playUrl(a) + "&peek=" + secs, {method: "POST"});
+    $("actMsg").textContent = r.ok ? "Speelt nu op RopeLight." : "Lukt niet: " + await r.text();
+    await pollLive(true);
+  } catch (e) { $("actMsg").textContent = "Lukt niet (geen verbinding?)"; }
+}
+async function addToShow(si, a) {
+  const s = dzShows()[si]; if (!s) return;
+  const items = (s.items || "").split(",").filter(x => x.trim());
+  if (items.length >= 64) { alert("Deze show is vol (64 onderdelen)."); return; }
+  items.push(selKey(a) + ":0");
+  const r = await dzFetch("/api/showdef", {i: si, name: s.name, secs: s.secs, rand: s.rand ? 1 : 0, trans: s.trans, fade: s.fade, items: items.join(",")});
+  if (r) { await loadDesign(); if ($("actMsg")) $("actMsg").textContent = `Toegevoegd aan ${s.name}.`; }
+}
+renderChips();
 renderCats();
 
 // ---- opties van de gekozen animatie
@@ -500,16 +713,9 @@ async function renderOpts(m) {
   });
   if (defs.length > nMain) box.appendChild(more);
   const row = document.createElement("div"); row.className = "mini";
-  row.innerHTML = '<button class="btn">Standaard</button><button class="btn">&#9733; Bewaar als favoriet</button>';
-  const [reset, fav] = row.querySelectorAll("button");
+  row.innerHTML = '<button class="btn">Standaardopties</button>';
+  const [reset] = row.querySelectorAll("button");
   reset.onclick = async () => { await fetch(`/api/opts?m=${m}&reset=1`, {method: "POST"}); renderOpts(m); };
-  fav.onclick = async () => {
-    const name = prompt("Naam voor deze favoriet (letters, cijfers, spaties):", modeName(m).replace(/&[^;]+;/g, ""));
-    if (name === null) return;
-    const r = await fetch(`/api/fav/save?m=${m}&name=${encodeURIComponent(name)}`, {method: "POST"});
-    if (!r.ok) { alert(await r.text()); return; }
-    favs = await r.json(); renderChips();
-  };
   box.appendChild(row);
 }
 // Tekstscroller (animatie 89): tekstveld met vervangers; opslaan met POST /api/text
@@ -554,12 +760,9 @@ async function textField(box, slot0, sendOpt) {
     count(); save();
   };
 }
-async function favPost(u) { const r = await fetch(u, {method: "POST"}); favs = await r.json(); showGroup(favs.length || curGroup !== FAVG ? curGroup : 0); }
-async function loadFavs() { favs = await (await fetch("/api/favs")).json(); renderChips(); }
-
-// naam van een onderdeel van een show: animatie, favoriet (100+) of scène (140+)
+// naam van een onderdeel van een show: animatie (0..109), scène (140+) of demo (160+)
 const keyName = k => k >= 160 ? "&#129513; " + (window.progName ? progName(k - 160) : "demo") : k >= 140 ? "&#127916; " + (typeof dzSceneName === "function" ? dzSceneName(k - 140) : "scène")
-  : k >= 100 ? "&#9733; " + ((favs.find(f => f.i === k - 100) || {}).name || "favoriet") : modeName(k);
+  : k >= 110 ? "(vervallen)" : modeName(k);
 
 // ---- instellingen
 $("br").onchange = () => post("/api/bright?b=" + $("br").value);
@@ -606,28 +809,15 @@ async function load() {
   const co = new Set((s.cat_off || "").split(",").filter(Boolean));
   if ([...co].join() !== [...catOff].join()) {
     catOff = co; renderChips(); renderCats();
-    if (curGroup >= 0 && !catOn(groups[curGroup][0])) showGroup(FAVG > -99 ? groups.findIndex(([t]) => catOn(t)) : 0);
+    if (curGroup >= 0 && !catOn(groups[curGroup][0])) showGroup(PRGG);
   }
   const rolesChanged = window.dzRoles !== s.roles;
   window.dzRoles = s.roles; window.curSceneIdx = s.scene; window.curShowIdx = s.show;
-  if (load.profile !== undefined && load.profile !== s.profile && typeof loadDesign === "function") { loadMap(); loadDesign(); }
+  if (load.profile !== undefined && load.profile !== s.profile && typeof loadDesign === "function") { loadMap(); loadDesign(); loadProfs(); }
   load.profile = s.profile;
-  if (rolesChanged && curMode !== -1) showGroup(curGroup);
-  if (curMode === -1) {                          // eerste keer: open de groep van de huidige modus
-    const g = s.mode === 22 ? SHOWG : s.mode === 51 ? SCNG : s.prog !== undefined && s.prog !== -1 ? PRGG
-      : groups.findIndex(([, items]) => items.some(([m]) => m === s.mode));
-    curMode = s.mode; showGroup(g === -1 ? 0 : g);
-  }
-  const modeChanged = curMode !== s.mode;
-  curMode = s.mode; favPlaying = s.fav;
-  if (curGroup >= 0) document.querySelectorAll("#modes button").forEach(b => b.className = +b.dataset.m === s.mode ? "on" : "");
-  else document.querySelectorAll("#modes .fav").forEach(b => b.classList.toggle("on", +b.dataset.i === s.fav));
-  if (curGroup === SCNG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 51 && s.scene === i ? "on" : "");
-  if (curGroup === SHOWG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.mode === 22 && s.show === i ? "on" : "");
-  if (curGroup === PRGG) document.querySelectorAll("#modes button").forEach((b, i) => b.className = s.prog === i ? "on" : "");
+  if (rolesChanged && curMode !== -1 && curTab === "t-anim") showGroup(curGroup);
+  curMode = s.mode;
   document.querySelectorAll("#slots .slot").forEach((r, i) => r.classList.toggle("act", s.slot === i));
-  if (modeChanged && curGroup >= 0 && groups[curGroup][1].some(([m]) => m === s.mode)) renderOpts(s.mode);
-  const name = groups.flatMap(g => g[1]).find(([m]) => m === s.mode);
 
   $("br").value = s.bright; $("sp").value = s.speed; $("spv").textContent = s.speed + "%";
   $("hue").value = s.hue;
@@ -788,7 +978,7 @@ function renderDebug(d) {
       ["Stack hoofdlus vrij", d.stack_free + " bytes"]]) +
     card("Opslag", [["Programma", `${mb(d.sketch)} gebruikt, ${mb(d.sketch_free)} ruimte voor updates`],
       ["Instellingen (NVS)", `${d.nvs_used} van ${d.nvs_total} plekken`], ["Opties opgeslagen", d.opts_saved + " animaties"],
-      ["Favorieten", `${d.favs} van ${d.favs_max}`], ["Partities", parts]]) +
+      ["Partities", parts]]) +
     card("Software", [["Firmware", d.fw], ["Arduino-core", d.core], ["ESP-IDF", d.idf],
       ["Webpagina's", `bediening ${kb(d.page_index)}, scanner ${kb(d.page_scan)} (gzip)`]]) +
     card("Wifi", [["Netwerk", d.ssid || "-"], ["Signaal", `<span class="${sig}">${d.rssi} dBm</span>`], ["Kanaal", d.channel],
@@ -848,7 +1038,7 @@ $("aRestore").onchange = async e => {
   $("actInfo").textContent = await r.text();
 };
 $("aFactory").onclick = async () => {
-  if (!confirm("Alle instellingen, opties, favorieten, show en map wissen? Wifi blijft bewaard.")) return;
+  if (!confirm("Alle instellingen, opties, show en map wissen? Wifi blijft bewaard.")) return;
   if (prompt('Typ "ja" om te bevestigen') !== "ja") return;
   act("/api/factory?confirm=ja");
 };
@@ -864,13 +1054,12 @@ const optText = (o, v) => {
   if (o[1] === "C") return `<span style="color:hsl(${Math.round(v / 255 * 360)},100%,55%)">&#9632;</span>`;
   return v;
 };
-async function barOpts(m, favI) {
-  const key = m + "/" + favI;
+async function barOpts(m) {
+  const key = String(m);
   if (key === barOptsKey) return;
   barOptsKey = key; barOptsHtml = "";
   const defs = OPTS[m];
   if (!defs) return;
-  if (favI >= 0) { barOptsHtml = "opties uit de favoriet"; return; }
   try {
     const cur = await (await fetch("/api/opts?m=" + m)).json();
     barOptsHtml = defs.map((o, k) => {
@@ -881,11 +1070,11 @@ async function barOpts(m, favI) {
 }
 function drawBar() {
   if (!st) return;
-  const since = performance.now() - stAt, fv = favs.find(f => f.i === st.play_fav);
+  const since = performance.now() - stAt;
   const inShow = st.mode === 22 && st.show_count > 0;
   const showKey = inShow ? parseInt((st.show_seq || "").split(",")[st.show_pos - 1], 10) : NaN;
   const now = (st.play === 32 && st.ny_active ? "&#127878; Oud en nieuw: " : "&#9654; ") +
-    (st.play === 51 ? "&#127916; " + (st.scene_name || "sc\u00e8ne") : fv ? "&#9733; " + fv.name + " (" + modeName(st.play) + ")"
+    (st.play === 51 ? "&#127916; " + (st.scene_name || "sc\u00e8ne")
       : !isNaN(showKey) ? keyName(showKey) : modeName(st.play));
   let tags = "";
   if (inShow) tags += `<span class="tag red">Show ${st.show_name || ""} ${st.show_pos}/${st.show_count}</span>`;
@@ -928,7 +1117,7 @@ function navRows() {
     const seen = {};
     const items = navDemo.parts.map(([id, kind, a]) => {
       let n = kind === "anim" ? modeName(a) : kind === "scene" ? "\u{1F3AC} " + ((D.scenes || [])[a] || {name: "sc\u00e8ne " + a}).name
-        : kind === "fav" ? "\u2605 " + ((favs.find(f => f.i === a) || {}).name || "favoriet " + a) : "show " + ((D.shows || [])[a] || {name: a}).name;
+        : "show " + ((D.shows || [])[a] || {name: a}).name;
       seen[n] = (seen[n] || 0) + 1;
       if (seen[n] > 1) n += " (" + seen[n] + ")";
       return [id, n];
@@ -997,7 +1186,7 @@ async function statusLoop() {
         if (seq === stSeq) { st = s2; stAt = performance.now(); }   // anders: intussen een nieuwer antwoord (statusbalk-knop)
         if (window.toolStatus) toolStatus(st);          // stroomlimiet en wachtwoord in Systeem (tools.js)
         if (window.progStatus) progStatus(st);          // demo's: oplichten van blokken (blocks.js)
-        await barOpts(st.play, st.play_fav);
+        await barOpts(st.play);
       } catch (e) {}
     }
     await new Promise(r => setTimeout(r, 1000));
@@ -1005,7 +1194,93 @@ async function statusLoop() {
 }
 setInterval(drawBar, 250);
 
-loadFavs().then(load); setInterval(load, 15000); loadMap().then(liveLoop); statusLoop();
+// ---- Live: wat RopeLight echt speelt (ook als je elders een voorbeeld in de simulatie bekijkt)
+let liveSt = null;
+const simOn = () => SIM_OK() && SimUI.active();
+const realFetch = (u, o) => (simOn() ? SimUI.net : fetch)(u, o);
+async function pollLive(fresh) {
+  try { liveSt = !fresh && !simOn() && st ? st : await (await realFetch("/api/status")).json(); } catch (e) {}
+  drawMini(); drawGo();
+  if (curTab === "t-live") renderLive();
+}
+function peekInfo(s) {
+  if (!s || s.peek_left === undefined || s.peek_left === null) return null;
+  let what = String(s.peek_what || (s.play === 51 ? s.scene_name : s.prog_name && s.prog !== -1 ? s.prog_name : modeName(s.play)));
+  what = what.charAt(0).toUpperCase() + what.slice(1);
+  return {what, left: s.peek_left < 0 ? "tot je stopt" : "nog " + fmt(s.peek_left * 1000),
+    back: s.peek_back ? `daarna ${s.peek_back}${s.peek_pos ? " bij onderdeel " + s.peek_pos : ""}` : ""};
+}
+function nowText(s) {
+  if (!s) return "RopeLight";
+  if (s.mode === 255) return "Uit";
+  if (s.sleeping) return "Uit volgens schema";
+  if (s.mode === 22 && s.show_count) return `Show ${s.show_name || ""} · ${s.show_pos}/${s.show_count}`;
+  if (s.prog !== undefined && s.prog !== -1 && s.prog_name) return "Demo " + s.prog_name;
+  if (s.play === 51) return s.scene_name || "Scène";
+  return modeName(s.play).replace(/&[a-z]+;/g, "→");
+}
+function drawMini() {
+  const s = liveSt, p = peekInfo(s);
+  $("mlNow").textContent = p ? "Even: " + p.what : nowText(s);
+  $("mlSub").textContent = p ? p.left + (p.back ? " · " + p.back : "") : "Live op " + (s && s.profile ? s.profile : "RopeLight");
+  $("mlBtn").hidden = !p;
+}
+let lvShowSig = "";
+function renderLive() {
+  const s = liveSt || st; if (!s) return;
+  const p = peekInfo(s);
+  $("peekBox").hidden = !p;
+  if (p) $("peekTxt").innerHTML = `Even: <b>${escH(p.what)}</b> · ${p.left}${p.back ? "<br>" + escH(p.back) : ""}`;
+  const shows = dzShows(), sig = shows.map(x => x.name).join("|");
+  if (sig !== lvShowSig && document.activeElement !== $("lvShow")) {
+    lvShowSig = sig;
+    $("lvShow").innerHTML = '<option value="">Geen show (losse keuze)</option>' + shows.map((x, i) => `<option value="${i}">${escH(x.name)}</option>`).join("");
+  }
+  if (document.activeElement !== $("lvShow")) $("lvShow").value = s.mode === 22 && s.show >= 0 ? String(s.show) : "";
+  $("lvPower").textContent = s.mode === 255 ? "Aanzetten" : "Uitzetten";
+  let next = "";
+  if (s.mode === 22 && s.show_count) {
+    const seq = (s.show_seq || "").split(",").filter(x => x !== "").map(Number);
+    for (let k = 0; k < Math.min(3, seq.length - 1); k++) {
+      const n = (s.show_pos + k) % seq.length;
+      next += `<div><span>${n + 1}. ${keyName(seq[n])}</span></div>`;
+    }
+    if (next) next = '<p class="muted" style="font-size:12px;margin:8px 0 2px">Straks</p>' + next;
+  }
+  $("lvNext").innerHTML = next;
+  const sch = s.sched ? `Aan van ${s.sun_on && s.sunset ? "zonsondergang (" + s.sunset + ")" : s.sched_on} tot ${s.sun_off && s.sunrise ? "zonsopkomst (" + s.sunrise + ")" : s.sched_off}` : "Geen tijdschema: altijd aan";
+  $("lvSched").textContent = sch + (s.dim_on ? ` · minder fel van ${s.dim_from} tot ${s.dim_to}` : "") + (s.time ? ` · tijd ${s.time}` : "");
+  $("lvSync").textContent = !s.sync_on ? "" : s.sync_role === 0 ? `Samen spelen: leider, ${s.sync_peers} volger${s.sync_peers === 1 ? "" : "s"}` : s.sync_follow ? `Samen spelen: volgt ${s.sync_leader}` : "Samen spelen: wacht op leider";
+}
+const peekStop = async () => { try { await realFetch("/api/peek/stop", {method: "POST"}); } catch (e) {} pollLive(true); load(); };
+$("peekStop").onclick = peekStop;
+$("mlBtn").onclick = e => { e.stopPropagation(); peekStop(); };
+$("miniLive").onclick = () => goTab("t-live");
+$("lvShow").onchange = async e => {
+  const v = e.target.value; e.target.blur();
+  if (v !== "") await realFetch("/api/showdef/play?i=" + v, {method: "POST"});
+  pollLive(true); load();
+};
+$("lvPower").onclick = async () => {
+  const s = liveSt || st; if (!s) return;
+  if (s.mode === 255) {
+    let last = ""; try { last = localStorage.getItem("lastOn") || ""; } catch (e) {}
+    const u = last.startsWith("s") ? "/api/showdef/play?i=" + last.slice(1) : "/api/mode?m=" + (last !== "" ? +last : 6);
+    await realFetch(u, {method: "POST"});
+  } else {
+    try { localStorage.setItem("lastOn", s.mode === 22 && s.show >= 0 ? "s" + s.show : String(s.mode)); } catch (e) {}
+    await realFetch("/api/mode?m=255", {method: "POST"});
+  }
+  pollLive(true); load();
+};
+async function liveMiniLoop() {
+  while (true) {
+    if (!document.hidden) await pollLive();
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+goTab("t-live");
+load(); loadProfs(); liveMiniLoop(); setInterval(load, 15000); loadMap().then(liveLoop); statusLoop();
 </script>
 <script src="design.js"></script>
 <script src="tools.js"></script><script src="blocks.js"></script><script src="help.js"></script>

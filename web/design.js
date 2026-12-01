@@ -1,7 +1,7 @@
 // Maken-tabblad: profielen, groepen (editor op het voorbeeld bovenaan), scènes met lagen en shows.
 // Ook de tijdvakken (Instellen) staan hier, omdat ze bij het ontwerp horen.
 // Wordt door web/embed.py in index.html gezet. Gebruikt uit index.html: $, OPTS,
-// optDefaultByte, groups (animatielijst), ROLE_ANIMS, modeName, keyName, favs, st, loadMap, pos, load.
+// optDefaultByte, groups (animatielijst), ROLE_ANIMS, modeName, keyName, st, loadMap, pos, load.
 "use strict";
 
 const ROLES = [
@@ -133,12 +133,17 @@ function renderDesign() {
 }
 
 // ---------------------------------------------------------------- profielen
+let profActOpen = false;   // kaart "Actief ontwerp" ingeklapt tot je hem opent
 async function renderProfiles() {
   try { dzProfiles = await (await fetch("/api/profiles")).json(); } catch (e) {}
   const box = $("d-profMain");
   const fs = dzProfiles.fs_total ? ` &middot; opslag ${Math.round(dzProfiles.fs_used / 1024)} van ${Math.round(dzProfiles.fs_total / 1024)} kB` : "";
   box.innerHTML = `
-  <div class="card"><h3>Actief ontwerp</h3>
+  <p class="muted" style="font-size:13px;margin:8px 2px">Een <b>ontwerp</b> is één lichtslang in een vorm: hoeveel leds, op welke pin,
+    waar elke led hangt (posities) en de groepen, scènes, shows en demo's die erbij horen. Hier wissel je van ontwerp,
+    maak je een nieuw ontwerp, of exporteer en importeer je er een. Hieronder scan je de posities.</p>
+  <details class="card" id="pActCard"${profActOpen ? " open" : ""}><summary class="cardSum"><span class="chev">&#9654;</span>
+    <h3>Actief ontwerp: ${esc(dz.name)}</h3><small>${dz.leds} leds</small></summary>
     <div class="row"><input id="pName" value="${esc(dz.name)}" style="flex:2;min-width:140px">
       <label class="row" style="gap:4px">leds <input id="pLeds" type="number" min="1" max="${dz.max_leds || 1000}" value="${dz.leds}" style="width:80px"></label>
       <label class="row" style="gap:4px">pin <input id="pPin" type="number" min="0" max="21" value="${dz.pin}" style="width:60px"></label></div>
@@ -148,12 +153,13 @@ async function renderProfiles() {
       ${dz.groups.length} groepen &middot; ${dz.scenes.length} scènes &middot; ${dz.shows.length} shows${fs}</small>
     <p class="muted" style="font-size:12px;margin:6px 0 0">Ander aantal leds? Dan vervallen de gescande posities (opnieuw scannen) en
       vallen leds voorbij het einde uit de groepen.</p>
-  </div>
+  </details>
   <div class="card"><h3>Alle ontwerpen</h3><div id="pList"></div>
     <div class="mini"><button class="btn" id="pWiz" style="background:#b22">+ Nieuw ontwerp</button>
       <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Importeren<input type="file" id="pImp" accept=".txt,text/plain" hidden></label></div>
   </div>
   <div id="wiz"></div>`;
+  $("pActCard").ontoggle = e => profActOpen = e.target.open;
   const list = $("pList");
   for (const p of dzProfiles.list) {
     const on = p.i === dzProfiles.active, r = document.createElement("div");
@@ -687,7 +693,7 @@ async function stopPreview() {
 }
 const pvText = () => pv.note || (pv.on ? "speelt live op RopeLight (nog niet opgeslagen)" : "");
 addEventListener("pagehide", () => { if (pv.on) navigator.sendBeacon("/api/scene/preview?stop=1"); });
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+document.querySelectorAll("nav button[data-t]").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.t !== "t-design") { stopPick(); stopPreview(); }
 }));
 
@@ -1121,13 +1127,30 @@ function pickDraw() {
 
 // ---- paletten (Maken → Scènes)
 let palEd = null;       // {i, name, colors:[rrggbb]}
+let palOpen = false;    // paletkaart ingeklapt tot je hem opent
 function renderPalettes() {
   const box = $("palCard"); if (!box) return;
   const P = pals(), known = Array.isArray(dz.palettes) && dz.palettes.length;
-  box.innerHTML = `<div class="card"><h3>Paletten</h3><small class="muted">Een palet is een rijtje kleuren voor een laag (Kleur &rarr; Palet).</small>
-    <div class="dzPals">${P.filter(p => p.builtin).map(p => `<div class="dzPal"><span class="dzSw">${swatch(p.colors)}</span><small>${esc(p.name)}</small></div>`).join("")}</div>
+  // welke scènes gebruiken welk palet (effectlaag met Kleur = Palet)
+  const used = {};
+  dz.scenes.forEach(s => (s.layers || "").split(";").filter(x => x.trim()).map(parseLayer).forEach(L => {
+    const f = FX[L.src];
+    if (!L.kind && f && f[1].includes("k") && L.val[5] === 3) (used[L.val[6]] ||= new Set()).add(s.name);
+  }));
+  const usedTxt = i => used[i] ? `<small class="muted">in: ${[...used[i]].map(esc).join(", ")}</small>` : "";
+  const nUsed = Object.keys(used).length;
+  box.innerHTML = `<details class="card" id="palDet"${palOpen ? " open" : ""}><summary class="cardSum"><span class="chev">&#9654;</span><h3>Paletten</h3>
+      <small>${nUsed ? `${nUsed} in gebruik` : "nog niet gebruikt"}</small></summary>
+    <p class="muted">Een palet is een rijtje kleuren dat een effect in een scène kan gebruiken, in plaats van één kleur of de regenboog.
+      Zo gebruik je het: open een scène, kies een laag met een effect (bv. Golf, Twinkel of Looplicht), en zet bij
+      <b>Kleur</b> de knop op <b>Palet</b>. Kies daar het palet. Het effect loopt dan door die kleuren heen.</p>
+    <p class="muted">Hieronder de vaste paletten en 4 vakken voor je eigen palet (2 tot 8 kleuren). Animaties hebben hun eigen
+      kleurkeuze en gebruiken deze paletten niet.</p>
+    <div class="dzPals">${P.filter(p => p.builtin).map(p => `<div class="dzPal"><span class="dzSw">${swatch(p.colors)}</span><small>${esc(p.name)}</small>${used[p.i] ? "<small>&#10003;</small>" : ""}</div>`).join("")}</div>
+    ${nUsed ? `<p class="muted" style="margin-top:6px">${Object.keys(used).map(i => `<b>${esc(palName(+i))}</b> ${usedTxt(i)}`).join("<br>")}</p>` : ""}
     <h3>Eigen paletten</h3><div id="palOwn"></div>
-    ${known ? "" : '<small class="warn">Deze firmware kent nog geen paletten.</small>'}</div>`;
+    ${known ? "" : '<small class="warn">Deze firmware kent nog geen paletten.</small>'}</details>`;
+  $("palDet").ontoggle = e => palOpen = e.target.open;
   if (!known) return;
   for (let i = 8; i < 12; i++) {
     const p = P.find(x => x.i === i) || {i, name: "", colors: ""}, r = document.createElement("div");
@@ -1146,7 +1169,7 @@ function renderPalettes() {
       r.querySelector(".pSave").onclick = () => savePalette(i, palEd.name || "Palet " + (i - 7), palEd.colors.join(","));
     } else {
       r.className = "lrow";
-      r.innerHTML = `<span class="dzSw">${swatch(p.colors)}</span><span class="nm">${p.colors ? `<b>${esc(p.name)}</b>` : `<small>leeg vak ${i - 7}</small>`}</span><button class="btn sm">&#9998;</button>`;
+      r.innerHTML = `<span class="dzSw">${swatch(p.colors)}</span><span class="nm">${p.colors ? `<b>${esc(p.name)}</b> ${usedTxt(i)}` : `<small>leeg vak ${i - 7}</small>`}</span><button class="btn sm">&#9998;</button>`;
       r.onclick = () => {
         const cols = (p.colors || "").split(",").filter(c => /^[0-9a-f]{6}$/i.test(c));
         palEd = {i, name: p.name || "", colors: cols.length >= 2 ? cols : ["ff0000", "ffffff"]}; renderPalettes();
@@ -1161,7 +1184,7 @@ async function savePalette(i, name, colors) {
 }
 
 // ---------------------------------------------------------------- shows
-// Een show is een lijst onderdelen (sleutels): 0..99 animatie, 100+ favoriet, 140+ scène. Zie SHOWS_API.md.
+// Een show is een lijst onderdelen (sleutels): 0..139 animatie, 140+ scène, 160+ demo. Zie SHOWS_API.md.
 const SHOW_MAX = 8, SHOW_ITEMS_MAX = 64, SLOTS_MAX = 6;
 const NOT_IN_SHOW = new Set([1, 22, 51, 7, 8, 9, 23]);
 const TRANS = ["Hard wisselen", "Via zwart (uit- en opkomen)", "Mengen (in elkaar overvloeien)"];
@@ -1170,13 +1193,12 @@ let sh = null;          // bewerken: {i, name, secs, rand, trans, fade (tienden 
 const parseItems = t => (t || "").split(",").filter(x => x.trim()).map(x => { const [k, v] = x.split(":").map(Number); return {k, s: v || 0}; }).filter(x => !isNaN(x.k));
 const itemsStr = items => items.map(x => `${x.k}:${Math.max(0, Math.round(x.s || 0))}`).join(",");
 const showAnimKeys = () => groups.filter(([t]) => typeof catOn !== "function" || catOn(t)).flatMap(([, items]) => items.map(([m]) => m)).filter(m => !NOT_IN_SHOW.has(m) && !modeOff(m, dz.roles_present));
-const showFavs = () => (typeof favs !== "undefined" ? favs : []).filter(f => !NOT_IN_SHOW.has(f.m) && !modeOff(f.m, dz.roles_present));
 
 function renderShows() {
   const box = $("d-shw");
   if (sh) { renderShowEditor(); return; }
-  box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">Een show speelt animaties, favorieten en scènes na elkaar af.
-    Kies een show bij Spelen &rarr; Shows, of laat hem op vaste tijden spelen (Instellen &rarr; Tijdvakken).</p><div id="shList"></div>
+  box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">Een show speelt animaties, scènes en demo's na elkaar af.
+    Kies een show bij Live, of laat hem op vaste tijden spelen (Instellingen &rarr; Klok &amp; schema). Vanuit Demo's voeg je ook iets toe.</p><div id="shList"></div>
     <div class="mini"><button class="btn" id="shNew" style="background:#b22">+ Nieuwe show</button>
       <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Importeren<input type="file" id="shImp" accept=".txt,text/plain" hidden></label></div>`;
   $("shImp").onchange = e => importFile("/api/showdef/import", e.target);
@@ -1213,7 +1235,6 @@ function editShow(i) {
 function renderShowEditor() {
   const box = $("d-shw");
   const anOpts = showAnimKeys().map(m => `<option value="${m}">${modeName(m)}</option>`).join("");
-  const fvOpts = showFavs().map(f => `<option value="${100 + f.i}">&#9733; ${esc(f.name)}</option>`).join("");
   const scOpts = dz.scenes.map((s, i) => `<option value="${140 + i}">&#127916; ${esc(s.name)}</option>`).join("");
   const prOpts = (dz.progs || []).map((p, i) => `<option value="${160 + i}">&#129513; ${esc(p.name)}</option>`).join("");   // demo's: 160+
   box.innerHTML = `<div class="card"><h3>${sh.i < 0 ? "Nieuwe show" : "Show bewerken"}${xBtn("hCancel")}</h3>
@@ -1227,7 +1248,7 @@ function renderShowEditor() {
   <div class="card"><h3>Onderdelen <small>(${sh.items.length} van ${SHOW_ITEMS_MAX}; eigen duur leeg of 0 = standaard)</small></h3>
     <div class="ord" id="hItems"></div>
     <div class="opt"><select id="hAdd"><option value="">Onderdeel toevoegen&hellip;</option>
-      <optgroup label="Animaties">${anOpts}</optgroup>${fvOpts ? `<optgroup label="Favorieten">${fvOpts}</optgroup>` : ""}${scOpts ? `<optgroup label="Scènes">${scOpts}</optgroup>` : ""}${prOpts ? `<optgroup label="Demo's">${prOpts}</optgroup>` : ""}</select></div>
+      <optgroup label="Animaties">${anOpts}</optgroup>${scOpts ? `<optgroup label="Scènes">${scOpts}</optgroup>` : ""}${prOpts ? `<optgroup label="Demo's">${prOpts}</optgroup>` : ""}</select></div>
     <div class="mini"><button class="btn" id="hAllA">Alle animaties</button><button class="btn" id="hAllS">Alle scènes</button><button class="btn" id="hClr">Leegmaken</button></div>
   </div>
   <div class="mini"><button class="btn" id="hCancel">Annuleren</button><button class="btn" id="hSave">Opslaan</button>

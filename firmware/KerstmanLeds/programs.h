@@ -42,7 +42,7 @@ enum : uint8_t { OV_COLOR = 1, OV_FX = 2, OV_OFF = 3 };               // soort b
 
 // Eén statement. Betekenis van de velden per op:
 //   PLAY  a=modus g=groep x=opts-index (255 = geen) v=tienden s
-//   SCENE/FAV/SHOW a=nummer v=tienden s      WAIT v=tienden s      TRANS a=soort v=tienden s
+//   SCENE/SHOW a=nummer v=tienden s      WAIT v=tienden s      TRANS a=soort v=tienden s
 //   COLOR g=groep rgb       UNCOLOR g        FX a=effect g=groep rgb x=snelheid% y=grootte% w=richting|bron<<8
 //   BRIGHT x=0..100         SET/ADD a=var g=1: waarde is var nr. v   v=waarde
 //   REPEAT g=1: aantal uit var v, anders v=aantal     IF a=voorwaarde g=var x=1: v is var  v,w=waarden
@@ -64,7 +64,7 @@ struct Program {
 // Wat de host als basis moet laten spelen
 struct ProgBase {
   uint8_t kind;             // PB_*
-  uint8_t idx;              // modus / scène / favoriet / show
+  uint8_t idx;              // modus / scène / show
   uint8_t group;            // alleen PB_ANIM: 255 = alle leds
   const uint8_t *opts;      // alleen PB_ANIM: 12 waarden of nullptr (= opgeslagen opties van de animatie)
   uint16_t mask;            // welke opts aangepast zijn
@@ -102,7 +102,7 @@ struct PVm {
   uint8_t seek, quiet, qHave, qId, qHit;   // qHit: het doelblok is langsgekomen (ook als het 0 s duurt)
   ProgBase qb;
   uint16_t baseCount;
-  uint8_t hist[8], nh;      // laatst gestarte basis-blokken (play/scene/fav/show), voor "vorige"
+  uint8_t hist[8], nh;      // laatst gestarte basis-blokken (play/scene/show), voor "vorige"
 };
 
 // ---------------------------------------------------------------- hooks (door de host te maken)
@@ -413,9 +413,13 @@ static uint8_t pStmt(PParse &P, const PTok &kw, uint8_t &need) {
       } else if (haveMask) { pFail(P, "regel %d: m= zonder o=", kw.line); return PROG_NONE; }
       break;
     }
-    case PO_SCENE: case PO_FAV: case PO_SHOW: {
-      static const char *NEED[] = {"een scène en een tijd", "een favoriet en een tijd", "een show en een tijd"};
-      uint8_t kind = op == PO_SCENE ? PK_SCENE : op == PO_FAV ? PK_FAV : PK_SHOW;
+    case PO_FAV:                                       // oud: "fav <favoriet> <tijd>". Favorieten bestaan niet meer: wacht die tijd
+      if (!pArgCount(P, kw, n, 2, 2, "een favoriet en een tijd") || !pSecs(P, a[1], PROG_MAX_SECS, v)) return PROG_NONE;
+      N->op = PO_WAIT; N->v = v;
+      break;
+    case PO_SCENE: case PO_SHOW: {
+      static const char *NEED[] = {"een scène en een tijd", "", "een show en een tijd"};
+      uint8_t kind = op == PO_SCENE ? PK_SCENE : PK_SHOW;
       if (!pArgCount(P, kw, n, 2, 2, NEED[op - PO_SCENE])) return PROG_NONE;
       if (!pRef(P, kind, a[0], N->a) || !pSecs(P, a[1], PROG_MAX_SECS, v)) return PROG_NONE;
       N->v = v;
@@ -743,7 +747,6 @@ static void pvRun(PVm &vm, uint8_t ti) {
     // nieuw statement
     switch (N.op) {
       case PO_PLAY: pvBase(vm, PB_ANIM, N); if (N.v) { pvWait(vm, T, N.v * 100UL); return; } break;
-      case PO_FAV: pvBase(vm, PB_FAV, N); if (N.v) { pvWait(vm, T, N.v * 100UL); return; } break;
       case PO_SHOW: pvBase(vm, PB_SHOW, N); if (N.v) { pvWait(vm, T, N.v * 100UL); return; } break;
       case PO_SCENE: {
         pvBase(vm, PB_SCENE, N);
@@ -929,7 +932,7 @@ static uint8_t progVmParts(const PVm &vm, uint8_t *id, uint8_t *op, uint8_t *a, 
   if (!vm.p) return 0;
   for (uint8_t k = 0; k < vm.p->nn && n < max; k++) {
     const PNode &N = vm.p->n[k];
-    if (N.op != PO_PLAY && N.op != PO_SCENE && N.op != PO_FAV && N.op != PO_SHOW) continue;
+    if (N.op != PO_PLAY && N.op != PO_SCENE && N.op != PO_SHOW) continue;
     if (vm.p->tap != PROG_NONE && pvContains(vm.p, vm.p->tap, k)) continue;   // niet de blokken van ontap
     id[n] = k; op[n] = N.op; a[n] = N.a; v[n] = N.v; n++;
   }

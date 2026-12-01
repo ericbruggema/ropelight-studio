@@ -5,6 +5,7 @@
 // Per ontwerp komt er <uitvoer>/pN.json: {name, map, frames: {mode: [[t, "hex rgb"], ...]}}.
 // tools/render_sheet.py maakt daar overzichtsplaatjes van.
 "use strict";
+const NUM_M = 110;   // = NUM_MODES in KerstmanLeds.ino
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
 const [inDir, outDir, onlyArg, secArg] = process.argv.slice(2);
@@ -19,7 +20,7 @@ const secs = Number(secArg || 8), STEP = 20;
 const shotsAt = [0.5, 1.5, 3, 4.5, 6, 8, 11, 15].filter(t => t <= secs);
 
 (async () => {
-  await Sim.load(fs.readFileSync(path.join(root, "web", "sim.wasm")));
+  await Sim.load(fs.readFileSync(process.env.SIM_WASM || path.join(root, "web", "sim.wasm")));
   const backup = fs.existsSync(path.join(inDir, "backup.txt")) ? fs.readFileSync(path.join(inDir, "backup.txt"), "utf8") : "";
   const only = onlyArg ? onlyArg.split(",").map(Number) : null;
   for (const f of fs.readdirSync(inDir).filter(f => /^p\d+\.txt$/.test(f)).sort()) {
@@ -27,7 +28,7 @@ const shotsAt = [0.5, 1.5, 3, 4.5, 6, 8, 11, 15].filter(t => t <= secs);
     if (o.error) { console.log(f, "fout:", o.error); continue; }
     Sim.set({bright: 255, speed: 100});
     const out = {name: o.name, map: o.map, frames: {}};
-    for (let m = 0; m < 90; m++) {
+    for (let m = 0; m < NUM_M; m++) {
       if (SKIP.has(m) || (only && !only.includes(m))) continue;
       try { await Sim.play({mode: m}); } catch (e) { out.frames[m] = {error: String(e.message)}; continue; }
       const shots = [];

@@ -156,7 +156,6 @@ static void reloadSettings() {
   showRandom = prefs.getBool("showrand", false);
   showOrderLen = prefs.getBytes("showorder", showOrder, sizeof(showOrder));
   showMask = prefs.getULong64("showmask", defaultShowMask());
-  loadFavs();
   refreshCountdownOpts();
   schedEnabled = prefs.getBool("sched", false);
   newYearAuto = prefs.getBool("newyear", true);
@@ -303,7 +302,7 @@ static void sendShowExport() {
       if (s >= numScenes) continue;
       if (newIdx[s] < 0) { newIdx[s] = nSc; order[nSc++] = s; markSceneGroups(scenes[s], used); }
       key = SCENE_KEY + newIdx[s];
-    } else if (key >= 100) continue;        // favorieten (en onbekende sleutels) vallen weg
+    } else if (key >= NUM_MODES) continue;  // NUM_MODES..139 (vrij), demo's en onbekende sleutels vallen weg
     if (items.length()) items += ',';
     items += key; items += ':'; items += sh.it[k].secs;
   }
@@ -341,14 +340,14 @@ static void importShow() {
   sh.trans = constrain(fieldN(showLine, 3).toInt(), 0, 2);
   sh.fade = constrain(fieldN(showLine, 4).toInt(), 1, 50);
   showItemsFromText(sh, fieldN(showLine, 5));
-  uint8_t n = 0;                            // sleutels opnieuw nummeren; favorieten en onbekende weg
+  uint8_t n = 0;                            // sleutels opnieuw nummeren; 100+ (oude favorieten, demo's) en onbekende weg
   for (uint8_t k = 0; k < sh.n; k++) {
     ShowItem it = sh.it[k];
     if (it.key >= SCENE_KEY && it.key < SCENE_KEY + MAX_SCENES) {
       int s = it.key - SCENE_KEY;
       if (s >= nSc) continue;
       it.key = SCENE_KEY + base + s;
-    } else if (it.key >= 100 || !modeShowable(it.key)) continue;
+    } else if (it.key >= NUM_MODES || !modeShowable(it.key)) continue;
     sh.it[n++] = it;
   }
   sh.n = n;

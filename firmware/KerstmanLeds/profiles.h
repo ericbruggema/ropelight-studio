@@ -10,7 +10,7 @@
 //   group=<naam>|<rollen, bv. wiel+puls>|<rrggbb of ->|<leds, bv. 0-104,120-135>
 //   scene=<naam>|<cyclus in 0,1 s>|<show 0/1>|<laag>;<laag>...   (zie scenes.h)
 //
-// Animatie-opties, favorieten en show-instellingen blijven algemeen (NVS), want de
+// Animatie-opties en show-instellingen blijven algemeen (NVS), want de
 // animaties werken op elke vorm.
 #pragma once
 #include <LittleFS.h>
@@ -213,7 +213,7 @@ static bool writeFileSafe(const String &path, const String &t) {
   return LittleFS.rename(tmp, path);
 }
 static bool saveActiveProfile();
-// Ontwerp zonder shows: de oude show (vinkjes, volgorde, favorieten, scènes "in de show") wordt "Alles"
+// Ontwerp zonder shows: de oude show (vinkjes, volgorde, scènes "in de show") wordt "Alles"
 static bool ensureDefaultShow() {
   if (numShows) return false;
   ShowDef &sh = shows[0];
@@ -658,8 +658,8 @@ static void setupProfileWeb() {
       uint8_t n = 0;                                     // alleen wat in een show mag
       for (uint8_t k = 0; k < sh.n; k++) {
         uint8_t key = sh.it[k].key;
-        bool ok = key < 100 ? modeShowable(key) : key >= PROG_KEY ? key < PROG_KEY + MAX_PROGS
-                : key >= SCENE_KEY ? key < SCENE_KEY + MAX_SCENES : key < 100 + NFAV;
+        bool ok = key < NUM_MODES ? modeShowable(key) : key >= PROG_KEY ? key < PROG_KEY + MAX_PROGS
+                : key >= SCENE_KEY && key < SCENE_KEY + MAX_SCENES;   // NUM_MODES..139 niet
         if (ok) sh.it[n++] = sh.it[k];
       }
       sh.n = n;
@@ -679,9 +679,12 @@ static void setupProfileWeb() {
   server.on("/api/showdef/play", HTTP_POST, [] {
     int i = server.arg("i").toInt();
     if (i < 0 || i >= numShows) { server.send(404, "text/plain", "bestaat niet"); return; }
+    int32_t pk = peekArg();                            // &peek=sec: even tonen, daarna terug (peek.h)
+    if (pk >= 0) peekBegin();
     curShow = i;
-    prefs.putUChar("showidx", i);
-    setMode(MODE_SHOW);
+    if (pk < 0) prefs.putUChar("showidx", i);
+    setMode(MODE_SHOW, pk < 0);
+    if (pk >= 0) peekStarted(pk);
     sendJsonStatus();
   });
   // Tijdvakken: ?slots=17:00-20:00-0;20:00-23:00-1  (leeg = geen)
@@ -700,10 +703,13 @@ static void setupProfileWeb() {
   server.on("/api/scene/play", HTTP_POST, [] {
     int i = server.arg("i").toInt();
     if (i < 0 || i >= numScenes) { server.send(404, "text/plain", "bestaat niet"); return; }
+    int32_t pk = peekArg();                            // &peek=sec: even tonen (peek.h)
+    if (pk >= 0) peekBegin();
     curScene = i;
-    prefs.putUChar("scene", i);
+    if (pk < 0) prefs.putUChar("scene", i);
     sceneInvalidate();
-    setMode(MODE_SCENE);
+    setMode(MODE_SCENE, pk < 0);
+    if (pk >= 0) peekStarted(pk);
     sendJsonStatus();
   });
 }

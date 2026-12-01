@@ -10,7 +10,7 @@ static void pwaSetupWeb() {}                                   // simulatie: gee
 static void pwaSend(const char *type, const uint8_t *data, size_t len) {
   server.sendHeader("Content-Encoding", "gzip");
   server.sendHeader("Cache-Control", "public, max-age=86400");
-  server.send_P(200, type, (const char *)data, len);
+  server.sendBlob(type, data, len);
 }
 
 static void pwaSetupWeb() {

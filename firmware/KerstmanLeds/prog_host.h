@@ -5,7 +5,7 @@
 // Ingevoegd na runAnim/setMode en vóór profiles.h (die gebruikt progsReset, progProfileLine,
 // progsProfileText). De webaanroepen staan in prog_web.h.
 //
-// Basis: wat het laatste play/scene/fav/show-statement zette, getekend met de bestaande code
+// Basis: wat het laatste play/scene/show-statement zette, getekend met de bestaande code
 // (runAnim, animScene, de show). "play M S g=G" wordt een scène met één animatielaag
 // (progScene). Daarna komen in doShow() de bovenlagen (progPost) en de helderheid.
 #pragma once
@@ -31,7 +31,6 @@ static char    progPendName[17] = "";
 static bool    progInShow = false;       // demo speelt als onderdeel van een show
 static bool    progFromSlot = false;     // gestart door een tijdvak: begint opnieuw als hij klaar is
 static uint8_t progPrevMode = 6;         // na "stop" terug naar ...
-static int8_t  progPrevFav = -1;
 
 // basis
 static uint8_t progBKind = PB_NONE, progBIdx = 0, progBGroup = 255;
@@ -136,7 +135,6 @@ int progHostName(uint8_t kind, const char *name, uint8_t len) {
   switch (kind) {
     case PK_MODE: for (uint8_t m = 0; m < NUM_MODES; m++) if (progNameEq(MODE_NAMES[m], name, len)) return m; break;
     case PK_SCENE: for (uint8_t s = 0; s < numScenes; s++) if (progNameEq(scenes[s].name, name, len)) return s; break;
-    case PK_FAV: for (uint8_t f = 0; f < NFAV; f++) if (favs[f].mode != 255 && progNameEq(favs[f].name, name, len)) return f; break;
     case PK_SHOW: for (uint8_t s = 0; s < numShows; s++) if (progNameEq(shows[s].name, name, len)) return s; break;
     case PK_GROUP: for (uint8_t g = 0; g < numGroups; g++) if (progNameEq(groups[g].name, name, len)) return g; break;
   }
@@ -147,7 +145,6 @@ bool progHostValid(uint8_t kind, int v) {
   switch (kind) {
     case PK_MODE: return progModeOk(v);
     case PK_SCENE: return v < numScenes;
-    case PK_FAV: return v < NFAV && progModeOk(favs[v].mode);
     case PK_SHOW: return v < numShows;
     case PK_GROUP: return v < numGroups;
   }
@@ -173,7 +170,7 @@ static void progApplyBase(const ProgBase &b) {
       if (!progModeOk(b.idx)) return;
       progBKind = PB_ANIM; progBIdx = b.idx;
       progBGroup = (b.group < numGroups && layerAnimOk(b.idx)) ? b.group : 255;
-      if (b.opts) { memcpy(optVal, b.opts, NOPT); optMask = b.mask; optMode = b.idx; optFav = -1; }
+      if (b.opts) { memcpy(optVal, b.opts, NOPT); optMask = b.mask; optMode = b.idx; }
       else loadOpts(b.idx);
       if (progBGroup != 255) {                         // als scène met één laag op die groep
         memset(&progScene, 0, sizeof(progScene));
@@ -187,12 +184,6 @@ static void progApplyBase(const ProgBase &b) {
       playMode = b.idx;
       break;
     }
-    case PB_FAV:
-      if (b.idx >= NFAV || !progModeOk(favs[b.idx].mode)) return;
-      progBKind = PB_FAV; progBIdx = b.idx;
-      applyFavOpts(b.idx);
-      playMode = favs[b.idx].mode;
-      break;
     case PB_SCENE:
       if (b.idx >= numScenes) return;
       progBKind = PB_SCENE; progBIdx = b.idx;
@@ -272,7 +263,6 @@ static String progPlay(int i, const String *code, const String &name, bool save)
   if (!ok) { free(p); return err; }
   if (mode != MODE_PROG) {                             // waar we na "stop" naar terug gaan
     progPrevMode = mode;
-    progPrevFav = mode == MODE_SHOW ? -1 : optFav;
     if (mode == 1 || mode >= NUM_MODES || (mode == MODE_SCENE && curScene == PREVIEW_SCENE)) progPrevMode = 6;
   }
   memcpy(&progCur, p, sizeof(Program));
@@ -292,10 +282,10 @@ static String progPlay(int i, const String *code, const String &name, bool save)
 
 // Klaar of "stop": terug naar wat er ervoor speelde (in een tijdvak: opnieuw beginnen)
 static void progStopRestore() {
-  uint8_t m = progPrevMode; int8_t f = progPrevFav;
+  if (peekOn) { peekRestore("demo klaar"); return; }   // demo speelde "even": terug naar wat er was
+  uint8_t m = progPrevMode;
   if (m == MODE_PROG || !(m < NUM_MODES)) m = 6;
   setMode(m, false);                                   // stopt de demo
-  if (f >= 0 && f < NFAV && favs[f].mode == m) applyFavOpts(f);
   LOG("demo klaar: terug naar modus %u\n", m);
 }
 
@@ -315,7 +305,7 @@ static bool progStartInShow(uint8_t i) {
 // Tijdvak "p<i>"
 static void progStartFromSlot(uint8_t i) {
   progLastIdx = i;
-  if (mode != MODE_PROG) { progPrevMode = mode; progPrevFav = -1; }
+  if (mode != MODE_PROG) progPrevMode = mode;
   setMode(MODE_PROG, false);
   progFromSlot = progRun;
 }
@@ -343,7 +333,7 @@ static String progPartsJson() {
   String j = "{\"prog\":" + String(progIdx) + ",\"name\":\"" + progName + "\",\"parts\":[";
   for (uint8_t k = 0; k < n; k++) {
     if (k) j += ',';
-    const char *kind = op[k] == PO_PLAY ? "anim" : op[k] == PO_SCENE ? "scene" : op[k] == PO_FAV ? "fav" : "show";
+    const char *kind = op[k] == PO_PLAY ? "anim" : op[k] == PO_SCENE ? "scene" : "show";
     j += "[" + String(id[k]) + ",\"" + kind + "\"," + String(a[k]) + "," + String(v[k]) + "]";
   }
   return j + "]}";
@@ -371,7 +361,6 @@ static void progFrame() {
       if (progBGroup == 255) runAnim(progBIdx);
       else { int8_t keep = curScene; curScene = PROG_SCENE; animScene(); curScene = keep; }
       break;
-    case PB_FAV: runAnim(favs[progBIdx].mode < NUM_MODES ? favs[progBIdx].mode : 6); break;   // favoriet intussen gewist
     case PB_SCENE: { int8_t keep = curScene; curScene = progBIdx; animScene(); curScene = keep; break; }
     case PB_SHOW: { int8_t keep = curShow; curShow = progBIdx; runAnim(MODE_SHOW); curShow = keep; break; }
     default: runAnim(6);

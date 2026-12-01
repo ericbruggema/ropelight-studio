@@ -823,7 +823,7 @@ dimstand in %), `lat`, `lon`, `sunrise`, `sunset` (`HH:MM`, leeg = onbekend), `s
 
 **Oud (legacy):** `POST /api/showlist`, `/api/showorder` en `/api/show` (de vroegere ene show
 met lijst, volgorde en duur onder Instellen) bestaan nog in de firmware, maar de pagina gebruikt
-ze niet meer. Hetzelfde geldt voor `POST /api/fav/show` (favoriet in de oude show).
+ze niet meer. Favorieten (`/api/fav*`) zijn verwijderd; showsleutels 100..139 vallen weg.
 
 ## Veiligheid
 

@@ -45,10 +45,13 @@ static void setupProgWeb() {
   // Afspelen: ?i=N (opgeslagen) of code=... (test, niet opgeslagen; i/name mogen erbij voor de status)
   server.on("/api/prog/play", HTTP_POST, [] {
     int i = server.hasArg("i") ? server.arg("i").toInt() : -1;
+    int32_t pk = peekArg();                            // &peek=sec: even tonen (peek.h)
+    if (pk >= 0) peekBegin();
     String err;
-    if (server.hasArg("code")) { String c = server.arg("code"); err = progPlay(i, &c, server.arg("name"), true); }
-    else err = progPlay(i, nullptr, "", true);
-    if (err.length()) { server.send(400, "text/plain", err); return; }
+    if (server.hasArg("code")) { String c = server.arg("code"); err = progPlay(i, &c, server.arg("name"), pk < 0); }
+    else err = progPlay(i, nullptr, "", pk < 0);
+    if (err.length()) { if (pk >= 0) peekCancelBegin(); server.send(400, "text/plain", err); return; }
+    if (pk >= 0) peekStarted(pk);
     sendJsonStatus();
   });
   server.on("/api/prog/stop", HTTP_POST, [] {

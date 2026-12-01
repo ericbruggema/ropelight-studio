@@ -1,5 +1,5 @@
 // Shows: afspeellijsten per ontwerp (profiel). Een show speelt onderdelen na elkaar:
-// animaties, favorieten en scènes, elk met een eigen duur, op volgorde of willekeurig,
+// animaties, scènes en demo's, elk met een eigen duur, op volgorde of willekeurig,
 // hard wisselend of met uit- en infaden. Tijdvakken kiezen automatisch een show.
 // Zie SHOWS_API.md / ONTWERP.md. Opgeslagen in het profielbestand (profiles.h).
 #pragma once

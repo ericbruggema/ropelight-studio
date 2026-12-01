@@ -84,7 +84,9 @@ static void animFrost() {
 // ---------------------------------------------------------------- 38 sterrenhemel
 
 static void animStarSky() {
-  static uint8_t tw[MAX_LEDS];
+  static uint8_t (*twP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(twP)) return;
+  uint8_t (&tw)[MAX_LEDS] = *twP;
   if (animFresh) memset(tw, 0, sizeof(tw));
   float keep = powf(10, -1.7f + 1.5f * Ps(3, 50));
   uint16_t k = (uint16_t)(256.0f * powf(keep, animDt));
@@ -242,16 +244,25 @@ static void animColorWheel() {
 
 // ---------------------------------------------------------------- 43 discobal
 
+// Vlekjes draaien in cirkels rond het midden; "Vullen van/tot" zet de kleinste en grootste baan
+// als deel van de afstand tot de verste led, zodat 0..100% het hele ontwerp raakt.
 static void animDisco() {
-  static float rot = 0;
-  rot += animDt * Pr(2, 50, 0.3f, 2.1f);
-  uint8_t n = 6 + Ps(0, 50) * 32;
-  float R0 = Pr(1, 50, 5, 19);
+  static float rot = 0, maxR = 180;
+  if (animFresh) {
+    maxR = 1;
+    for (uint16_t i = 0; i < NUM_LEDS; i++) maxR = max(maxR, hypotf(posX(i) - 128, posY(i) - 128));
+  }
+  rot += animDt * Pr(2, 50, 0.3f, 2.1f) * (P(6, 0) ? -1 : 1);
+  uint8_t n = 6 + Ps(0, 50) * 54;
+  float R0 = Pr(1, 40, 5, 40);
+  float lo = Ps(4, 0), hi = Ps(5, 100);
+  if (lo > hi) { float t = lo; lo = hi; hi = t; }
   bool white = Pb(3, false);
-  fbBase(0.05f);
+  fbBase(Ps(7, 5));
   for (uint8_t s = 0; s < n; s++) {
-    float a = s * 2.4f + rot, R = 30 + (s * 37) % 110;            // vaste baan per vlekje
-    float sx = 128 + R * cosf(a), sy = 115 + R * 0.7f * sinf(a);
+    float f = fmodf(s * 0.618034f + 0.3f, 1.0f);                  // vaste baan per vlekje, gelijk verdeeld
+    float a = s * 2.4f + rot, R = (lo + (hi - lo) * f) * (maxR + R0 * 0.5f);
+    float sx = 128 + R * cosf(a), sy = 128 + R * sinf(a);
     float r, g, b;
     if (white || s % 3 == 0) { r = g = b = 255; } else hsvF(s * 9000, r, g, b);
     int ix = (int)sx, iy = (int)sy, ir = (int)R0 + 1;    // snelle voorselectie met hele getallen

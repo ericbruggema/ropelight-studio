@@ -68,13 +68,13 @@ SIM_EXPORT void sim_init(uint32_t seed) {
 }
 
 // Ontwerp openen. backup: tekst van GET /api/backup van de echte kerstman (mag leeg zijn):
-// opties per animatie, favorieten, show-instellingen. Geeft 0 = gelukt, anders foutcode
+// opties per animatie, show-instellingen. Geeft 0 = gelukt, anders foutcode
 // (de melding staat dan in sim_text()).
 SIM_EXPORT int sim_open(const char *text, int n, const char *backup, int bn) {
   sim_init(0);
   prefs.clear();
   if (backup && bn > 0) restoreText(String(backup, bn));
-  reloadSettings();                    // helderheid, snelheid, kleur, favorieten, show-lijst (extras.h)
+  reloadSettings();                    // helderheid, snelheid, kleur, show-lijst (extras.h)
   powerMaxMa = 0;
   schedEnabled = false;                // de simulatie slaapt nooit en volgt geen tijdvakken
   activeSlot = -1;
@@ -193,9 +193,9 @@ SIM_EXPORT int sim_profile_text() {
   return g_text.length();
 }
 
-// Opties voor de animatie die nu speelt (zoals een favoriet: niet bewaard)
+// Opties voor de animatie die nu speelt (niet bewaard)
 SIM_EXPORT void sim_apply_opts(int mask, const uint8_t *v) {
-  memcpy(optVal, v, NOPT); optMask = mask; optMode = mode; optFav = -1;
+  memcpy(optVal, v, NOPT); optMask = mask; optMode = mode;
   animFresh = true;
 }
 

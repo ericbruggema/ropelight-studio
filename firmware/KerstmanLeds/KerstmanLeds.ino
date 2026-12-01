@@ -54,7 +54,7 @@ uint8_t  dataPin = 5;
 // Alles wat via LOG gaat komt op de seriële poort én in het logboek van het Debug-tabblad
 // (laatste 120 regels, met tijd sinds opstarten).
 #define LOG(...) logPrintf(__VA_ARGS__)
-#define LOG_LINES 80      // 80 x 100 tekens = 8 KB werkgeheugen
+#define LOG_LINES 40      // 40 x 100 tekens = 4 KB werkgeheugen (was 80: geheugen is krap, zie webpool.h)
 #define LOG_LEN   100
 static char logLines[LOG_LINES][LOG_LEN];
 static uint32_t logSeq = 0;
@@ -110,7 +110,11 @@ static uint8_t  dbgModeBeforeFind = 6;
 #define MAP_BRIGHT    40      // laag: minder overstraling op camera en minder stroom
 
 Adafruit_NeoPixel strip(NUM_LEDS, DATA_PIN, NEO_GRB + NEO_KHZ800);
-WebServer server(80);
+// Geheugenmeting (diagnose, /api/debug "heap_marks"): vrij geheugen na elke opstartstap
+static const char *heapMarkName[10]; static uint32_t heapMarkVal[10]; static uint8_t heapMarkN = 0;
+static void heapMark(const char *n) { if (heapMarkN < 10) { heapMarkName[heapMarkN] = n; heapMarkVal[heapMarkN++] = ESP.getFreeHeap(); } }
+#include "webpool.h"                    // wachtrij: lege browserverbindingen houden de server niet vast
+PoolWebServer server(80);
 // GET /api/log: eerste regel = volgnummer voor de volgende keer, dan de regels na `since`.
 // In stukjes van ~1 KB versturen (chunked) in plaats van één String van 8 KB: minder versnippering van het geheugen.
 static void logSend(uint32_t since) {
@@ -130,7 +134,7 @@ static void logSend(uint32_t since) {
 DNSServer dns;                  // captive portal: elk domein -> de ESP (alleen in eigen netwerk)
 Preferences prefs;
 
-const uint8_t NUM_MODES = 90;
+const uint8_t NUM_MODES = 110;
 const char *MODE_NAMES[NUM_MODES] = {
   "chase", "map", "rainbow", "sweepx", "sweepy", "center", "kleuren",
   "zwaai", "wielen", "fietsen", "glans", "vuurwerkpijl", "vuurrad", "vuurwerkshow",
@@ -142,7 +146,9 @@ const char *MODE_NAMES[NUM_MODES] = {
   "vuurvliegjes", "zeegolven", "zonsopkomst", "herfstbladeren", "onweer", "warp", "zwartgat", "pulsar",
   "caleidoscoop", "mieren", "botsautos", "vuurtoren", "stadionwave", "domino", "confetti", "glitterbal", "neonbord",
   "waterval", "bloei", "zandloper", "getijden", "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram",
-  "tikkertje", "schilder", "doolhof", "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst"};
+  "tikkertje", "schilder", "doolhof", "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst",
+  "kerstslinger", "stroboscoop", "praten", "mozaiek",
+  "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht"};
 const uint8_t MODE_SHOW = 22;
 const uint8_t MODE_OFF = 255;
 // MODE_PROG (253, een demo) staat in programs.h
@@ -437,6 +443,10 @@ static void showChase() {
 #include "animations3.h"
 #include "animations4.h"
 #include "animations5.h"
+#include "animations6.h"                // 90..93 kerstslinger, stroboscoop, praten, mozaïek
+#include "animations7.h"                // 94..97
+#include "animations8.h"                // 98..103
+#include "animations9.h"                // 104..109
 #include "text.h"                      // 89 tekstscroller (font5x7.h)
 #include "programs.h"                   // demo's: parser + VM (puur C++, ook voor de simulatie)
 #include "scenes.h"
@@ -471,30 +481,27 @@ static uint64_t defaultShowMask() {
 }
 static bool inShow(uint8_t m) { return m < 64 && ((showMask >> m) & 1); }
 
-// Eigen volgorde van de show (sleutels: modus, of 100 + favoriet). Wat er niet in staat,
+// Eigen volgorde van de oude show (sleutels: modus of scène). Wat er niet in staat,
 // komt erachter in de standaardvolgorde.
 static uint8_t showOrder[96];
 static uint8_t showOrderLen = 0;
 
 static bool showKeyOn(uint8_t key) {
-  if (key < 100) return key < NUM_MODES && key != MODE_SHOW && key != MODE_SCENE && !modeNeeds(key) && inShow(key);
+  if (key < NUM_MODES) return key < NUM_MODES && key != MODE_SHOW && key != MODE_SCENE && !modeNeeds(key) && inShow(key);
   if (key >= SCENE_KEY) { uint8_t s = key - SCENE_KEY; return s < numScenes && scenes[s].show && scenes[s].nl; }
-  uint8_t f = key - 100;
-  return f < NFAV && favs[f].mode < NUM_MODES && favs[f].mode != MODE_SHOW && favs[f].mode != MODE_SCENE &&
-         ((favShowMask >> f) & 1UL) && modeAvailable(favs[f].mode);
+  return false;                                       // NUM_MODES..139: vrij (vroeger favorieten 100..139)
 }
 // Mag deze sleutel in een show van het actieve ontwerp spelen?
 static bool modeShowable(uint8_t m) { return m < NUM_MODES && m != 1 && m != MODE_SHOW && m != MODE_SCENE && !modeNeeds(m); }
 static bool showKeyPlayable(uint8_t key) {
-  if (key < 100) return modeShowable(key);
+  if (key < NUM_MODES) return modeShowable(key);
   if (key >= PROG_KEY) return key < PROG_KEY + MAX_PROGS && progKeyPlayable(key - PROG_KEY);
   if (key >= SCENE_KEY) { uint8_t s = key - SCENE_KEY; return s < numScenes && scenes[s].nl; }
-  uint8_t f = key - 100;
-  return f < NFAV && modeShowable(favs[f].mode);
+  return false;                                       // NUM_MODES..139: vrij (vroeger favorieten 100..139)
 }
 static uint8_t showFadeMulRef() { return progFadeMul == 255 ? showFadeMul : (uint8_t)(showFadeMul * progFadeMul / 255); }
-static bool showKeyValid(int v) { return (v >= 0 && v < 100 + NFAV) || (v >= SCENE_KEY && v < SCENE_KEY + MAX_SCENES); }
-#define SHOW_SEQ_MAX (sizeof(SHOW_LIST) + 3 + NFAV + MAX_SCENES)   // oude show (omzetten)
+static bool showKeyValid(int v) { return (v >= 0 && v < NUM_MODES) || (v >= SCENE_KEY && v < SCENE_KEY + MAX_SCENES); }
+#define SHOW_SEQ_MAX (sizeof(SHOW_LIST) + 3 + MAX_SCENES)   // oude show (omzetten)
 
 static uint8_t buildOldShowSeq(uint8_t *seq) {
   bool used[SCENE_KEY + MAX_SCENES] = {false};
@@ -502,7 +509,6 @@ static uint8_t buildOldShowSeq(uint8_t *seq) {
   auto add = [&](uint8_t key) { if (n < SHOW_SEQ_MAX && showKeyValid(key) && !used[key] && showKeyOn(key)) { used[key] = true; seq[n++] = key; } };
   for (uint8_t k = 0; k < showOrderLen; k++) add(showOrder[k]);
   for (uint8_t k = 0; k < sizeof(SHOW_LIST); k++) add(SHOW_LIST[k]);
-  for (uint8_t f = 0; f < NFAV; f++) add(100 + f);
   for (uint8_t sc = 0; sc < MAX_SCENES; sc++) add(SCENE_KEY + sc);
   return n;
 }
@@ -523,10 +529,10 @@ static uint8_t buildShowSeq(uint8_t *seq, uint16_t *secs = nullptr, uint16_t *ra
 }
 // Welke modus speelt een show-sleutel
 static uint8_t showKeyMode(uint8_t key) {
-  if (key < 100) return key;
+  if (key < NUM_MODES) return key;
   if (key >= PROG_KEY) return MODE_PROG;
   if (key >= SCENE_KEY) return MODE_SCENE;
-  return favs[key - 100].mode;
+  return 6;
 }
 
 static String showSeqText() {
@@ -543,6 +549,7 @@ static uint32_t playSince = 0;
 static uint8_t  showPos = 0, showItems = 0;
 static uint32_t showSince = 0;
 static bool     showRestart = true;    // show vanaf het begin (setMode); anders blijft een opnieuw tekenen (animFresh) op dezelfde plek
+static uint32_t showResumeLeftMs = 0;  // na "even tonen": dit onderdeel nog zo lang (0 = gewoon de hele duur)
 static int16_t  showJumpTo = -1;       // statusbalk: naar onderdeel (0-based), of
 static int8_t   showJumpDir = 0;       //   1 volgende / -1 vorige
 
@@ -636,9 +643,29 @@ static void runAnim(uint8_t m) {
     case 87: anim5Easter(); break;
     case 88: anim5KingsDay(); break;
     case 89: anim6Text(); break;
+    case 90: anim6Garland(); break;
+    case 91: anim6Strobe(); break;
+    case 92: anim6Talk(); break;
+    case 93: anim6Mosaic(); break;
+    case 94: anim7SnowGlobe(); break;
+    case 95: anim7OldBulbs(); break;
+    case 96: anim7Dissolve(); break;
+    case 97: anim7Eyes(); break;
+    case 98: anim8Bubbles(); break;
+    case 99: anim8Clouds(); break;
+    case 100: anim8Shadows(); break;
+    case 101: anim8Popcorn(); break;
+    case 102: anim8Life(); break;
+    case 103: anim8Traffic(); break;
+    case 104: anim9Julia(); break;
+    case 105: anim9Lissajous(); break;
+    case 106: anim9Dna(); break;
+    case 107: anim9Tartan(); break;
+    case 108: anim9SunRays(); break;
+    case 109: anim9Tv(); break;
     case MODE_SCENE: animScene(); break;
     case MODE_SHOW: {
-      // De gekozen show (curShow) met "sleutels": 0..99 = modus, 100+ = favoriet nr. (sleutel - 100),
+      // De gekozen show (curShow) met "sleutels": 0..NUM_MODES-1 = modus (tot 139 vrij voor nieuwe animaties),
       // 140+ = scène nr. (sleutel - SCENE_KEY). Overgang (sh.trans): 0 = hard, 1 = via zwart (uitdoven,
       // wisselen, opkomen), 2 = mengen (laatste beeld vloeit over in het nieuwe onderdeel, zie xfStart).
       // 160+ = demo nr. (sleutel - PROG_KEY): speelt tot de duur om is of de demo klaar is; eigen duur 0 =
@@ -659,7 +686,7 @@ static void runAnim(uint8_t m) {
       if (animFresh && (showRestart || pos < 0)) { since = millis(); pos = -1; next = true; fadeState = 0; xfStop(); if (!jump) nh = 0; showRestart = false; }
       else if (animFresh && !jump) {                   // schema, markering, vorm gewijzigd...: zelfde onderdeel opnieuw tekenen
         fadeState = 0; showFadeMul = 255; xfStop();
-        if (curKey < 100) loadOpts(curKey);
+        if (curKey < NUM_MODES) loadOpts(curKey);
       }
       else if (jump) { next = true; fadeState = 0; showFadeMul = 255; if (sh.trans) xfStart(500); }   // statusbalk: kort mengen
       else if (pos < 0) { next = true; fadeState = 0; }
@@ -691,8 +718,12 @@ static void runAnim(uint8_t m) {
         if (progInShowActive()) progAbort();               // vorig onderdeel was een demo
         curKey = seq[pos];
         showItemMs = secs[pos] * 1000UL;
+        if (showResumeLeftMs) {                            // terug na "even tonen": de rest van dit onderdeel
+          if (showResumeLeftMs < showItemMs) since = millis() - (showItemMs - showResumeLeftMs);
+          showResumeLeftMs = 0;
+        }
         animFresh = true; animEpoch = animMs;
-        if (curKey < 100) { loadOpts(curKey); LOG("show %s: %s\n", sh.name, MODE_NAMES[curKey]); }
+        if (curKey < NUM_MODES) { loadOpts(curKey); LOG("show %s: %s\n", sh.name, MODE_NAMES[curKey]); }
         else if (curKey >= PROG_KEY) {
           uint8_t pi = curKey - PROG_KEY;
           if (!raw[pos] && !progEndlessIdx(pi)) showItemMs = 6UL * 3600 * 1000;   // eigen tijd: tot hij klaar is
@@ -700,7 +731,6 @@ static void runAnim(uint8_t m) {
           LOG("show %s: demo %u\n", sh.name, pi);
         }
         else if (curKey >= SCENE_KEY) { curScene = curKey - SCENE_KEY; sceneInvalidate(); LOG("show %s: scene %s\n", sh.name, scenes[curScene].name); }
-        else { applyFavOpts(curKey - 100); LOG("show %s: favoriet %s\n", sh.name, favs[curKey - 100].name); }
         playMode = curKey >= PROG_KEY ? 6 : showKeyMode(curKey);   // demo: de basis zet playMode zelf
         playSince = millis();
       }
@@ -713,7 +743,17 @@ static void runAnim(uint8_t m) {
   }
 }
 
+// "even tonen" (peek.h, verderop)
+static bool peekOn = false;            // er speelt nu iets "even"
+static void peekEndedBy(const char *why);
+static int32_t peekArg();
+static void peekBegin();
+static void peekCancelBegin();
+static void peekStarted(int32_t secs);
+static void peekRestore(const char *why);
+static String peekStatusJson();
 static void setMode(uint8_t m, bool save = true) {
+  peekEndedBy("iets anders gekozen");                  // "even tonen" klaar zonder terugzetten (peek.h zet dit zelf uit)
   if (save && activeSlot >= 0) slotUserOverride = true;   // zelf gekozen tijdens een tijdvak: dat wint
   if (m == MODE_OFF) {                                 // terug naar "uit" (serieel off/test, led zoeken): niet 255 % NUM_MODES
     progAbort(); mode = MODE_OFF; playMode = MODE_OFF; strip.clear(); doShow(); return;
@@ -975,7 +1015,7 @@ static void logRequest();
 static void sendPage(const uint8_t *data, size_t len) {
   logRequest();
   server.sendHeader("Content-Encoding", "gzip");
-  server.send_P(200, "text/html", (const char *)data, len);
+  server.sendBlob("text/html", data, len);
 }
 
 // Huidige kleur van elke led als 516 x RGB (voor live meekijken op de webpagina)
@@ -1080,12 +1120,8 @@ static void sendJsonStatus() {
   j += (newYearAuto ? "true" : "false");
   j += ",\"show_list\":\"";
   j += showListText();
-  j += "\",\"fav\":";
-  j += String(mode == MODE_SHOW ? -1 : optFav);
-  j += ",\"play\":";
+  j += "\",\"play\":";
   j += String(playMode);
-  j += ",\"play_fav\":";
-  j += String(optFav);
   j += ",\"play_ms\":";
   j += String(millis() - playSince);
   j += ",\"show_pos\":";
@@ -1125,6 +1161,7 @@ static void sendJsonStatus() {
   j += "\"";
   j += scenePosJson();
   j += previewStatusJson();
+  j += peekStatusJson();
   j += ",\"amps\":";
   j += String(powerLastMa / 1000.0f, 2);
   j += ",\"max_ma\":";
@@ -1164,6 +1201,7 @@ static void redirectToPortal() {
 #include "clock.h"                     // dimmen, zon, locatie, weer
 #include "sync.h"                      // samen spelen (meerdere RopeLights)
 #include "preview.h"
+#include "peek.h"                      // "even tonen": tijdelijk iets anders, daarna verder met de show
 #include "prog_web.h"                   // demo's: webaanroepen + /api/profile/save
 #include "web_sim.h"                    // /sim.wasm voor de simulatie (andere agent; leeg zolang die er niet is)
 #include "pwa.h"                       // "zet op beginscherm": manifest + icoon
@@ -1175,6 +1213,7 @@ static void setupWeb() {
   setupDebugWeb();
   setupProfileWeb();
   setupPreviewWeb();
+  setupPeekWeb();
   setupProgWeb();
   setupSimWeb();
   pwaSetupWeb();
@@ -1189,9 +1228,12 @@ static void setupWeb() {
   server.on("/scan", HTTP_GET, [] { sendPage(PAGE_SCAN, PAGE_SCAN_LEN); });
   server.on("/api/pixels", HTTP_GET, sendPixels);
   server.on("/api/status", HTTP_GET, sendJsonStatus);
-  server.on("/api/mode", HTTP_POST, [] {
+  server.on("/api/mode", HTTP_POST, [] {             // &peek=sec: "even tonen" (peek.h)
     if (!server.hasArg("m")) { server.send(400, "text/plain", "m ontbreekt"); return; }
-    setMode(server.arg("m").toInt());
+    int32_t pk = peekArg();
+    if (pk >= 0) peekBegin();
+    setMode(server.arg("m").toInt(), pk < 0);
+    if (pk >= 0) peekStarted(pk);
     sendJsonStatus();
   });
   server.on("/api/bright", HTTP_POST, [] {
@@ -1248,32 +1290,6 @@ static void setupWeb() {
     if (m == mode) animFresh = true;                    // opnieuw beginnen met de nieuwe opties
     if (m == 32) refreshCountdownOpts();
     server.send(200, "application/json", optsJson(m));
-  });
-  server.on("/api/favs", HTTP_GET, [] { server.send(200, "application/json", favsJson()); });
-  server.on("/api/fav/save", HTTP_POST, [] {            // ?m=N&name=...
-    int8_t i = addFav(constrain(server.arg("m").toInt(), 0, NUM_MODES - 1), server.arg("name"));
-    if (i < 0) { server.send(400, "text/plain", "maximaal " + String(NFAV) + " favorieten"); return; }
-    server.send(200, "application/json", favsJson());
-  });
-  server.on("/api/fav/del", HTTP_POST, [] {
-    int i = server.arg("i").toInt();
-    if (i >= 0 && i < NFAV) { favs[i].mode = 255; favShowMask &= ~(1UL << i); saveFavs(); }
-    server.send(200, "application/json", favsJson());
-  });
-  server.on("/api/fav/play", HTTP_POST, [] {
-    int i = server.arg("i").toInt();
-    if (i < 0 || i >= NFAV || favs[i].mode == 255) { server.send(400, "text/plain", "onbekende favoriet"); return; }
-    setMode(favs[i].mode);
-    applyFavOpts(i);
-    sendJsonStatus();
-  });
-  server.on("/api/fav/show", HTTP_POST, [] {            // ?i=N&on=1
-    int i = server.arg("i").toInt();
-    if (i >= 0 && i < NFAV) {
-      if (server.arg("on") == "1") favShowMask |= 1UL << i; else favShowMask &= ~(1UL << i);
-      saveFavs();
-    }
-    server.send(200, "application/json", favsJson());
   });
   server.on("/api/showorder", HTTP_POST, [] {            // ?list=12,3,100,7  of  ?reset=1
     showOrderLen = 0;
@@ -1464,6 +1480,8 @@ void setup() {
   Serial.begin(115200);
   uint32_t t0 = millis();
   while (!Serial && millis() - t0 < 2000) delay(10);   // even wachten op USB-monitor
+  webpoolBoot();
+  heapMark("start");
   fastMathInit();
   LOG("\n=== Kerstman LEDs start ===\n");
   prefs.begin("kerstman", false);
@@ -1474,7 +1492,7 @@ void setup() {
   showRandom = prefs.getBool("showrand", false);
   showOrderLen = prefs.getBytes("showorder", showOrder, sizeof(showOrder));
   showMask = prefs.getULong64("showmask", defaultShowMask());
-  loadFavs();
+  dropOldFavs();
   refreshCountdownOpts();
   schedEnabled = prefs.getBool("sched", false);
   newYearAuto = prefs.getBool("newyear", true);
@@ -1485,6 +1503,7 @@ void setup() {
   textLoad();
   clockLoad();
   syncLoad();
+  heapMark("instellingen");
   psuVolt = constrain(prefs.getUChar("volt", 5), 3, 24);
   ledFullMa = constrain(prefs.getUChar("ledma", 60), 5, 200);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.google.com");   // Nederlandse tijd
@@ -1492,7 +1511,9 @@ void setup() {
   if (!ledInit(DATA_PIN, MAX_LEDS)) LOG("leds: driver start niet!\n");
   strip.setBrightness(brightness);
   strip.clear(); doShow();
+  heapMark("leds");
   setupProfiles();                                      // aantal leds, pin, kaart, groepen, scènes
+  heapMark("ontwerp");
   ledWait();
   LOG("%u leds op GPIO%d, beeld versturen %lu us, vrij heap %u bytes\n", NUM_LEDS, DATA_PIN, ledFrameUs(), ESP.getFreeHeap());
   curScene = prefs.getUChar("scene", 0);
@@ -1502,8 +1523,11 @@ void setup() {
   { uint8_t p = prefs.getUChar("prog", 255); progLastIdx = p < numProgs ? p : -1; }   // modus "demo" na een herstart
   WiFi.onEvent(onWifiEvent);
   startWifi();
+  heapMark("wifi");
   setupWeb();
+  heapMark("web");
   setMode(prefs.getUChar("mode", 6), false);
+  heapMark("modus");
 }
 
 void loop() {
@@ -1513,8 +1537,11 @@ void loop() {
   extrasTick();
   handleWifi();
   if (apStarted) dns.processNextRequest();
+  { static bool m = false; if (!m && WiFi.status() == WL_CONNECTED && millis() > 20000) { m = true; heapMark("na 20 s"); } }
   server.handleClient();
+  scratchGc();                                          // werkgeheugen van animaties die even niet spelen vrijgeven
   previewTick();
+  peekTick();
 
   static uint32_t lastStatus = 0;
   if (millis() - lastStatus >= 10000) {
@@ -1607,7 +1634,7 @@ void loop() {
   bool keepEpoch = follow != 255 && animFresh;         // volger: tijd komt van de leider
   if (animFresh && !keepEpoch) animEpoch = animMs;
   uint8_t m = mode;
-  if (follow != 255) { m = follow; playMode = follow; }
+  if (follow != 255) { m = follow; playMode = follow; peekEndedBy("volgt de leider"); }
   uint32_t t0 = micros(), shows0 = showCount;
   runAnim(m);
   debugLoopTick(micros() - t0 - (showCount != shows0 ? lastShowUs : 0));

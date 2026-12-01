@@ -79,15 +79,17 @@ static void animFireflies() {
 static void animSeaWaves() {
   static float ph = 0, wet = 0;
   if (animFresh) { ph = 0; wet = 0; }
-  float period = Pr(0, 50, 9, 3), reach = Pr(1, 70, 0.3f, 1.0f) * 255, foamW = Pr(3, 50, 4, 30);
+  float period = Pr(0, 50, 9, 3), foamW = Pr(3, 50, 4, 30);
+  float reach = Pr(1, 100, 0.3f, 1.0f) * 270, low = Ps(5, 25) * 270;   // vullen tot / vullen van (270: golfrand tot over de rand)
+  if (low > reach) low = reach;
   uint8_t dir = P(2, 0);
   float wr, wg, wb; hsvF(P(4, 165) * 256, wr, wg, wb);
   ph += animDt / period;
   if (ph >= 1) ph -= 1;
   const float IN = 0.55f;                                    // deel van de tijd dat de golf aanrolt
   float front, foamI;
-  if (ph < IN) { float x = ph / IN; x = 1 - (1 - x) * (1 - x); front = reach * (0.25f + 0.75f * x); foamI = 1; }
-  else { float x = (ph - IN) / (1 - IN); x = x * x * (3 - 2 * x); front = reach * (1 - 0.75f * x); foamI = 1 - 0.85f * x; }
+  if (ph < IN) { float x = ph / IN; x = 1 - (1 - x) * (1 - x); front = low + (reach - low) * x; foamI = 1; }
+  else { float x = (ph - IN) / (1 - IN); x = x * x * (3 - 2 * x); front = reach - (reach - low) * x; foamI = 1 - 0.85f * x; }
   wet = max(front, wet - animDt * reach * 0.12f);           // nat zand droogt langzaam op
   float t = tsec();
   for (uint16_t i = 0; i < NUM_LEDS; i++) {
@@ -396,7 +398,8 @@ static void animKaleido() {
 
 // ---------------------------------------------------------------- 61 mieren
 
-static uint16_t antTrail[MAX_LEDS];                          // hoe vaak er (kort geleden) gelopen is
+static uint16_t (*antTrailP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h); animAnts vraagt hem op   // hoe vaak er (kort geleden) gelopen is
+#define antTrail (*antTrailP)
 
 // Zoals walkStep, maar op een kruispunt vaker de weg met het sterkste spoor
 static void antStep(Walker &w, uint8_t follow) {
@@ -430,6 +433,7 @@ static void antStep(Walker &w, uint8_t follow) {
 }
 
 static void animAnts() {
+  if (!scratch(antTrailP)) return;
   const uint8_t MAXA = 24;
   static Walker ants[MAXA];
   uint8_t n = constrain(P(0, 8), 1, MAXA), follow = Ps(3, 60) * 100;
@@ -616,10 +620,12 @@ static void animStadiumWave() {
 
 // ---------------------------------------------------------------- 65 domino
 
-static float domT[MAX_LEDS];                                 // wanneer de led viel of werd opgezet
+static float (*domTP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)   // wanneer de led viel of werd opgezet
 static uint8_t domDown[MAX_LEDS];
 
 static void animDomino() {
+  if (!scratch(domTP)) return;
+  float (&domT)[MAX_LEDS] = *domTP;
   static uint8_t phase = 0;
   static float T = 0, pt = 0, f = 0, rate = 0;
   float baseRate = Pr(0, 50, 10, 150), lying = Ps(3, 8);
@@ -671,12 +677,16 @@ static void animDomino() {
 // ---------------------------------------------------------------- 66 confetti-kanon
 
 struct Confetti { bool on; float x, y, vx, vy, ph; uint16_t hue; bool white; };
-static Confetti conf[60];
+static Confetti (*confP)[60] = nullptr;   // op aanvraag (animscratch.h)
 
 static void animConfettiCannon() {
+  if (!scratch(confP)) return;
+  Confetti (&conf)[60] = *confP;
   static float wait = 0, burstAge = 9, ox = 128, oy = 250;
   uint8_t n = 15 + Ps(0, 50) * 45, src = P(3, 0);
   float power = Pr(1, 50, 0.6f, 1.5f), spread = Pr(2, 50, 0.25f, 1.3f), pause = Pr(4, 30, 0.3f, 5);
+  float lo = Ps(5, 60), hi = Ps(6, 100);                       // vullen van/tot: hoe hoog de papiertjes komen
+  if (lo > hi) { float t = lo; lo = hi; hi = t; }
   if (animFresh) { for (auto &c : conf) c.on = false; wait = pause; burstAge = 9; fbClear(); }
   bool any = false;
   for (auto &c : conf) any |= c.on;
@@ -691,8 +701,10 @@ static void animConfettiCannon() {
       float x = ox, y = oy, a = aim;
       if (src == 2) { bool left = m % 2; x = left ? 10 : 245; y = 250; a = -HALF_PI + (left ? 0.6f : -0.6f); }
       a += frand(-spread, spread);
-      float s = frand(160, 280) * power * k;
-      c = {true, x, y, cosf(a) * s, sinf(a) * s, frand(0, TWO_PI), (uint16_t)esp_random(), esp_random() % 6 == 0};
+      // opwaartse snelheid zo dat de top op de gekozen hoogte ligt (zwaartekracht 260); kracht duwt zijwaarts
+      float top = (1 - frand(lo, hi)) * 250 - 5, rise = max(10.0f, y - top);
+      float up = sqrtf(2 * 260 * rise), sn = max(0.35f, -sinf(a));
+      c = {true, x, y, cosf(a) / sn * up * power * 0.8f, -up, frand(0, TWO_PI), (uint16_t)esp_random(), esp_random() % 6 == 0};
     }
   }
   burstAge += animDt;
@@ -721,7 +733,9 @@ static void animConfettiCannon() {
 // ---------------------------------------------------------------- 67 glitterbal
 
 static void animGlitterBall() {
-  static uint8_t gl[MAX_LEDS];
+  static uint8_t (*glP)[MAX_LEDS] = nullptr;   // op aanvraag (animscratch.h)
+  if (!scratch(glP)) return;
+  uint8_t (&gl)[MAX_LEDS] = *glP;
   if (animFresh) memset(gl, 0, sizeof(gl));
   float rate = Pr(0, 50, 10, 400), baseV = Ps(3, 35), dur = Pr(4, 30, 0.05f, 0.6f);
   uint8_t baseK = P(1, 0);
@@ -743,9 +757,26 @@ static void animGlitterBall() {
 
 // ---------------------------------------------------------------- 68 neonbord
 
+// Haperen: af en toe (met lange rustige stukken ertussen) doet één deel iets kapots:
+// 1x knipperen, een paar keer snel, even lang uit, of onrustig flakkeren.
+static float neonGlitch(float t, uint8_t kind, float len, uint8_t blinks, uint32_t seed) {
+  if (t < 0 || t >= len) return 1;
+  switch (kind) {
+    case 0: return 0.03f;                                    // één keer kort uit
+    case 1: { float per = len / blinks; return fmodf(t, per) < per * 0.5f ? 0.03f : 1; }   // paar keer knipperen
+    case 2: { if (t < len - 0.35f) return 0.03f;             // lang uit, dan haperend weer aan
+              return (a4Hash(seed + (uint32_t)(t * 25)) & 255) < 150 ? 1 : 0.1f; }
+    default: return (a4Hash(seed + (uint32_t)(t * 18)) & 255) < 110 ? 0.15f : 0.9f;   // onrustig flakkeren
+  }
+}
+
 static void animNeonSign() {
-  static float T = 0;
-  if (animFresh) T = 0;
+  static float T = 0, gNext = 3, gT = 99, gLen = 0;
+  static uint8_t gSeg = 0, gKind = 0, gBlinks = 2;
+  static uint32_t gSeed = 0;
+  float every = Pr(5, 50, 30, 4);                            // haperen: gemiddeld om de zoveel seconden (0% = nooit)
+  bool glitchOn = Ps(5, 50) > 0.01f;
+  if (animFresh) { T = 0; gNext = every * frand(0.4f, 1.0f); gT = 99; }
   float gap = Pr(0, 40, 0.15f, 2.0f), fd = Pr(1, 50, 0.3f, 2.5f), hold = Pr(2, 40, 1, 20);
   uint8_t colK = P(3, 0), nseg = constrain(P(4, 6), 2, 16);
   uint8_t unitG[MAX_GROUPS], nu = 0;                         // delen: de (niet-lege) groepen in volgorde
@@ -756,6 +787,15 @@ static void animNeonSign() {
   float offStart = (nu - 1) * gap + fd + hold, total = offStart + offDur + dark;
   T += animDt;
   if (T >= total) T = fmodf(T, total);
+  gT += animDt;
+  if (glitchOn && (gNext -= animDt) <= 0) {                  // volgende hapering: tijd en soort willekeurig
+    gNext = every * frand(0.4f, 1.8f);
+    gT = 0; gSeg = esp_random() % nu; gSeed = esp_random();
+    uint32_t r = esp_random() % 100;
+    gKind = r < 35 ? 0 : r < 65 ? 1 : r < 85 ? 2 : 3;
+    gBlinks = 2 + esp_random() % 4;
+    gLen = gKind == 0 ? frand(0.05f, 0.15f) : gKind == 1 ? gBlinks * frand(0.08f, 0.2f) : gKind == 2 ? frand(0.6f, 2.5f) : frand(0.4f, 1.4f);
+  }
   float lvl[MAX_GROUPS > 16 ? MAX_GROUPS : 16];
   for (uint8_t u = 0; u < nu; u++) {
     float local = T - u * gap, L = 0;
@@ -768,6 +808,7 @@ static void animNeonSign() {
       L = h < (0.15f + 0.8f * p * p) * 255 ? 0.5f + 0.5f * p : 0.03f;
     } else if (local >= fd) {
       L = 0.94f + 0.06f * ((a4Hash(u * 31u + (uint32_t)(T * 50)) & 255) / 255.0f);   // stabiel, licht zoemend
+      if (u == gSeg) L *= neonGlitch(gT, gKind, gLen, gBlinks, gSeed);
     }
     lvl[u] = L;
   }
