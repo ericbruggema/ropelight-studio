@@ -3,6 +3,7 @@
 // of versneld). Bewaart ruwe RGB-beelden.
 //
 //   node tools/make_mode_gifs.js <ontwerp.txt> <map> [raster]   -> <map>/map.json en <map>/NNN.bin
+//   (ALLEEN=10,30 als omgevingsvariabele: alleen die modi)
 //   python tools/make_mode_gifs.py <map> docs/modes/gif/<naam>   -> NNN.gif
 //
 // Met "raster" als derde argument gelden de skip: "raster"-regels. Modus 110 (Afbeelding) krijgt een
@@ -57,18 +58,22 @@ function sampleImage(map) {
   const total = H.status().modes || 111;
   for (let m = 0; m < total; m++) {
     const c = cfgOf(m);
+    if (process.env.ALLEEN && !process.env.ALLEEN.split(",").map(Number).includes(m)) continue;
     const file = path.join(outDir, String(m).padStart(3, "0") + ".bin");
     if (c.skip === "all" || (c.skip === "raster" && kind === "raster")) { if (fs.existsSync(file)) fs.unlinkSync(file); continue; }
     H.Sim.open(text, "");
     H.Sim.set({bright: 255, speed: 100});
+    H.Sim.timeOffsetMs = 0;
+    const tick = () => { if (c.clockx) H.Sim.timeOffsetMs += STEP * (c.clockx - 1); };   // klok versneld
     if (m === 110) {
       for (let off = 0; off < img.length; off += 1500)
         H.post(`/api/image?off=${off}&size=${img.length}`, img.subarray(off, off + 1500).toString("hex"));
     }
     H.post("/api/mode?m=" + m);
-    for (let t = 0; t < START; t += STEP) H.Sim.frame(STEP);
+    for (let t = 0; t < START; t += STEP) { tick(); H.Sim.frame(STEP); }
     const parts = [];
     for (let k = 0; k < c.secs * 1000 / STEP; k++) {
+      tick();
       const px = H.Sim.frame(STEP);
       if (k % c.every === 0) parts.push(Buffer.from(px));
     }

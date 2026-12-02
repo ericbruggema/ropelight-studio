@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Lengte van de bewegende voorbeelden per modus. secs = opnameduur in seconden, every = elk zoveelste simulatiebeeld van 40 ms bewaren (de GIF speelt 80 ms per beeld, dus every 2 = echte snelheid, every 10 = 5x versneld). skip: 'all' = geen GIF (alleen stilstaand), 'raster' = geen GIF op het raster.",
+  "_uitleg": "Lengte van de bewegende voorbeelden per modus. secs = opnameduur in seconden, every = elk zoveelste simulatiebeeld van 40 ms bewaren (de GIF speelt 80 ms per beeld, dus every 2 = echte snelheid, every 10 = 5x versneld). skip: 'all' = geen GIF (alleen stilstaand), 'raster' = geen GIF op het raster. clockx = de klok (tijd) loopt zoveel keer sneller.",
   "default": {"secs": 10, "every": 2},
   "modes": {
     "7":   {"skip": "raster", "why": "werkt alleen met de rol Zwaaien (raster heeft geen rollen)"},
@@ -8,6 +8,7 @@
     "23":  {"skip": "raster", "why": "werkt alleen met de rol Pulseren (raster heeft geen rollen)"},
     "21":  {"secs": 20},
     "32":  {"secs": 28},
+    "33":  {"secs": 20, "clockx": 720},
     "39":  {"secs": 25},
     "47":  {"secs": 120, "every": 10},
     "54":  {"secs": 68, "every": 8},

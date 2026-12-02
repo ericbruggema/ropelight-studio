@@ -22,6 +22,24 @@ def mode_keys():
     return re.findall(r'"([^"]+)"', body)
 
 
+def opt_text(o):
+    """Eén optie als tekst, met de standaardwaarde: [naam, soort, standaard, extra] uit web/opts*.js."""
+    name, kind, dflt = o[0], o[1], o[2]
+    extra = o[3] if len(o) > 3 else None
+    name = name.replace("|", "/")
+    if kind == "S":
+        return f"{name} <sub>({dflt}%)</sub>"
+    if kind == "A":
+        return f"{name} <sub>({'aan' if dflt else 'uit'})</sub>"
+    if kind == "K" and extra:
+        return f"{name} <sub>(" + " / ".join(f"**{c}**" if i == dflt else str(c) for i, c in enumerate(extra)) + ")</sub>"
+    if kind == "N" and extra:
+        return f"{name} <sub>({dflt}, {extra[0]}–{extra[1]})</sub>"
+    if kind == "C":
+        return f"{name} <sub>(kleur)</sub>"
+    return name
+
+
 def render(mp, frames, path):
     xs = [p[0] for p in mp]; ys = [p[1] for p in mp]
     x0, y0 = min(xs), min(ys)
@@ -65,6 +83,8 @@ def main():
         uitleg = x["help"].replace("|", "/").strip() or "&nbsp;"
         if x.get("group"):
             uitleg += f" <sub>({x['group']})</sub>"
+        if x.get("opts"):
+            uitleg += "<br><br>**Opties:** " + " · ".join(opt_text(o) for o in x["opts"])
         gk, gr = f"docs/modes/gif/kerstman/{m:03d}.gif", f"docs/modes/gif/raster/{m:03d}.gif"
         c = dict(GIFCFG["default"], **GIFCFG["modes"].get(str(m), {}))
         if os.path.exists(os.path.join(ROOT, gk)):     # bewegend (make_mode_gifs), stilstaand als link
@@ -76,6 +96,8 @@ def main():
                 notes.append(f"{c['secs']} s, {c['every'] // 2}x versneld")
             elif c["secs"] != GIFCFG["default"]["secs"]:
                 notes.append(f"{c['secs']} s")
+            if c.get("clockx"):
+                notes.append(f"de tijd loopt {c['clockx']}x zo snel ({c['secs'] * c['clockx'] // 3600} uur in {c['secs']} s)")
             if c.get("skip") == "raster":
                 notes.append("raster: " + c["why"])
             pic += "<br><sub>" + "".join(n + "; " for n in notes)

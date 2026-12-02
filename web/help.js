@@ -119,7 +119,7 @@
     24: "Vlammen die omhoog lekken, met vonken.", 25: "Bliksemflitsen met vertakkingen en naflikkeren.",
     26: "Golvend noorderlicht in groen, blauw of roze.", 27: "Flakkerende kaarsjes die af en toe uitwaaien.",
     28: "Pac-Man eet stippen over het netwerk van buur-leds, achtervolgd door spookjes.",
-    29: "Vallende meteoren met een staart, eventueel met inslag.", 30: "Een ruitenwisser die rond een scharnier zwaait.",
+    29: "Vallende meteoren met een staart, eventueel met inslag.", 30: "Een ruitenwisser die rond een scharnier zwaait, van net buiten de ene kant van het ontwerp tot net buiten de andere.",
     31: "Een explosie: een ring die vanuit een middelpunt uitdijt.", 32: "Telt af en eindigt met vuurwerk.", 33: "Een klok met wijzers over de figuur.",
     34: "Een kloppend hart op de focus met gloed.", 35: "Rood-witte schuine strepen, zoals een zuurstok.", 36: "Knipperende kerstboomlampjes in groepjes.",
     37: "IJs dat langzaam bevriest en glinstert.", 38: "Fonkelende sterren met af en toe een vallende ster.", 39: "Vallende cadeautjes in kerstkleuren.",

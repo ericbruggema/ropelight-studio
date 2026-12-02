@@ -325,12 +325,23 @@ static void animWiper() {
   uint8_t piv = P(2, 0), wipers = constrain(P(1, 1), 1, 2), colKind = P(4, 0);
   float px = piv == 0 ? hatTopX : (piv == 1 ? bellyX : 128), py = piv == 0 ? hatTopY : (piv == 1 ? bellyY : 255);
   float base = piv == 2 ? -HALF_PI : HALF_PI;            // vanaf midden onder wijst hij omhoog
-  float amp = Pr(0, 60, 0.3f, 1.6f), sw = sinf(tsec() * Pr(3, 50, 0.6f, 2.6f)), len = Pr(5, 100, 60, 400);
+  float len = Pr(5, 100, 60, 400), sw = sinf(tsec() * Pr(3, 50, 0.6f, 2.6f));
+  // zwaaien van net buiten de ene kant van het ontwerp tot net buiten de andere kant
+  float lo = 1e9f, hi = -1e9f, bx = cosf(base), by = sinf(base);
+  for (uint16_t i = 0; i < NUM_LEDS; i++) {
+    float dx = posX(i) - px, dy = posY(i) - py, d2 = dx * dx + dy * dy;
+    if (d2 < 1600 || d2 > len * len) continue;           // vlak bij het scharnier (muts) of buiten bereik
+    float rel = atan2f(dy * bx - dx * by, dx * bx + dy * by);   // hoek t.o.v. de rustrichting
+    lo = min(lo, rel); hi = max(hi, rel);
+  }
+  if (lo > hi) { lo = -1; hi = 1; }
+  float margin = Pr(0, 20, 0, 0.5f);                     // "voorbij de rand": 0..~30 graden
+  float mid = (lo + hi) / 2, amp = min((hi - lo) / 2 + margin, PI);
   fbFade(0.02f);
   float cr, cg, cb; hsvF(accentHue, cr, cg, cb, 120);   // lichte tint van de accentkleur
   if (colKind == 1) cr = cg = cb = 255;
   for (uint8_t w = 0; w < wipers; w++) {
-    float a = base + amp * (w ? -sw : sw);              // tweede wisser spiegelt
+    float a = base + mid + amp * (w ? -sw : sw);        // tweede wisser spiegelt
     float ux = cosf(a), uy = sinf(a);
     for (uint16_t i = 0; i < NUM_LEDS; i++) {
       float dx = posX(i) - px, dy = posY(i) - py;

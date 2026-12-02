@@ -326,7 +326,7 @@ static void animShine() {
   float width = Pr(0, 40, 8, 60), a = Ps(1, 50) * PI - PI / 4;   // 50% = schuin 45 graden (zoals eerst)
   float ux = cosf(a), uy = sinf(a);
   float rest = Pr(2, 50, 0, 5);
-  float maxY = P(3, 1) == 0 ? 80 : (P(3, 1) == 1 ? 140 : 256);   // hoofd / bovenlijf / alles
+  float maxY = P(3, 2) == 0 ? 80 : (P(3, 2) == 1 ? 140 : 256);   // hoofd / bovenlijf / alles (standaard)
   fbBase(0.6f);
   float lo = 1e9, hi = -1e9;
   for (uint16_t i = 0; i < NUM_LEDS; i++) { float u = posX(i) * ux + posY(i) * uy; lo = min(lo, u); hi = max(hi, u); }

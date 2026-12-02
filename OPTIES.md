@@ -24,7 +24,7 @@ knop met naam, ook te kiezen in de show.
 | Zwaaien | Zwaaisnelheid (S) · Zwaaiduur (S) · Rust (S) · Kleur hand (C) |
 | Wielen | Draaisnelheid (S) · Richting (K: vooruit/achteruit) |
 | Fietsen | Trapsnelheid (S) · Zwaaien (A) · Schoenen trappen mee (A) · Wielen volgen trapsnelheid (A) |
-| Glans | Breedte band (S) · Hoek (S) · Rust (S) · Bereik (K: bovenkant/bovenste helft/alles) |
+| Glans | Breedte band (S) · Hoek (S) · Rust (S) · Bereik (K: bovenkant/bovenste helft/alles, standaard alles) |
 | Ho-ho-ho | Aantal ho's (N 1–5) · Pauze (S) · Top doet mee (A) · Kracht (S) |
 | Hartslag | Slagen per minuut (S 40–160) · Gloed (S) · Rest gedimd (S) · Kleur hart (C) |
 | Ademgolf | Tempo (S) · Richting (K: omlaag/omhoog/vanuit midden) · Diepte (S) · Golflengte (S) |
@@ -72,7 +72,7 @@ knop met naam, ook te kiezen in de show.
 | Scanner | Bandbreedte (S) · Richting (K: omlaag/omhoog/links-rechts) · Bandkleur (K: wit/accent) · Pauze (S) · **Snelheid** (S) |
 | Stuiterbal | Vullen tot (S, hoogte) · Stuiterkracht (S) · Aantal (N 1–5) · Grootte (S) · Kleur (K) · Spoor (S) · Richting (K: links-rechts/rechts-links/heen en weer/**willekeurige plek**, standaard) · Zwaartekracht (S) · Kerstman op achtergrond (A) · Flits bij stuit (A) · **Aan het eind: opnieuw / blijven liggen** (K) · Vullen van (S, laagste valhoogte bij willekeurige plek) |
 | Meteoren | Hoeveel (S) · Staartlengte (S) · Richting (K, incl. willekeurig) · Grootte (S) · Kleur (K) · **Snelheid** (S) · **Inslag met explosie** (A) |
-| Ruitenwisser | Zwaaihoek (S) · Aantal wissers (N 1–2) · Scharnier (K: top/middelpunt-rol/midden onder) · Snelheid (S) · Kleur (K) · **Lengte tot voorbij de rand** (S) |
+| Ruitenwisser | Voorbij de rand (S: hoe ver hij buiten het ontwerp doorzwaait; hij keert vanzelf net na de rand) · Aantal wissers (N 1–2) · Scharnier (K: top/middelpunt-rol/midden onder) · Snelheid (S) · Kleur (K) · **Lengte tot voorbij de rand** (S) |
 | Explosie | Middelpunt (K: middelpunt-rol/focus/willekeurig) · Ringdikte (S) · Pauze (S) · Alleen naar buiten (A) · **Kleur** (K) · **Snelheid** (S) |
 | Vijver | Druppels (S) · Ringafstand (S) · Waterkleur (K: blauw/groen/accent) · Ringsnelheid (S) |
 | Wind | Hoeveelheid (S) · Streeplengte (S) · Richting (K, incl. willekeurig) · Ontwerp zichtbaar (S) · **Kleuren** (K: wit/kleur/zwart-wit/willekeurig) |

@@ -60,6 +60,7 @@ nav button[data-t].sel{color:#ff8ec4;font-weight:600}
 #miniLive .d{width:8px;height:8px;border-radius:4px;background:#ff6b62;flex:none}
 #miniLive .t{flex:1;min-width:0;line-height:1.25}
 #miniLive .t b{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#miniLive .t #mlItem{display:block;font-size:12px;color:#ffd0dc;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #miniLive .t small{display:block;font-size:11px;color:#d6bfca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #miniLive button{flex:none;height:34px;border-radius:8px;border:1px solid #6a3a58;background:#2a1a26;color:#fff;padding:0 10px;font-size:12px;cursor:pointer}
 body[data-tab=t-live] #miniLive{display:none}
@@ -403,7 +404,7 @@ small,.muted{color:#999}
 
 <nav>
   <div id="brand">RopeLight Studio</div>
-  <div id="miniLive" title="Naar Live"><span class="d"></span><span class="t"><b id="mlNow">RopeLight</b><small id="mlSub"></small></span><button type="button" id="mlBtn" hidden>Terug naar show</button></div>
+  <div id="miniLive" title="Naar Live"><span class="d"></span><span class="t"><b id="mlNow">RopeLight</b><a id="mlItem" href="#" hidden title="Openen bij Spelen"></a><small id="mlSub"></small></span><button type="button" id="mlBtn" hidden>Terug naar show</button></div>
   <div id="navBtns">
   <button data-t="t-live" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live</button>
   <button data-t="t-anim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Spelen</button>
@@ -1277,9 +1278,30 @@ function nowText(s) {
   if (s.play === 51) return s.scene_name || "Scène";
   return modeName(s.play).replace(/&[a-z]+;/g, "→");
 }
+// Wat er binnen een show nu speelt: demo, scène of animatie (voor de middelste regel van de Live-balk)
+function showItem(s) {
+  if (!s || s.mode !== 22 || !s.show_count) return null;
+  if (s.prog !== undefined && s.prog !== -1 && s.prog_name) return {kind: "prog", i: s.prog, text: "Demo " + s.prog_name};
+  if (s.play === 51) return s.scene >= 0 ? {kind: "scene", i: s.scene, text: "Scène " + (s.scene_name || "")} : null;
+  if (s.play === undefined || s.play === 255) return null;
+  return {kind: "mode", i: s.play, text: "Animatie " + modeName(s.play).replace(/&[a-z]+;/g, "→")};
+}
+// Naar Spelen, met dat onderdeel gekozen (zoals erop tikken: voorbeeld op dit scherm)
+async function openInPlay(a) {
+  if (viewIdx >= 0) viewIdx = -1;
+  await goTab("t-anim");
+  const g = a.kind === "prog" ? PRGG : a.kind === "scene" ? SCNG : groups.findIndex(([, items]) => items.some(([m]) => m === a.i));
+  showGroup(g >= 0 || g === PRGG || g === SCNG ? g : PRGG);
+  pickItem(a.kind, a.i);
+  const b = document.querySelector("#modes button.on"); if (b) b.scrollIntoView({block: "nearest"});
+}
+let mlItemSel = null;
 function drawMini() {
   const s = liveSt, p = peekInfo(s);
   $("mlNow").textContent = p ? "Even: " + p.what : nowText(s);
+  mlItemSel = p ? null : showItem(s);
+  $("mlItem").hidden = !mlItemSel;
+  if (mlItemSel) $("mlItem").textContent = mlItemSel.text;
   $("mlSub").textContent = p ? p.left + (p.back ? " · " + p.back : "") : "Live op " + (s && s.profile ? s.profile : "RopeLight");
   $("mlBtn").hidden = !p;
 }
@@ -1313,6 +1335,7 @@ const peekStop = async () => { try { await realFetch("/api/peek/stop", {method: 
 $("peekStop").onclick = peekStop;
 $("mlBtn").onclick = e => { e.stopPropagation(); peekStop(); };
 $("miniLive").onclick = () => goTab("t-live");
+$("mlItem").onclick = e => { e.preventDefault(); e.stopPropagation(); if (mlItemSel) openInPlay(mlItemSel); };
 $("lvShow").onchange = async e => {
   const v = e.target.value; e.target.blur();
   if (v !== "") await realFetch("/api/showdef/play?i=" + v, {method: "POST"});

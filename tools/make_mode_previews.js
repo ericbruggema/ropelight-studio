@@ -23,13 +23,20 @@ function names() {
   out[51] = out[51] || {name: "Scène", group: "Overig"};
   return out;
 }
+// opties per animatie (web/opts.js + opts7..9.js + image.js): {m: [[naam, soort, standaard, extra], ..]}
+const OPTS = (() => {
+  const js = read("web/opts.js");
+  const ctx = {};
+  vm.runInNewContext(js.slice(0, js.indexOf("\n};", js.indexOf("const OPTS = {")) + 3) + "\nthis.OPTS = OPTS;", ctx);
+  return ctx.OPTS;
+})();
 function help() {
   const js = read("web/help.js");
   const m = js.match(/const A = (\{[\s\S]*?\n {2}\});/);
   const A = vm.runInNewContext("(" + m[1] + ")");
   const win = {};
   for (const f of ["web/opts7.js", "web/opts8.js", "web/opts9.js", "web/image.js"]) {
-    try { vm.runInNewContext(read(f), {window: win, document: {}, console, OPTS: {}}); } catch (e) { /* alleen ANIM_HELP nodig */ }
+    try { vm.runInNewContext(read(f), {window: win, document: {}, console, OPTS}); } catch (e) { /* alleen OPTS en ANIM_HELP nodig */ }
   }
   return Object.assign(A, win.ANIM_HELP || {});
 }
@@ -56,7 +63,7 @@ function help() {
       for (let k = 0; k < 60 && !H.sum(px); k++) { px = H.Sim.frame(40); t += 40; }   // zwart beeld (flits, pauze): even verder
       frames.push(Buffer.from(px).toString("hex"));
     }
-    modes.push({m, name: (N[m] || {}).name || "?", group: (N[m] || {}).group || "", help: (A[m] || "").replace(/<[^>]+>/g, ""),
+    modes.push({m, name: (N[m] || {}).name || "?", group: (N[m] || {}).group || "", help: (A[m] || "").replace(/<[^>]+>/g, ""), opts: OPTS[m] || [],
                 ok: r.ok, frames});
     process.stdout.write(m % 10 === 9 ? m + "\n" : ".");
   }
