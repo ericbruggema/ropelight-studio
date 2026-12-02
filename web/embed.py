@@ -28,7 +28,7 @@ WASM = os.path.join(HERE, "sim.wasm")
 PAGES = [("index.html", "PAGE_INDEX"), ("scan.html", "PAGE_SCAN")]
 # PWA ("zet op beginscherm"): binair, gzip zoals de rest; geserveerd door firmware/KerstmanLeds/pwa.h
 ASSETS = [("manifest.json", "PWA_MANIFEST"), ("icon-192.png", "PWA_ICON_192")]   # één icoon voor alles (flash)
-SCRIPTS = ("opts.js", "opts2.js", "opts7.js", "opts8.js", "opts9.js", "design.js", "merge.js", "tools.js", "blocks.js", "help.js", "sim.js", "simui.js")
+SCRIPTS = ("opts.js", "opts2.js", "opts7.js", "opts8.js", "opts9.js", "image.js", "design.js", "merge.js", "tools.js", "blocks.js", "help.js", "kiosk.js", "sim.js", "simui.js")
 
 MINIFY = "--no-minify" not in sys.argv and os.environ.get("MINIFY", "1") != "0"
 VERIFY = "--verify" in sys.argv

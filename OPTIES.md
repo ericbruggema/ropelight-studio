@@ -183,3 +183,9 @@ knop met naam, ook te kiezen in de show.
 | Schotse ruit (107) | Palet (K: kerst rood-groen/blauw-groen/rood-zwart/tinten accent) · Ruitgrootte (S) · Schuifsnelheid (S) · Richting (K: schuin/horizontaal/stil) · Weefstructuur (A) |
 | Zonnestralen (108) | Middelpunt (K: focus/middelpunt/midden figuur) · Aantal stralen (N 3–24) · Draaisnelheid (S) · Straalbreedte (S) · Kleur (K: regenboog/warm/kerst/accent) · Pulseren (S) · Vullen tot (S) |
 | TV-licht (109) | Hoe vaak scènewissel (S) · Flakkeren (S) · Kleurtint (K: koel/warm/kleurrijk) · Licht vanaf (K: links/rechts/onder/overal) · Helderheid (S) |
+
+## Afbeelding (modus 110)
+
+| Animatie | Opties |
+|---|---|
+| Afbeelding (110) | Snelheid (S, 0,25×–4×, midden = de duur uit het bestand) · Helderheid (S) · Overvloeien (S: 0 = hard wisselen, hoger = zacht naar het volgende beeld in een deel van de beeldduur) · Herhalen (A; uit = blijft op het laatste beeld staan). De afbeelding zelf kies je in het kaartje bij de opties (web/image.js): PNG, JPG, WebP of (geanimeerde) GIF, met *Passend / Vullen / Uitrekken*, draaien en spiegelen. De browser legt het plaatje over de led-posities van het ontwerp, neemt per led de kleur (gemiddelde van 3×3 pixels op het 256×256-vlak), voegt gelijke beelden samen, slaat zo nodig beelden over tot het past (de totale duur blijft gelijk) en houdt hoogstens 256 kleuren over. **Eén afbeelding per ontwerp**, bestand `/img<ontwerp>.bin` op RopeLight (max. 24 KB: bij 516 leds ~45 beelden). Zonder afbeelding: zachte, langzaam lopende kleurvlakken. Formaat en endpoint: ONTWERP.md, *Afbeelding*. |

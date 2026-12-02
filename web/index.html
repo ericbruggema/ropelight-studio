@@ -418,6 +418,7 @@ small,.muted{color:#999}
 <script src="opts7.js"></script>
 <script src="opts8.js"></script>
 <script src="opts9.js"></script>
+<script src="image.js"></script>
 <script>
 "use strict";
 const groups = [
@@ -439,7 +440,7 @@ const groups = [
             [65, "Domino"], [79, "Tikkertje"], [80, "Schilder"], [81, "Doolhof-oplosser"], [82, "Kettingreactie"], [83, "Memory"], [101, "Popcorn"], [102, "Game of Life"], [103, "Verkeerslicht"]]],
   ["Feest", [[64, "Stadionwave"], [66, "Confetti-kanon"], [67, "Glitterbal"], [68, "Neonbord"], [91, "Stroboscoop"], [92, "Praten"], [84, "Lichtjesparade"],
              [85, "Valentijn"], [86, "Halloween"], [87, "Pasen"], [88, "Koningsdag"], [97, "Ogen in het donker"]]],
-  ["Tekst", [[89, "Tekstscroller"]]],
+  ["Tekst", [[89, "Tekstscroller"], [110, "Afbeelding"]]],
   ["Overig", [[33, "Klok"], [32, "Aftellen"], [0, "Looplicht"], [1, "Scanpatroon"], [109, "TV-licht"]]],
 ];
 // Animaties die alleen werken op groepen met een rol (wiel, zwaai, trap, puls). Ze horen bij een
@@ -715,6 +716,7 @@ async function renderOpts(m) {
   const send = (k, v) => fetch(`/api/opts?m=${m}&k=${k}&v=${v}`, {method: "POST"}).then(() => { barOptsKey = ""; });
   box.innerHTML = `<h3>Opties: ${modeName(m)}</h3>`;
   if (m === 89) textField(box, val(8), send);          // tekstscroller: welke tekst (optie 8) en de tekst zelf
+  if (m === 110 && window.imageCard) imageCard(box);   // afbeelding: kiezen, voorbeeld, verwijderen (image.js)
   const more = document.createElement("details"); more.innerHTML = "<summary>Meer opties</summary>";
   const nMain = m === 89 ? 5 : 3;                     // tekst: ook grootte, stijl en kleur meteen zichtbaar
   defs.forEach((o, k) => {
@@ -790,9 +792,9 @@ async function textField(box, slot0, sendOpt) {
     count(); save();
   };
 }
-// naam van een onderdeel van een show: animatie (0..109), scène (140+) of demo (160+)
+// naam van een onderdeel van een show: animatie (0..110), scène (140+) of demo (160+)
 const keyName = k => k >= 160 ? "&#129513; " + (window.progName ? progName(k - 160) : "demo") : k >= 140 ? "&#127916; " + (typeof dzSceneName === "function" ? dzSceneName(k - 140) : "scène")
-  : k >= 110 ? "(vervallen)" : modeName(k);
+  : k >= 111 ? "(vervallen)" : modeName(k);
 
 // ---- instellingen
 $("br").onchange = () => post("/api/bright?b=" + $("br").value);
@@ -1341,4 +1343,5 @@ load(); loadProfs(); liveMiniLoop(); setInterval(load, 15000); loadMap().then(li
 <script src="merge.js"></script>
 <script src="tools.js"></script><script src="blocks.js"></script><script src="help.js"></script>
 <script src="sim.js"></script><script src="simui.js"></script>
+<script src="kiosk.js"></script>
 </body></html>

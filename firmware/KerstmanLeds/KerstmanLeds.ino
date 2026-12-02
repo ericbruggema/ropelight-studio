@@ -134,7 +134,7 @@ static void logSend(uint32_t since) {
 DNSServer dns;                  // captive portal: elk domein -> de ESP (alleen in eigen netwerk)
 Preferences prefs;
 
-const uint8_t NUM_MODES = 110;
+const uint8_t NUM_MODES = 111;
 const char *MODE_NAMES[NUM_MODES] = {
   "chase", "map", "rainbow", "sweepx", "sweepy", "center", "kleuren",
   "zwaai", "wielen", "fietsen", "glans", "vuurwerkpijl", "vuurrad", "vuurwerkshow",
@@ -148,7 +148,7 @@ const char *MODE_NAMES[NUM_MODES] = {
   "waterval", "bloei", "zandloper", "getijden", "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram",
   "tikkertje", "schilder", "doolhof", "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst",
   "kerstslinger", "stroboscoop", "praten", "mozaiek",
-  "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht"};
+  "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht", "afbeelding"};
 const uint8_t MODE_SHOW = 22;
 const uint8_t MODE_OFF = 255;
 const uint8_t MODE_TEST = 254;          // testpatroon (drawTestPattern): bij opstarten zonder keuze, /api/testpattern
@@ -267,14 +267,17 @@ static uint8_t  xfBuf[MAX_LEDS * 3];
 static bool     xfOn = false;
 static uint16_t xfLeds = 0;
 static uint32_t xfT0 = 0, xfMs = 1000;
+static bool     xfHand = false;                         // crossfader (live.h): xfMix bepaalt het mengen, niet de tijd
+static uint8_t  xfMix = 0;
 
 static void xfStart(uint32_t ms) {                      // momentopname van wat er nu op de leds staat
+  if (xfHand) return;                                   // crossfader houdt het beeld van A vast
   if (!ledTx || !ledWait()) { xfOn = false; return; }
   xfLeds = NUM_LEDS;
   memcpy(xfBuf, ledTx, (size_t)xfLeds * 3);
   xfT0 = millis(); xfMs = max<uint32_t>(ms, 1); xfOn = true;
 }
-static void xfStop() { xfOn = false; }
+static void xfStop() { if (!xfHand) xfOn = false; }
 
 // Geschatte stroom van het beeld in buf (al met helderheid): 0,6 mA rust per led +
 // 15 mA per kleurkanaal op 255 (zelfde formule als vroeger estimateAmps()). Boven de
@@ -307,6 +310,9 @@ static void ledClearOnce() {                           // echte leds één keer 
 }
 
 uint8_t dimMul = 255;           // helderheid volgens de klok (clock.h): 255 = vol
+static void liveLeds(uint8_t *out, uint32_t n3);        // live.h: flitsen / zwart
+static void liveRgb(uint8_t *rgb, uint16_t i0, uint16_t n);
+static void ledPush();
 static void doShow() {
   if (progRun) progPost();
   applyTaps();
@@ -316,6 +322,13 @@ static void doShow() {
   uint8_t *px = strip.getPixels();
   if (fm < 255) { for (uint32_t k = 0; k < n3; k++) px[k] = (px[k] * fm) >> 8; }
   applyOffLeds(px, n);
+  ledPush();
+}
+// Het beeld in de pixelbuffer versturen (ook opnieuw, voor flitsen/zwart als er niets nieuws getekend wordt)
+static void ledPush() {
+  uint16_t n = NUM_LEDS;
+  uint32_t n3 = (uint32_t)n * 3;
+  uint8_t *px = strip.getPixels();
   if (simMode) {                                        // niet versturen; wel ongeveer de echte beeldtijd aanhouden
     static uint32_t lastSim = 0;
     uint32_t need = (uint32_t)n * 30, el = micros() - lastSim;
@@ -333,12 +346,13 @@ static void doShow() {
   uint32_t f = 255;
   if (xfOn) {
     uint32_t e = millis() - xfT0;
-    if (e >= xfMs || xfLeds != NUM_LEDS) xfOn = false; else f = e * 255 / xfMs;
+    if (xfLeds != NUM_LEDS) xfOn = false; else if (xfHand) f = xfMix; else if (e >= xfMs) xfOn = false; else f = e * 255 / xfMs;
   }
   if (xfOn) {                                           // mengen: oud * (255 - f) + nieuw * f
     uint32_t g = 255 - f;
     for (uint32_t k = 0; k < n3; k++) out[k] = (xfBuf[k] * g + px[k] * f) >> 8;
   } else memcpy(out, px, n3);
+  liveLeds(out, n3);
   if (dimMul < 255) { uint32_t dm = dimMul + 1; for (uint32_t k = 0; k < n3; k++) out[k] = (out[k] * dm) >> 8; }   // gedimd (alleen de leds, niet het voorbeeld)
   powerLimit(out, n);
   t = micros();
@@ -449,6 +463,8 @@ static void showChase() {
 #include "animations8.h"                // 98..103
 #include "animations9.h"                // 104..109
 #include "text.h"                      // 89 tekstscroller (font5x7.h)
+static void animImage();                // 110 afbeelding (image.h, na profiles.h)
+static String imgPath(uint8_t i);
 #include "programs.h"                   // demo's: parser + VM (puur C++, ook voor de simulatie)
 #include "scenes.h"
 #include "shows.h"
@@ -674,6 +690,7 @@ static void runAnim(uint8_t m) {
     case 107: anim9Tartan(); break;
     case 108: anim9SunRays(); break;
     case 109: anim9Tv(); break;
+    case 110: animImage(); break;
     case MODE_SCENE: animScene(); break;
     case MODE_SHOW: {
       // De gekozen show (curShow) met "sleutels": 0..NUM_MODES-1 = modus (tot 139 vrij voor nieuwe animaties),
@@ -1049,6 +1066,7 @@ static void sendPixels() {                             // in stukjes van 128 led
       uint32_t c = strip.getPixelColor(i0 + k);
       buf[3 * k] = c >> 16; buf[3 * k + 1] = c >> 8; buf[3 * k + 2] = c;
     }
+    liveRgb(buf, i0, n);
     server.sendContent((const char *)buf, n * 3);
   }
 }
@@ -1088,6 +1106,7 @@ static String scenePosJson() {
 
 String extrasStatusJson();
 String clockStatusJson();
+static String liveStatusJson();
 static String catOffText; static bool catOffLoaded = false;   // verborgen groepen (NVS "catoff"), in het geheugen
 static void sendJsonStatus() {
   if (!catOffLoaded) { catOffText = prefs.getString("catoff", ""); catOffLoaded = true; }
@@ -1199,6 +1218,7 @@ static void sendJsonStatus() {
   j += extrasStatusJson();
   j += clockStatusJson();
   j += progStatusJson();
+  j += liveStatusJson();
   j += "}";
   server.send(200, "application/json", j);
 }
@@ -1218,12 +1238,14 @@ static void redirectToPortal() {
 #include "prog_host.h"                  // demo's: opslag, afspelen, tekenen (vóór profiles.h)
 #include "debug.h"
 #include "profiles.h"
+#include "image.h"                      // 110 afbeelding: opslag per ontwerp + afspelen
 #include "extras.h"
 #include "clock.h"                     // dimmen, zon, locatie, weer
 #include "preview.h"
 #include "peek.h"                      // "even tonen": tijdelijk iets anders, daarna verder met de show
 #include "prog_web.h"                   // demo's: webaanroepen + /api/profile/save
 #include "startup.h"                    // bij opstarten: gekozen demo/show/scène/animatie of het testpatroon
+#include "live.h"                       // flitsen, zwart, crossfader (niet bewaard)
 #include "web_sim.h"                    // /sim.wasm voor de simulatie (andere agent; leeg zolang die er niet is)
 #include "pwa.h"                       // "zet op beginscherm": manifest + icoon
 
@@ -1232,10 +1254,12 @@ static void setupWeb() {
   clockSetupWeb();
   setupDebugWeb();
   setupProfileWeb();
+  imageWeb();
   setupPreviewWeb();
   setupPeekWeb();
   setupProgWeb();
   setupStartupWeb();
+  setupLiveWeb();
   setupSimWeb();
   pwaSetupWeb();
   server.on("/api/catoff", HTTP_POST, [] {             // ?list=Winter,Vuur  (groepen die verborgen zijn)
@@ -1557,6 +1581,7 @@ void loop() {
   scratchGc();                                          // werkgeheugen van animaties die even niet spelen vrijgeven
   previewTick();
   peekTick();
+  liveTick();
 
   static uint32_t lastStatus = 0;
   if (millis() - lastStatus >= 10000) {

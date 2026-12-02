@@ -22,7 +22,7 @@ In het kort:
   zet het in een show of op vaste tijden.
 - **Simulatie in de browser**: dezelfde firmware als WebAssembly in je telefoon. Probeer een ander ontwerp, terwijl
   RopeLight gewoon doorspeelt.
-- **109 animatiemodi** (0–88 en 90–109) in groepen, plus eigen **scènes** (lagen, stappen, paletten) en **shows**.
+- **110 animatiemodi** (0–88 en 90–110, waaronder je eigen **afbeelding of GIF**) in groepen, plus eigen **scènes** (lagen, stappen, paletten) en **shows**.
 - **Eigen ontwerpen** voor elke vorm, tot **1000 leds**, ook rasters/ledmatrixen en
   **simulatie-ontwerpen** die alleen in het voorbeeld spelen.
 - **Eigen led-driver**: asynchrone RMT, 3 bytes per led, maximaal ~66 beelden per seconde op 516 leds.
@@ -30,6 +30,9 @@ In het kort:
 - **Klok, zon en weer**: 's nachts zachter, aan bij zonsondergang en uit bij zonsopkomst, temperatuur en weer in de
   tekstscroller.
 - **App op je beginscherm**: de pagina met een eigen icoon, als een app.
+- **Live-knoppen**: **Flits** (stroboscoop zolang je drukt), **Zwart** (alles meteen uit, de animatie loopt door) en een
+  **crossfader** die mengt naar een animatie, scène, demo of show, zoals een DJ-mengpaneel.
+- **Bedieningsscherm**: grote tegels voor een tablet aan de muur of op een feest (`http://ropelight-studio.local/#bediening`).
 
 ## Screenshots
 
@@ -252,7 +255,7 @@ het testpatroon. Tijdvakken en het tijdschema gaan voor.
 ## 3. Modi
 
 <!-- modi:begin -->
-Alle 110 modi, gesimuleerd op de kerstman (3 momenten: na 1,5, 4 en 7 seconden). Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo (`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.
+Alle 111 modi, gesimuleerd op de kerstman (3 momenten: na 1,5, 4 en 7 seconden). Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo (`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.
 
 | ID | Naam | Uitleg | Voorbeeld |
 |---:|---|---|---|
@@ -366,6 +369,7 @@ Alle 110 modi, gesimuleerd op de kerstman (3 momenten: na 1,5, 4 en 7 seconden).
 | 107 | **Schotse ruit**<br>`tartan` | Een geweven Schotse ruit die langzaam verschuift. <sub>(Kleur)</sub> | <img src="docs/modes/107.png" width="300"> |
 | 108 | **Zonnestralen**<br>`zonnestralen` | Draaiende, pulserende kleurstralen vanuit een gloeiende kern. <sub>(Ruimte)</sub> | <img src="docs/modes/108.png" width="300"> |
 | 109 | **TV-licht**<br>`tvlicht` | Het flakkerende licht van een tv in een donkere kamer, met scènewissels. <sub>(Overig)</sub> | <img src="docs/modes/109.png" width="300"> |
+| 110 | **Afbeelding**<br>`afbeelding` | Je eigen plaatje of geanimeerde GIF op de figuur. Kies de afbeelding bij de opties; elk ontwerp heeft er één. <sub>(Tekst)</sub> | <img src="docs/modes/110.png" width="300"> |
 <!-- modi:end -->
 
 Op de webpagina staan de animaties in groepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur,
@@ -400,6 +404,17 @@ hoe het script werkt. De teksten staan in `web/help.js`.
 **Live beeld uit:** met de knop in het voorbeeld (**Live uit** / **Live beeld aan**) stopt het live beeld van de
 echte leds. Dat scheelt data en batterij en geeft meer ruimte op een telefoon. In de simulatie heet de knop **Alleen
 simulatie** / **RopeLight live tonen**. De browser onthoudt je keuze.
+
+**Live-knoppen:** bij Live staan **Flits** (wit flitsen zolang je de knop vasthoudt, of **Flits vast**; tempo 1–25
+per seconde), **Zwart** (alle leds meteen uit tot je hem weer aantikt; de animatie loopt eronder door, ook als je iets
+anders kiest) en de **crossfader**: kies B (animatie, scène, demo of show) en schuif van A (wat nu speelt) naar B. Het
+laatste beeld van A blijft staan en mengt met B live; helemaal naar B = B is de nieuwe keuze, terug naar A = zoals het
+was. Niets hiervan wordt bewaard; het flitsen stopt vanzelf na 10 s zonder contact met de pagina.
+
+**Bedieningsscherm:** de knop **Bedieningsscherm** bij Live, of `http://ropelight-studio.local/#bediening`, maakt van
+de pagina een groot donker aanraakscherm (volledig scherm als de browser dat kan): tegels voor de shows, scènes,
+demo's en favoriete animaties van het actieve ontwerp (kiezen met *Aanpassen*, onthouden per browser), helderheid,
+Flits, Zwart, aan/uit en het live beeld klein bovenaan. Wat speelt licht op. Code: `web/kiosk.js`.
 
 **App op je beginscherm:** de pagina heeft een manifest en een icoon. Android (Chrome): menu &rarr; *Toevoegen aan
 startscherm*. iPhone (Safari): *Deel* &rarr; *Zet op beginscherm*. Over gewoon http werkt het als snelkoppeling
@@ -581,6 +596,8 @@ reflecties (per nummer telt de bovenste vlek) en losse uitschieters.
 | `POST /api/slots?slots=..` | tijdvakken opslaan (`17:00-20:00-0;...`) |
 | `POST /api/startup?key=N` | bij opstarten: `-1` = testpatroon, 0..109 animatie, 140+ scène, 160+ demo, 180+ show (status/design: `startup`) |
 | `POST /api/testpattern` | testpatroon (modus 254) tot er iets anders gekozen wordt |
+| `POST /api/live?flash=0\|1&hz=1..25&blackout=0\|1\|t` | flitsen en zwart (niet bewaard; flitsen stopt na 10 s zonder nieuw `flash=1`). Status: `flash`, `flash_hz`, `blackout` |
+| `POST /api/xfade?to=K&mix=0..255` | crossfader naar sleutel K (zoals `/api/startup`); 255 = B wordt de keuze, 0 = terug naar A. Status: `xf_mix` (-1 = geen), `xf_to` |
 | `POST /api/scene/preview` | scène live voorbeeld zonder opslaan (`?stop=1` stopt) |
 | `GET /api/scene/export?i=` · `POST /api/scene/import` | scène delen |
 | `GET /api/showdef/export?i=` · `POST /api/showdef/import` | show met zijn scènes delen |

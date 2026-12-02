@@ -1,4 +1,4 @@
-// Simulatie: bestanden in het geheugen (alleen de profielbestanden /pN.txt).
+// Simulatie: bestanden in het geheugen (profielbestanden /pN.txt, afbeeldingen /imgN.bin).
 #pragma once
 #include <Arduino.h>
 
@@ -35,6 +35,7 @@ class File {
     return s;
   }
   size_t size() const { return f ? f->data.length() : 0; }
+  bool seek(size_t p) { if (!f || p > f->data.length()) return false; pos = p; return true; }
 };
 
 class SimLittleFS {
@@ -52,11 +53,11 @@ class SimLittleFS {
   }
   File open(const String &p, const char *mode) {
     SimFileData *f = find(p);
-    bool w = mode && mode[0] == 'w';
+    bool w = mode && (mode[0] == 'w' || mode[0] == 'a');   // "a": aanvullen
     if (w) {
       if (!f) for (auto &x : g_simFiles) if (!x.used) { f = &x; f->used = true; f->path = p; break; }
       if (!f) return File();
-      f->data = String();
+      if (mode[0] == 'w') f->data = String();
     }
     return f ? File(f, w) : File();
   }

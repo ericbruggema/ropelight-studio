@@ -38,6 +38,9 @@
   // ------------------------------------------------------------------ korte uitleg per kopje
   // sleutel = tekst van het kopje (zonder <small>), s = hoofdstuk in de handleiding
   const H = {
+    // Live (kiosk.js)
+    "Live-knoppen": ["<p><b>Flits</b>: zolang je de knop vasthoudt flitst RopeLight wit (stroboscoop); <b>Flits vast</b> blijft flitsen tot je hem weer aantikt. Het tempo stel je in met <b>Flitstempo</b> (1–25 per seconde). Hoort RopeLight 10 seconden niets van de pagina, dan stopt het flitsen vanzelf.</p><p><b>Zwart</b>: alle leds meteen uit, tot je hem weer aantikt. De animatie loopt onzichtbaar door en zwart blijft staan als je iets anders kiest. Flitsen werkt ook over zwart.</p><p>Niets hiervan wordt bewaard: na een herstart is het weg.</p>", "spelen"],
+    "Crossfader": ["<p>Kies wat je wilt mengen (animatie, scène, demo of show) en schuif van <b>A</b> (wat nu speelt) naar <b>B</b>. Halverwege zie je beide door elkaar; het laatste beeld van A blijft daarbij staan en B speelt live.</p><p>Helemaal naar B: dat speelt verder en wordt je keuze. Terug naar A: alles zoals het was.</p>", "spelen"],
     // Instellen
     "Helderheid": ["<p>Hoe fel alle leds samen branden, van heel zwak tot vol. Geldt voor alles: animaties, scènes en shows.</p><p>Tip: binnen is 30–50% vaak genoeg en het spaart stroom. Zie ook <b>Stroom en voeding</b> bij Systeem.</p>", "instellen"],
     "Snelheid": ["<p>Maakt alle animaties sneller of langzamer (25–400%). 100% is het normale tempo.</p><p>Veel animaties hebben daarnaast een eigen snelheid bij hun opties; die vermenigvuldigen met elkaar.</p>", "instellen"],
@@ -146,7 +149,7 @@
 
   // ------------------------------------------------------------------ uitlegregel per tabblad
   const TAB = {
-    "t-live": "<p>Wat RopeLight <b>nu echt</b> speelt: de show en het onderdeel, met vorige en volgende in de balk onder het beeld. Kies een andere show, zet RopeLight uit of aan en regel helderheid, snelheid en kleur.</p><p>Speelt er iets <b>even</b> (vanuit Demo's), dan zie je hoe lang nog; met <b>Terug naar show</b> gaat de show meteen verder.</p>",
+    "t-live": "<p>Wat RopeLight <b>nu echt</b> speelt: de show en het onderdeel, met vorige en volgende in de balk onder het beeld. Kies een andere show, zet RopeLight uit of aan en regel helderheid, snelheid en kleur.</p><p>Speelt er iets <b>even</b> (vanuit Demo's), dan zie je hoe lang nog; met <b>Terug naar show</b> gaat de show meteen verder.</p><p><b>Flits</b>, <b>Zwart</b> en de <b>crossfader</b> zijn voor live gebruik; <b>Bedieningsscherm</b> maakt er een groot aanraakscherm van.</p>",
     "t-anim": "<p>Bovenin kies je het ontwerp waarin je kijkt. Tik een demo, scène of animatie: je ziet hem eerst <b>alleen op dit scherm</b>, RopeLight speelt gewoon door.</p><p>Bevalt het? <b>Op RopeLight laten zien</b> speelt het 30 seconden, 5 minuten of tot je stopt; daarna gaat de show verder bij hetzelfde onderdeel. Of zet het in een show met <b>Aan show toevoegen</b>.</p>",
     "t-set": "<p>Instellingen in tabbladen: <b>Algemeen</b> (animatiegroepen, voorbeeld), <b>Klok &amp; schema</b> (wanneer RopeLight aan is, dimmen), <b>Weer &amp; locatie</b>, <b>Wi-Fi</b> en <b>Systeem</b>.</p>",
     "t-debug": "<p>Stroom, wachtwoord, back-ups, firmware bijwerken, led zoeken en acties zoals het testpatroon. Hier kom je meestal alleen als er iets ingesteld of uitgezocht moet worden.</p>",
@@ -283,10 +286,17 @@
     ["spelen", "Live en Spelen", `
 <p>Onderaan (op een tablet of pc links) staan vier knoppen: <b>Live</b>, <b>Spelen</b>, <b>Maken</b> en <b>Instellingen</b>. Buiten Live zie je in een kleine balk altijd wat RopeLight echt speelt; tik erop om naar Live te gaan.</p>
 <p><b>Live</b>: de echte RopeLight. Kies een show, zet hem uit of aan, en regel helderheid, snelheid en kleur. Tik op het beeld voor een rimpeling vanaf die plek.</p>
-<p><b>Spelen</b>: bovenaan de knoppen <b>Demo's</b>, <b>Mijn scènes</b> en de animatiegroepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur, Ruimte, Techniek, Spel, Feest, Overig). Groepen die je niet gebruikt zet je uit bij Instellingen &rarr; Algemeen. Wat je aantikt speelt eerst alleen in het <b>voorbeeld</b> op je scherm.</p>
+<p><b>Spelen</b>: bovenaan de knoppen <b>Demo's</b>, <b>Mijn scènes</b> en de animatiegroepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur, Ruimte, Techniek, Spel, Feest, Tekst, Overig). Bij <b>Afbeelding</b> (groep Tekst) kies je een eigen plaatje of geanimeerde GIF voor het ontwerp. Groepen die je niet gebruikt zet je uit bij Instellingen &rarr; Algemeen. Wat je aantikt speelt eerst alleen in het <b>voorbeeld</b> op je scherm.</p>
 <h3 id="hd-even">Even op RopeLight</h3>
 <p>Kies 30 seconden, 5 minuten of <b>Tot ik stop</b> en tik <b>Op RopeLight laten zien</b>. De show pauzeert; daarna gaat hij verder bij hetzelfde onderdeel. <b>Terug naar show</b> (bij Live of in de kleine balk) stopt het meteen. Bij een animatie gaan de opties uit het voorbeeld mee.</p>
 <p>Kies je bovenin een ander ontwerp, dan bekijk je dat alleen op je scherm; RopeLight speelt gewoon door.</p>
+<h3 id="hd-knoppen">Flits, Zwart en crossfader</h3>
+<p>Bij Live staan knoppen voor een feest of optreden. <b>Flits</b> flitst wit zolang je hem vasthoudt (<b>Flits vast</b>: tot je hem weer aantikt; tempo met <b>Flitstempo</b>). Na 10 seconden zonder contact met de pagina stopt het flitsen vanzelf. <b>Zwart</b> zet alle leds meteen uit; de animatie loopt eronder door en zwart blijft aan als je iets anders kiest. De knop is rood zolang zwart aan staat.</p>
+<p>De <b>crossfader</b> mengt wat nu speelt (A) met wat je kiest (B): een animatie, scène, demo of show. Schuif naar rechts om B erbij te mengen; het laatste beeld van A blijft daarbij staan. Helemaal naar B en B speelt verder als je nieuwe keuze, terug naar A en alles is zoals het was. Laat je de schuif een minuut staan, dan kiest RopeLight de kant waar hij het dichtst bij staat.</p>
+<p>Niets hiervan wordt bewaard; na een herstart is het weg.</p>
+<h3 id="hd-kiosk">Bedieningsscherm</h3>
+<p>Met <b>Bedieningsscherm</b> (bij Live) of het adres <code>http://ropelight-studio.local/#bediening</code> wordt de pagina een groot aanraakscherm, handig voor een tablet aan de muur of op een feest: grote tegels voor de shows, scènes, demo's en je favoriete animaties van het actieve ontwerp, plus helderheid, Flits, Zwart en aan/uit, met het live beeld klein bovenaan. Wat speelt licht rood op.</p>
+<p>Bij <b>Animaties</b> kies je met <b>Aanpassen</b> welke tegels er staan (onthouden in deze browser, per ontwerp; standaard de animaties uit je shows). De knop rechtsboven zet het volledig scherm aan of uit, het kruisje sluit het bedieningsscherm.</p>
 <h3 id="hd-live">Live beeld uit</h3>
 <p>Met de knop <b>Live uit</b> in het voorbeeld stopt het live beeld van de echte leds; <b>Live beeld aan</b> zet het terug. Dat scheelt data en batterij en geeft meer ruimte op een telefoon. In de simulatie heet de knop <b>Alleen simulatie</b> / <b>RopeLight live tonen</b>. Je browser onthoudt de keuze.</p>
 <h3 id="hd-nav">Vooruit, terug en springen</h3>
@@ -381,6 +391,7 @@
     ["scenes", "Scènes", `
 <p>Een scène is je eigen animatie, gebouwd uit lagen. Bijvoorbeeld: de hele figuur zacht in groepskleuren, de rand met een looplicht en de letters die twinkelen.</p>
 <p>Kies bij een nieuwe scène een <b>sjabloon</b> als begin, of Leeg. Alles wat je wijzigt zie je meteen live op de leds. Met &#8630; maak je een wijziging ongedaan; <b>Opslaan</b> bewaart, <b>Annuleren</b> zet terug. Met &#10697; (dupliceren) in de lijst maak je een variant.</p>
+<p><b>Laag kopiëren</b>: open een laag en tik <b>Kopiëren</b>. Bij elke andere scène (ook in een ander ontwerp) staat dan <b>&#128203; Plakken</b> bij Altijd aan en bij elke stap. In een ander ontwerp zoekt de laag zijn groep op naam; bestaat die niet, dan werkt hij op alle leds.</p>
 <p>Scènes delen: &#8681; (exporteren) geeft een klein tekstbestand dat je bij een ander ontwerp of een andere RopeLight weer importeert.</p>
 <h3 id="hd-lagen">Lagen en stappen</h3>
 <p><b>Altijd aan</b>: lagen die de hele tijd spelen. <b>Stappen</b>: spelen na elkaar, elk met een duur en overvloeitijd; na de laatste begint het opnieuw. Tik een laag open om hem in te stellen:</p>

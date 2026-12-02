@@ -1,7 +1,7 @@
 // a. Elke animatie 0..89 (behalve 1 meetpatroon, 22 show, 51 scène) op elk fixture-profiel:
 //    afspelen zonder fout, de modus blijft staan en het beeld is niet ~6 s lang helemaal zwart.
 "use strict";
-const NUM_M = 110;   // = NUM_MODES in KerstmanLeds.ino
+const NUM_M = 111;   // = NUM_MODES in KerstmanLeds.ino
 const H = require("./harness");
 
 const SKIP = new Set([1, 22, 51]);

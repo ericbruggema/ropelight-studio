@@ -180,6 +180,29 @@ text=<k>|<tekst>
 
 Groepen worden gelezen in de volgorde van het bestand; die volgorde telt voor de kleuren.
 
+### Afbeelding (animatie 110)
+
+Elk ontwerp kan één eigen afbeelding hebben (plaatje of geanimeerde GIF), los van de profieltekst
+in `/img<ontwerp>.bin` (LittleFS). Niet in export/back-up; verwijderen van het ontwerp wist hem ook.
+De browser (`web/image.js`) maakt het bestand: inlezen met `ImageDecoder` (of een eigen GIF-lezer,
+of `<img>` voor één beeld), over de led-posities leggen (*passend*, *vullen* of *uitrekken* binnen het
+kader van de posities, eventueel gedraaid en gespiegeld), per led de kleur nemen, gelijke beelden na
+elkaar samenvoegen, zo nodig beelden gelijkmatig overslaan tot het past (de duur gaat naar het vorige
+beeld) en hoogstens 256 kleuren (median cut). Formaat, alles little-endian:
+
+```
+"RLI1"  u16 leds  u16 beelden  u16 kleuren  u16 0        kop, 12 bytes
+kleuren x (r, g, b)                                      palet
+beelden x (u16 duur in ms, leds x kleurnummer)
+```
+
+Grootte = 12 + 3 x kleuren + beelden x (2 + leds), max. **24 KB** (en wat LittleFS nog vrij heeft,
+min 12 KB marge): bij 516 leds en 256 kleuren 45 beelden. De firmware (`image.h`) houdt alleen het
+palet en het huidige beeld in het werkgeheugen (1,8 KB, `scratch`) en leest elk volgend beeld uit het
+bestand. Klopt het aantal leds niet met het ontwerp, dan krijgen alleen de eerste leds een kleur.
+In de simulatie begint het ontwerp zonder afbeelding; `image.js` zet hem er bij openen (en bij het
+kaartje) in vanuit RopeLight.
+
 ## 2. Groepen en rollen
 
 Een groep is een naam, een set leds, een eigen kleur (optioneel) en rollen. Groepen mogen
@@ -766,6 +789,9 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 |---|---|
 | `GET /api/design` | JSON van het actieve profiel: `profile`, `name`, `leds`, `pin`, `sim`, `have_map`, `roles_present` (bitmasker), `wheels`, `groups` (`name`, `roles`, `color`, `leds`, `n`), `scenes` (`name`, `cycle`, `show`, `layers`), `shows` (`name`, `secs`, `rand`, `trans`, `fade`, `items` als `"13:0,24:0,140:20"`), `slots` (`from`, `to`, `show`), `palettes` (alle 12: `i`, `name`, `colors` als `"ff0000,00a000,ffffff"`, `builtin`; een leeg eigen vak heeft `colors` `""`), `modes_off` (verborgen animaties), `heap_block`, `max_leds` |
 | `GET /api/profiles` | JSON: `active`, `fs`, `list` (`i`, `name`, `leds`, `pin`), `fs_used`, `fs_total` |
+| `GET /api/image?i=` | afbeelding van ontwerp i (standaard het actieve): `{"has","size","leds","frames","colors","max"}`; `max` = zoveel bytes mag een nieuwe zijn. `&raw=1`: het bestand zelf (404 als er geen is). Zie [Afbeelding](#afbeelding-animatie-110) |
+| `POST /api/image?i=&off=&size=` | stuk van het bestand als hex-tekst in de body (max. 4 KB data per stuk, de pagina stuurt 2 KB). `off=0` begint opnieuw (`/imgN.tmp`), elk volgend stuk moet precies aansluiten (anders 409). Het laatste stuk: kop en lengte controleren (400), dan vervangt het de oude afbeelding en geeft het de info. 413 als `size` niet past, 404 als het ontwerp niet bestaat |
+| `DELETE /api/image?i=` | afbeelding wissen; geeft de info |
 | `POST /api/profile/new?name=&leds=&pin=` | nieuw profiel in de eerste vrije plek. `&copy=i`: map, groepen en scènes van profiel i (alleen bij gelijk aantal leds). `&sim=1`: simulatie. `&activate=1`: meteen gebruiken. Geeft de profielenlijst |
 | `POST /api/profile/activate?i=` | profiel i gebruiken (zonder herstart). Is de huidige animatie daar niet beschikbaar, dan modus 6 |
 | `POST /api/profile/edit?name=&leds=&pin=&sim=` | actief profiel aanpassen (alles optioneel). Ander aantal leds: map vervalt, groepen worden ingekort. `sim=1` zet de echte leds één keer uit |
@@ -791,6 +817,8 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `POST /api/slots?slots=` | tijdvakken opslaan, bv. `17:00-20:00-0;20:00-23:00-p1` (max 6; leeg = geen; `p1` = demo 1) |
 | `POST /api/startup?key=N` | bij opstarten: `-1` = niets (testpatroon), 0..109 animatie, 140+ scène, 160+ demo, 180+ show. 400 bij een sleutel buiten die gebieden, 404 als het onderdeel niet bestaat (of de animatie niet op dit ontwerp kan). Staat ook als `startup` in `GET /api/design` en `/api/status` |
 | `POST /api/testpattern` | testpatroon (modus 254) over alle leds tot er iets anders gekozen wordt. Antwoord `ok` |
+| `POST /api/live?flash=&hz=&blackout=` | live-knoppen (`live.h`, niets wordt bewaard). `flash=1`: wit flitsen over het beeld, `hz` 1..25 (standaard 8, half aan, half uit); zonder nieuw `flash=1` binnen 10 s gaat het vanzelf uit; `flash=0` meteen uit. `blackout=1`/`0`/`t` (omschakelen): alle leds zwart; de animatie loopt door en zwart blijft bij een andere keuze. Flitsen gaat over zwart heen. Alleen in de zendbuffer, `/api/pixels` en de simulatie; de pixelbuffer van de animatie blijft het echte beeld. Geeft de status |
+| `POST /api/xfade?to=K&mix=M` | crossfader. `K` = sleutel zoals bij `/api/startup` (0..109 animatie, 140+ scène, 160+ demo, 180+ show; 404 als hij niet bestaat). Het eerste verzoek met 0 < M < 255 houdt het laatste beeld van A vast (`xfStart`, dezelfde buffer als de show-overgang *mengen*), start B zoals *even tonen* zonder tijd (`peek.h`) en mengt A * (255 - M) + B * M. Volgende verzoeken veranderen alleen `mix` (`to` mag weg). `mix=255`: B blijft en wordt bewaard als keuze; `mix=0`: terug naar A (een show gaat verder bij hetzelfde onderdeel). Begint het met 255, dan speelt B meteen; met 0 gebeurt niets. Iets anders kiezen stopt het mengen; 60 s geen verzoek: naar de dichtstbijzijnde kant. 409 als er nog geen beeld verstuurd is. Geeft de status |
 | `.. /api/prog ..` | demo's opslaan, afspelen, delen: zie [Demo's](#4b-demos); ook `POST /api/profile/save?i=N` |
 | `POST /api/map/transform?op=flipx\|flipy\|rot90\|rot270` | kaart spiegelen of een kwartslag draaien en opslaan |
 | `POST /api/map/led?i=&x=&y=` | één led verplaatsen (x, y 0..255); opgeslagen na 1,5 s zonder nieuwe verplaatsing. Antwoord `ok` |
@@ -820,7 +848,8 @@ Antwoord van de groep-, scène-, palet- en show-aanroepen, van `/api/scene/impor
 starten tijdvakken (`time` is dan `HH:MM`, anders leeg). Voor demo's: `prog`, `prog_name`, `prog_at` en `prog_info` (zie [Demo's](#4b-demos)).
 Klok, zon en weer ([4c](#4c-klok-zon-en-weer)): `dim_on`, `dim_from`, `dim_to`, `dim_pct`, `dim_now` (huidige
 dimstand in %), `lat`, `lon`, `sunrise`, `sunset` (`HH:MM`, leeg = onbekend), `sun_on`, `sun_on_ofs`, `sun_off`,
-`sun_off_ofs`, `wx_on`, `wx` en `wx_temp` (`?` = onbekend). `show_s`, `show_list` en
+`sun_off_ofs`, `wx_on`, `wx` en `wx_temp` (`?` = onbekend). Live-knoppen: `flash`, `flash_hz`, `blackout`, `xf_mix`
+(-1 = geen crossfade, anders 1..254) en `xf_to` (sleutel van B, -1 = geen). `show_s`, `show_list` en
 `show_custom` bestaan nog maar worden niet meer gebruikt.
 
 **Firmware bijwerken:** `POST /api/update` (multipart, veld `firmware`), ook vanuit

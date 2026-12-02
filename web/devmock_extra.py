@@ -15,7 +15,9 @@ AUTH = {"pass": ""}
 BACKUP = {"text": None}
 MAP = {"ops": [], "led": {}}          # transformaties in volgorde, daarna losse leds {i: (x, y)}
 DOWN_UNTIL = [0.0]
-RAW = {}                              # ruwe profieltekst per ontwerp (simulatie)                    # nep-herstart na een firmware-update
+LIVE = {"flash": False, "flash_hz": 8, "blackout": False, "xf_mix": -1, "xf_to": -1}   # live-knoppen (live.h)
+IMAGES = {}                           # afbeelding per ontwerp (/api/image)
+RAW = {}                            # ruwe profieltekst per ontwerp (simulatie)                    # nep-herstart na een firmware-update
 
 
 def _dev():
@@ -39,6 +41,7 @@ def _status(handler):
             s.update(_power_fields(s.get("leds", 516)))
             s.update(_progmock().status_fields(dev))      # demo's (devmock_progs.py)
             _peek_fields(dev, s)
+            s.update(LIVE)
             return s
         except Exception:
             pass
@@ -130,6 +133,54 @@ def handle(handler, method, path, params, body):
         handler._send(200, _status(handler))
         return True
 
+    if path == "/api/image":                         # afbeelding per ontwerp (firmware: image.h), in het geheugen
+        i = params.get("i", "a")
+        if method == "DELETE":
+            IMAGES.pop(i, None)
+        elif method == "POST":
+            off, size = _int(params.get("off"), 0, 1 << 20) or 0, _int(params.get("size"), 0, 1 << 20) or 0
+            part = bytes.fromhex(text.strip())
+            if not off and size > 24576:
+                handler._send(413, "te groot: max 24576 bytes")
+                return True
+            buf = (b"" if not off else IMAGES.get(i + ".tmp", b"")) + part
+            IMAGES[i + ".tmp"] = buf
+            if len(buf) < size:
+                handler._send(200, {"got": len(buf)})
+                return True
+            IMAGES[i] = IMAGES.pop(i + ".tmp")
+        elif "raw" in params:
+            if i not in IMAGES:
+                handler._send(404, "geen afbeelding")
+            else:
+                handler._send(200, IMAGES[i], "application/octet-stream")
+            return True
+        b = IMAGES.get(i)
+        j = {"has": b is not None, "max": 24576}
+        if b:
+            j.update(size=len(b), leds=b[4] | b[5] << 8, frames=b[6] | b[7] << 8, colors=b[8] | b[9] << 8)
+        handler._send(200, j)
+        return True
+
+    if method == "POST" and path == "/api/live":           # flitsen / zwart (live.h)
+        if "hz" in params:
+            LIVE["flash_hz"] = _int(params.get("hz"), 1, 25) or 8
+        if "flash" in params:
+            LIVE["flash"] = params.get("flash") not in ("0", "")
+        if "blackout" in params:
+            LIVE["blackout"] = (not LIVE["blackout"]) if params.get("blackout") == "t" else params.get("blackout") not in ("0", "")
+        handler._send(200, _status(handler))
+        return True
+    if method == "POST" and path == "/api/xfade":          # crossfader (live.h), zonder echt mengen
+        mix = _int(params.get("mix", "255"), 0, 255)
+        mix = 255 if mix is None else mix
+        if LIVE["xf_mix"] < 0 and 0 < mix < 255:
+            LIVE["xf_to"] = _int(params.get("to"), 0, 255)
+        LIVE["xf_mix"] = mix if 0 < mix < 255 else -1
+        if mix in (0, 255):
+            LIVE["xf_to"] = -1
+        handler._send(200, _status(handler))
+        return True
     dev = _dev()
     if dev is not None and method == "POST" and path == "/api/peek/stop":
         _peek_restore(dev)

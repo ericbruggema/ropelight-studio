@@ -126,7 +126,7 @@
     "radarecho", "hartmonitor", "laserscan", "glitch", "laadbalk", "hologram", "tikkertje", "schilder", "doolhof",
     "kettingreactie", "memory", "parade", "valentijn", "halloween", "pasen", "koningsdag", "tekst",
     "kerstslinger", "stroboscoop", "praten", "mozaiek",
-    "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht"];
+    "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht", "afbeelding"];
   let nid = 0;
   const mk = o => { o._id = ++nid; return o; };
   function reid(list) { list.forEach(n => { n._id = ++nid; if (n.kids) reid(n.kids); if (n.els) reid(n.els); }); return list; }

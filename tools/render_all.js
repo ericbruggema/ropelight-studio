@@ -5,7 +5,7 @@
 // Per ontwerp komt er <uitvoer>/pN.json: {name, map, frames: {mode: [[t, "hex rgb"], ...]}}.
 // tools/render_sheet.py maakt daar overzichtsplaatjes van.
 "use strict";
-const NUM_M = 110;   // = NUM_MODES in KerstmanLeds.ino
+const NUM_M = 111;   // = NUM_MODES in KerstmanLeds.ino
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
 const [inDir, outDir, onlyArg, secArg] = process.argv.slice(2);

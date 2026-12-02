@@ -28,7 +28,7 @@ function help() {
   const m = js.match(/const A = (\{[\s\S]*?\n {2}\});/);
   const A = vm.runInNewContext("(" + m[1] + ")");
   const win = {};
-  for (const f of ["web/opts7.js", "web/opts8.js", "web/opts9.js"]) {
+  for (const f of ["web/opts7.js", "web/opts8.js", "web/opts9.js", "web/image.js"]) {
     try { vm.runInNewContext(read(f), {window: win, document: {}, console, OPTS: {}}); } catch (e) { /* alleen ANIM_HELP nodig */ }
   }
   return Object.assign(A, win.ANIM_HELP || {});

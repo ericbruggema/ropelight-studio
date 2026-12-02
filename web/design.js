@@ -747,6 +747,31 @@ const round1 = v => Math.round(v * 10) / 10;
 
 let lid = 0;
 const withId = L => { L._id = ++lid; return L; };
+// ---- laag kopiëren en plakken, ook naar een andere scène of een ander ontwerp (klembord in de browser)
+const CLIP_KEY = "rl_layerClip";
+function toast(t) {   // korte melding onderaan, verdwijnt vanzelf
+  let e = document.getElementById("rlToast");
+  if (!e) { e = document.createElement("div"); e.id = "rlToast"; e.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:min(92vw,520px);background:#222;border:1px solid #b22;color:#fff;padding:10px 14px;border-radius:10px;z-index:9998;font-size:14px;box-shadow:0 4px 16px #000a;transition:opacity .3s"; document.body.appendChild(e); }
+  e.textContent = t; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 3500);
+}
+const clipGet = () => { try { return JSON.parse(localStorage.getItem(CLIP_KEY) || "null"); } catch (e) { return null; } };
+function clipPut(L, where) {
+  const c = JSON.parse(JSON.stringify(L)); delete c._id;
+  localStorage.setItem(CLIP_KEY, JSON.stringify({L: c, gname: L.group === 255 ? "" : (dz.groups[L.group] || {}).name || "",
+    design: dz.name, from: where, text: layerSummary(L).text}));
+}
+// laag uit het klembord voor dit ontwerp: groep opzoeken op naam (ander ontwerp = andere nummers), anders alle leds
+function clipLayer() {
+  const c = clipGet(); if (!c) return null;
+  const L = withId(JSON.parse(JSON.stringify(c.L)));
+  if (L.group !== 255) {
+    const byName = c.gname ? dz.groups.findIndex(g => g.name.toLowerCase() === c.gname.toLowerCase()) : -1;
+    L.group = byName >= 0 ? byName : 255;
+    if (byName < 0) toast(`Groep "${c.gname}" bestaat niet in ${dz.name}: de laag werkt nu op alle leds.`);
+  }
+  return L;
+}
+const pasteBtn = cls => { const c = clipGet(); return c ? `<button class="btn ${cls}" title="laag uit ${esc(c.from || "een scène")} (${esc(c.design)})">&#128203; Plakken: ${esc(c.text)}</button>` : ""; };
 const parseLayer = t => { const v = t.split(",").map(Number); return {kind: v[0], src: v[1], group: v[2], blend: v[3], bright: v[4], stretch: v[5], start: v[6] / 10, len: v[7] / 10, fade: v[8] / 10, mask: v[9], val: v.slice(10, 22).concat(Array(12).fill(0)).slice(0, 12)}; };
 const layerStr = L => [L.kind, L.src, L.group, L.blend, L.bright, L.stretch ? 1 : 0, Math.round(L.start * 10), Math.round(L.len * 10), Math.round(Math.min(25.5, L.fade) * 10), L.mask, ...L.val].join(",");
 const FX_VAL = () => [0, 255, 100, 80, 0, 1, 0, 85, 255, 0, 0, 0];
@@ -1057,7 +1082,7 @@ function renderSceneEditor() {
     <input id="sName" placeholder="naam" maxlength="16" value="${esc(sc.name)}">
     <small>${totalLayers()} van ${MAX_LAYERS} lagen${cyc ? ` &middot; herhaalt na ${fmtS(cyc)}` : ""}</small><div id="sPvBox">${pvBar()}</div></div>
   <div class="card"><h3>Altijd aan</h3><small class="muted">Lagen die de hele tijd spelen, bijvoorbeeld een achtergrond.</small>
-    <div id="sAlw"></div><div class="mini"><button class="btn" id="sAddA">+ Laag</button></div></div>
+    <div id="sAlw"></div><div class="mini"><button class="btn" id="sAddA">+ Laag</button>${pasteBtn("sPasteA")}</div></div>
   <div class="card"><h3>Stappen <small>${sc.steps.length ? `samen ${fmtS(cyc)}, daarna opnieuw` : ""}</small></h3>
     ${sc.manual ? `<small class="warn">De lagen van deze scène lopen niet netjes na elkaar. Je kiest hier per stap zelf het begin.</small>
       <div class="row"><label class="row" style="gap:4px">herhalen na <input id="sCyc" type="number" min="0" max="3600" step="0.5" value="${sc.cycle}" style="width:80px"> s</label>
@@ -1074,6 +1099,7 @@ function renderSceneEditor() {
   if ($("sCyc")) $("sCyc").onchange = e => edit(null, () => sc.cycle = Math.min(3600, Math.max(0, round1(+e.target.value || 0))));
   if ($("sSeq")) $("sSeq").onclick = () => edit(null, () => { sc.steps.sort((a, b) => a.start - b.start); sc.manual = false; });
   $("sAddA").onclick = () => { if (!roomFor(1)) return; const L = fxL(0); edit(null, () => { sc.always.push(L); scOpen.add(L._id); }); };
+  box.querySelectorAll(".sPasteA").forEach(b => b.onclick = () => { if (!roomFor(1)) return; const L = clipLayer(); if (L) edit(null, () => { sc.always.push(L); scOpen.add(L._id); }); });
   $("sAddS").onclick = () => {
     if (!roomFor(1)) return;
     const p = mkStep(3, 0.3, [fxL(1)]);
@@ -1173,7 +1199,7 @@ function stepCard(p, k) {
     <div class="row">${sc.manual ? `<label class="row" style="gap:4px">begin <input type="number" class="pSt" min="0" max="3600" step="0.5" value="${p.start}" style="width:70px"></label>` : ""}
       <span class="row" style="gap:4px;flex-wrap:nowrap">duur <span class="pDurBox"></span></span>
       <label class="row" style="gap:4px">in-/uitfaden <input type="number" class="pFd" min="0" max="10" step="0.1" value="${p.fade}" style="width:64px"></label><small>s</small></div>
-    <div class="pL"></div><div class="mini"><button class="btn pAdd">+ Laag in deze stap</button></div>`;
+    <div class="pL"></div><div class="mini"><button class="btn pAdd">+ Laag in deze stap</button>${pasteBtn("pPaste")}</div>`;
   const [up, down, dup, del] = d.querySelectorAll(".row button");
   up.disabled = k === 0; down.disabled = k === sc.steps.length - 1;
   up.onclick = () => edit(null, () => [sc.steps[k - 1], sc.steps[k]] = [sc.steps[k], sc.steps[k - 1]]);
@@ -1190,6 +1216,7 @@ function stepCard(p, k) {
   num(".pSt", v => p.start = Math.min(3600, Math.max(0, round1(v))));
   d.querySelector(".pDurBox").replaceWith(durField(p.dur, {min: 0.2, step: 0.1, onChange: v => edit(null, () => p.dur = v)}));
   num(".pFd", v => p.fade = Math.min(10, Math.max(0, round1(v))));
+  d.querySelectorAll(".pPaste").forEach(b => b.onclick = () => { if (!roomFor(1)) return; const L = clipLayer(); if (L) edit(null, () => { p.layers.push(L); scOpen.add(L._id); scSel = p.id; }); });
   d.querySelector(".pAdd").onclick = () => { if (!roomFor(1)) return; const L = fxL(1); edit(null, () => { p.layers.push(L); scOpen.add(L._id); scSel = p.id; }); };
   p.layers.forEach((L, j) => d.querySelector(".pL").appendChild(layerCard(L, p.layers, j, p)));
   if (!p.layers.length) d.querySelector(".pL").innerHTML = '<small class="muted">Lege stap: dan is het even donker (of alleen "Altijd aan").</small>';
@@ -1237,7 +1264,7 @@ function layerBody(L, list, k, step, box) {
       <small class="muted">${(BLENDS[L.blend] || BLENDS[0])[1]}</small></div>
     <label class="sw"><input type="checkbox" class="lStr" ${L.stretch ? "checked" : ""}> uitrekken: het effect vult de hele groep</label>
     ${!step && sc.steps.length ? `<label class="sw"><input type="checkbox" class="lTop" ${L.onTop ? "checked" : ""}> bovenop de stappen (anders eronder)</label>` : ""}
-    <div class="mini"><button class="btn lUp">&#9650;</button><button class="btn lDn">&#9660;</button><button class="btn lDup">Dupliceren</button><button class="btn lDel" style="background:#5a1a17">Verwijderen</button></div>`;
+    <div class="mini"><button class="btn lUp">&#9650;</button><button class="btn lDn">&#9660;</button><button class="btn lDup">Dupliceren</button><button class="btn lCopy" title="kopiëren om in een andere scène (of ander ontwerp) te plakken">Kopiëren</button><button class="btn lDel" style="background:#5a1a17">Verwijderen</button></div>`;
   const q = s => box.querySelector(s);
   q(".lSrc").onchange = e => {
     const [kind, src] = e.target.value.split(":").map(Number);
@@ -1260,6 +1287,7 @@ function layerBody(L, list, k, step, box) {
     const c = withId(JSON.parse(JSON.stringify(L)));
     edit(null, () => { list.splice(k + 1, 0, c); scOpen.add(c._id); });
   };
+  q(".lCopy").onclick = () => { clipPut(L, sc.name || "nieuwe scène"); toast("Laag gekopieerd: plak hem met Plakken bij een andere scène, ook in een ander ontwerp."); renderSceneEditor(); };
   q(".lDel").onclick = () => edit(null, () => { list.splice(k, 1); if (pick && pick.L === L) stopPick(); });
   const par = q(".lPar");
   if (L.kind === 0) fxParams(L, par); else animParams(L, par);

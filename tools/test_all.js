@@ -23,6 +23,8 @@ const SUITES = {
   merge: require("./test/merge"),
   content: require("./test/content"),
   signs: require("./test/signs"),
+  image: require("./test/image"),
+  live: require("./test/live"),
 };
 
 (async () => {

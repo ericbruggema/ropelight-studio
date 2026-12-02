@@ -530,6 +530,7 @@ static void setupProfileWeb() {
     if (i == profIdx) { server.send(400, "text/plain", "het actieve profiel kan niet weg"); return; }
     if (!profileExists(i)) { server.send(404, "text/plain", "bestaat niet"); return; }
     LittleFS.remove(profPath(i));
+    if (LittleFS.exists(imgPath(i))) LittleFS.remove(imgPath(i));   // afbeelding van dit ontwerp (image.h)
     server.send(200, "application/json", profilesJson());
   });
   server.on("/api/profile/export", HTTP_GET, [] {

@@ -179,22 +179,7 @@ SIM_EXPORT uint8_t *sim_frame(int ms) {
     uint32_t c = strip.getPixelColor(i);
     g_rgb[3 * i] = c >> 16; g_rgb[3 * i + 1] = c >> 8; g_rgb[3 * i + 2] = c;
   }
-  if (xfOn && xfLeds == n) {                          // mengen: zoals doShow() het naar de leds stuurt
-    uint32_t e = millis() - xfT0;
-    if (e < xfMs) {
-      uint32_t f = e * 255 / xfMs, g = 255 - f;
-      uint8_t br = strip.getBrightness() + 1;           // xfBuf staat in GRB, met helderheid
-      for (uint16_t i = 0; i < n; i++) {
-        const uint8_t *p = xfBuf + 3 * i;
-        uint32_t old[3] = {p[1], p[0], p[2]};
-        for (uint8_t k = 0; k < 3; k++) {
-          uint32_t o = br ? (old[k] << 8) / br : old[k];
-          if (o > 255) o = 255;
-          g_rgb[3 * i + k] = (o * g + g_rgb[3 * i + k] * f) >> 8;
-        }
-      }
-    }
-  }
+  liveRgb(g_rgb, 0, n);                               // mengen, flitsen, zwart: zoals doShow() het naar de leds stuurt
   return g_rgb;
 }
 
