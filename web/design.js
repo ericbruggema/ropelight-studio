@@ -140,13 +140,15 @@ let profActOpen = false;
 let profWorkOpen = true;   // ontwerp waarin je werkt: instellingen en groepen uitgeklapt
 // groepenkaart in- en uitklappen en de uitleg verbergen (onthouden in deze browser)
 (() => {
-  const gb = $("d-grpBox"), t = $("grpHelpT"), help = gb && gb.querySelector(".grpHelp");
+  const gb = $("d-grpBox"), b = $("grpHelpB"), help = gb && gb.querySelector(".grpHelp");
   if (!gb) return;
   if (localStorage.getItem("rl_grpClosed")) gb.open = false;
   gb.ontoggle = () => gb.open ? localStorage.removeItem("rl_grpClosed") : localStorage.setItem("rl_grpClosed", "1");
-  const show = () => { const h = !!localStorage.getItem("rl_grpHelpOff"); help.hidden = h; t.textContent = h ? "Uitleg tonen" : "Uitleg verbergen"; };
-  t.onclick = () => { localStorage.getItem("rl_grpHelpOff") ? localStorage.removeItem("rl_grpHelpOff") : localStorage.setItem("rl_grpHelpOff", "1"); show(); };
-  show();
+  b.onclick = e => {                                    // uitleg achter de i (rechts van het aantal groepen)
+    e.preventDefault(); e.stopPropagation();
+    help.hidden = !help.hidden; b.classList.toggle("on", !help.hidden);
+    if (!help.hidden) gb.open = true;
+  };
 })();   // instellingen van het ontwerp ingeklapt tot je ze opent
 let profRenderSeq = 0;
 async function renderProfiles() {
@@ -176,7 +178,7 @@ async function renderProfiles() {
       ${mine ? "" : '<button class="btn sm pOpen">Openen</button>'}${on ? "" : '<button class="btn sm pUse">Gebruiken</button>'}
       <a class="btn sm" title="exporteren" href="/api/profile/export?i=${p.i}">&#8681;</a>${on ? "" : '<button class="btn sm del" title="verwijderen">&times;</button>'}`;
     const op = r.querySelector(".pOpen"), use = r.querySelector(".pUse"), del = r.querySelector(".del");
-    if (op) op.onclick = () => { const s = $("pickM"); s.value = p.i; s.dispatchEvent(new Event("change")); };
+    if (op) op.onclick = () => { profWorkOpen = true; const s = $("pickM"); s.value = p.i; s.dispatchEvent(new Event("change")); };   // meteen uitgeklapt
     if (use) use.onclick = () => activateProfile(p.i);
     if (del) del.onclick = async () => {
       if (!confirm(`Ontwerp "${p.name}" verwijderen? Dit kan niet ongedaan worden (exporteer het eerst als je het wilt bewaren).`)) return;
@@ -424,7 +426,8 @@ const gSiblings = i => dz.groups.map((g, c) => c).filter(c => gParent(c) === gPa
 // een breder plaatje (tot 2x), zodat bv. rand en binnenkant van letters te onderscheiden zijn.
 let thumbGeo = null;
 function thumbGeom() {
-  if (thumbGeo && thumbGeo.pos === pos) return thumbGeo;
+  const maxW = window.innerWidth < 600 ? 50 : 88;        // telefoon: smal houden, anders past de naam niet
+  if (thumbGeo && thumbGeo.pos === pos && thumbGeo.maxW === maxW) return thumbGeo;
   let x0 = 255, y0 = 255, x1 = 0, y1 = 0;
   pos.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   const step = Math.max(1, Math.floor(pos.length / 150)), dists = [];   // ledafstand: mediaan van de dichtstbijzijnde buur
@@ -438,9 +441,9 @@ function thumbGeom() {
   }
   dists.sort((a, b) => a - b);
   const H = 44, w = x1 - x0, h = y1 - y0;
-  const W = Math.round(Math.min(88, Math.max(H, H * (w + 1) / (h + 1))));
+  const W = Math.round(Math.min(maxW, Math.max(H, H * (w + 1) / (h + 1))));
   const s = Math.min((W - 6) / Math.max(1, w), (H - 6) / Math.max(1, h));
-  return thumbGeo = {pos, x0, y0, W, H, s, ox: (W - w * s) / 2, oy: (H - h * s) / 2, gap: (dists[dists.length >> 1] || 8) * s};
+  return thumbGeo = {pos, maxW, x0, y0, W, H, s, ox: (W - w * s) / 2, oy: (H - h * s) / 2, gap: (dists[dists.length >> 1] || 8) * s};
 }
 function groupThumb(cv, gi) {
   const dpr = window.devicePixelRatio || 1, g = dz.groups[gi];
