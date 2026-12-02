@@ -33,16 +33,18 @@ In het kort:
 
 ## Screenshots
 
-Gemaakt op een telefoon (375 px breed), rechtstreeks van RopeLight met de kerstman als ontwerp
-(`python tools/make_screenshots.py`). Bovenaan staat steeds het live voorbeeld: de echte led-kleuren op hun
-gescande plek.
+Rechtstreeks van RopeLight met de kerstman als ontwerp (`python tools/make_screenshots.py`), op drie formaten:
+**mobiel** (375 px breed, hieronder per onderdeel), **[tablet](#op-een-tablet)** (768 px) en
+**[desktop](#op-een-desktop)** (1440 px). Bovenaan (of links) staat steeds het live voorbeeld: de echte led-kleuren
+op hun gescande plek. Alle screenshots per formaat: [`docs/screenshots`](docs/screenshots) (mobiel),
+[`docs/screenshots/tablet`](docs/screenshots/tablet) en [`docs/screenshots/desktop`](docs/screenshots/desktop).
 
 ### Spelen
 
 | Animatiegroepen | Opties van een animatie | Shows kiezen |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-spelen.jpg" width="230"> | <img src="docs/screenshots/02-opties.jpg" width="230"> | <img src="docs/screenshots/03-spelen-shows.jpg" width="230"> |
-| Groepen als knoppen; tik om te spelen. | Per animatie eigen instellingen, ook als favoriet te bewaren. | Afspeellijsten van het ontwerp. |
+| Groepen als knoppen; tik om te spelen. | Per animatie eigen instellingen, ook als favoriet te bewaren. | Bij Live kies je een show van het ontwerp. |
 
 | Demo's spelen |
 |:---:|
@@ -54,7 +56,7 @@ gescande plek.
 | Actief ontwerp | Alle ontwerpen | Nieuw: raster / ledmatrix |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/04-maken-ontwerp.jpg" width="230"> | <img src="docs/screenshots/05-ontwerpen.jpg" width="230"> | <img src="docs/screenshots/06-wizard-raster.jpg" width="230"> |
-| Naam, aantal leds, pin, simulatie. | Kerstman, tekst "Eric" en drie rasters. | De wizard rekent de posities zelf uit. |
+| Naam, aantal leds, pin, simulatie; de groepen staan eronder. | Kerstman, tekst "Eric", drie rasters, RopeLight en Matrixbord. | De wizard rekent de posities zelf uit. |
 
 | Groepen | Groep bewerken | Rollen |
 |:---:|:---:|:---:|
@@ -115,6 +117,39 @@ De simulatie draait in je telefoon; RopeLight speelt ondertussen door (klein bee
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/22-simulatie-eric.jpg" width="230"> | <img src="docs/screenshots/23-raster-25x25.jpg" width="230"> | <img src="docs/screenshots/24-raster-100x10.jpg" width="230"> |
 | De verbindingen tussen de letters zijn leds met de rol "Altijd uit" (de vage puntjes). | Caleidoscoop op 625 gesimuleerde leds. | Koningsdag op 1000 gesimuleerde leds. |
+
+### Op een tablet
+
+Dezelfde pagina op 768 px: het voorbeeld bovenaan is groter, de knoppen staan ruimer.
+
+| Spelen | Ontwerp en groepen | Groepen met plaatjes |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/tablet/01-spelen.jpg" width="260"> | <img src="docs/screenshots/tablet/04-maken-ontwerp.jpg" width="260"> | <img src="docs/screenshots/tablet/07-groepen.jpg" width="260"> |
+
+| Scène-editor | Show-editor | Demo met blokken |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/tablet/12-scene-editor.jpg" width="260"> | <img src="docs/screenshots/tablet/16-show-editor.jpg" width="260"> | <img src="docs/screenshots/tablet/27-blokken-editor.jpg" width="260"> |
+
+| Klok en tijdschema | Statistieken | Simulatie: raster 25×25 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/tablet/18-tijdschema.jpg" width="260"> | <img src="docs/screenshots/tablet/21-systeem-live.jpg" width="260"> | <img src="docs/screenshots/tablet/23-raster-25x25.jpg" width="260"> |
+
+### Op een desktop
+
+Op een breed scherm staat het menu links, het voorbeeld in het midden en de bediening rechts, zodat je ziet wat er
+gebeurt terwijl je instelt.
+
+| Spelen | Ontwerp en groepen | Groepen met plaatjes |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/desktop/01-spelen.jpg" width="300"> | <img src="docs/screenshots/desktop/04-maken-ontwerp.jpg" width="300"> | <img src="docs/screenshots/desktop/07-groepen.jpg" width="300"> |
+
+| Scène-editor | Show-editor | Demo met blokken |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/desktop/12-scene-editor.jpg" width="300"> | <img src="docs/screenshots/desktop/16-show-editor.jpg" width="300"> | <img src="docs/screenshots/desktop/27-blokken-editor.jpg" width="300"> |
+
+| Klok en tijdschema | Statistieken | Simulatie: raster 25×25 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/desktop/18-tijdschema.jpg" width="300"> | <img src="docs/screenshots/desktop/21-systeem-live.jpg" width="300"> | <img src="docs/screenshots/desktop/23-raster-25x25.jpg" width="300"> |
 
 Op een pc of tablet naast elkaar: links RopeLight live, in het midden de simulatie.
 
