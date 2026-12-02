@@ -17,3 +17,12 @@ group=Rij 10||-|900-999
 group=Rand||-|0-100,199-200,299-300,399-400,499-500,599-600,699-700,799-800,899-999
 group=Midden|midden|-|330-369,430-469,530-569,630-669
 group=Bovenrand|top|-|0-99
+scene=Lichtkrant|0|0|1,89,255,0,255,0,0,0,0,16,0,0,0,0,2,0,0,0,0,0,0,0;0,8,0,1,255,0,0,0,0,0,0,255,120,60,0,0,0,0,255,0,0,0;0,8,9,1,255,0,0,0,0,0,0,255,120,60,1,0,0,0,255,0,0,0
+scene=Plasmaband|0|0|1,41,255,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,2,0,2,255,0,0,0,0,0,32,160,150,50,0,0,0,0,255,0,0,0;0,2,9,2,255,0,0,0,0,0,32,160,150,50,0,0,0,0,255,0,0,0
+scene=Matrixregen|0|0|1,50,255,0,255,0,0,0,0,3,230,190,0,0,0,0,0,0,0,0,0,0;0,5,12,1,180,0,0,0,0,0,90,255,160,128,0,0,0,0,255,0,0,0
+scene=Schotse ruit|0|0|1,107,255,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,15,10,0,200,0,0,0,0,0,32,255,70,30,0,0,0,0,0,0,0,0
+scene=Kerstslinger|0|0|1,90,255,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0;0,4,11,1,255,0,0,0,0,0,0,0,150,120,0,0,0,0,255,0,0,0
+show=Lichtkrant|20|0|2|12|140:30,160:0,141:0,89:25,142:0,161:0,143:0,144:0
+show=Breedbeeld|20|1|1|6|64:15,29:20,57:15,75:15,106:20,141:0,143:0,161:0,102:20
+prog=Lichtkrant mix|trans 2 1;repeat 2 {;play 89 12 o=000000000200000000000000 m=10;play 105 0;off;color 9 ff00c0;wait 0.1;color 8 8020ff;wait 0.1;color 7 2040ff;uncolor 9;wait 0.1;color 6 00a0ff;uncolor 8;wait 0.1;color 5 00ffc0;uncolor 7;wait 0.1;color 4 00ff40;uncolor 6;wait 0.1;color 3 a0ff00;uncolor 5;wait 0.1;color 2 ffc000;uncolor 4;wait 0.1;color 1 ff6000;uncolor 3;wait 0.1;color 0 ff0000;uncolor 2;wait 0.1;uncolor 1;uncolor 0;clear;play 89 0 o=000000000100000100000000 m=90;fx 2 0 ffd040 80 60 0 0;fx 2 9 ffd040 80 60 1 0;wait 12;clear;play 89 12 o=000000010300000000000000 m=18;}
+prog=Rijen schudden|trans 2 1;repeat 2 {;play 105 0;repeat 50 {;random {;color 0 ff0000;color 1 ff6000;color 2 ffc000;color 3 a0ff00;color 4 00ff40;color 5 00ffc0;color 6 00a0ff;color 7 2040ff;color 8 8020ff;color 9 ff00c0;};wait 0.2;};clear;wait 2;play 64 0;fx 14 10 ffffff 20 20 0 0;wait 4;clear;play 57 8;}

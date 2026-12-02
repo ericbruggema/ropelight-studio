@@ -106,6 +106,7 @@ details summary{cursor:pointer;color:#999;font-size:13px;margin:8px 0}
 background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
 .card{background:#181818;border:1px solid #262626;border-radius:10px;padding:8px 10px;margin:10px 0}
 .card h3{margin:2px 0 6px}
+.linkBtn{background:none;border:0;color:#999;font-size:12px;padding:0 2px;cursor:pointer;text-decoration:underline}
 .pWork{background:#22191a;border-radius:6px}.pSub{margin:0 0 8px 14px;padding-left:8px;border-left:2px solid #3a1715}.pSub>.card{margin:6px 0}
 #pList .lrow .nm{cursor:pointer}
 details.card>summary.cardSum{list-style:none;color:inherit;font-size:inherit;margin:0;display:flex;align-items:center;gap:8px}
@@ -253,9 +254,6 @@ small,.muted{color:#999}
     <div class="sunRow"><label class="sw"><input type="checkbox" id="sunOff"> Uit bij zonsopkomst</label>
       <select id="sunOffOfs" title="verschuiving"></select></div>
     <small class="muted" id="sunInfo"></small>
-    <h3>Tijdvakken</h3>
-    <p class="muted" style="font-size:13px;margin:2px 0 6px">Een show of demo op vaste tijden laten spelen stel je in bij
-      <b>Maken &rarr; Wanneer</b>. <button class="btn sm" id="toWhen">Naar Wanneer</button></p>
     <label class="sw"><input type="checkbox" id="ny"> Oud en nieuw: om 23:59 automatisch aftellen en vuurwerk</label>
     <small id="clock"></small>
     <h3>Helderheid volgens de klok <small id="dimNow"></small></h3>
@@ -364,10 +362,13 @@ small,.muted{color:#999}
     <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button><button data-s="when">Wanneer</button></div>
     <p class="kindLine"><b>Scène</b> = lagen tegelijk &middot; <b>Show</b> = na elkaar &middot; <b>Demo</b> = met regels &middot; <b>Wanneer</b> = op vaste tijden</p>
     <div id="d-prof"><div id="d-profMain"></div>
-      <div class="card" id="d-grpBox"><h3>Groepen</h3>
-        <p class="muted" style="font-size:13px;margin:2px 0 6px">De onderdelen van dit ontwerp, bv. de rand, het midden en de letters. Scènes, demo's en
+      <details class="card" id="d-grpBox" open><summary class="cardSum"><span class="chev">&#9654;</span><h3>Groepen</h3><small id="grpN"></small></summary>
+        <div class="grpHelp"><p class="muted" style="font-size:13px;margin:2px 0 6px">De onderdelen van dit ontwerp, bv. de rand, het midden en de letters. Scènes, demo's en
           sommige animaties gebruiken ze. Zet groepen onder een hoofdgroep (bv. Rand) om ze bij elkaar te houden.</p>
-        <div id="d-grp"></div></div>
+          <p class="muted" style="font-size:13px;margin:4px 0 6px">De volgorde telt: bij overlap wint de kleur van de onderste groep.
+          Tik een groep om hem te bewerken; de leds verschijnen dan in het voorbeeld bovenaan.</p></div>
+        <button type="button" class="linkBtn" id="grpHelpT"></button>
+        <div id="d-grp"></div></details>
       <div class="card"><h3>Posities scannen</h3>
         <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
           daarna rekent je telefoon uit waar elke led zit.</p>

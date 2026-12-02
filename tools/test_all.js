@@ -21,6 +21,7 @@ const SUITES = {
   startup: require("./test/startup"),
   slots: require("./test/slots"),
   merge: require("./test/merge"),
+  content: require("./test/content"),
 };
 
 (async () => {

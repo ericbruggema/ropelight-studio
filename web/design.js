@@ -133,7 +133,18 @@ function renderDesign() {
 }
 
 // ---------------------------------------------------------------- profielen
-let profActOpen = false;   // instellingen van het ontwerp ingeklapt tot je ze opent
+let profActOpen = false;
+let profWorkOpen = true;   // ontwerp waarin je werkt: instellingen en groepen uitgeklapt
+// groepenkaart in- en uitklappen en de uitleg verbergen (onthouden in deze browser)
+(() => {
+  const gb = $("d-grpBox"), t = $("grpHelpT"), help = gb && gb.querySelector(".grpHelp");
+  if (!gb) return;
+  if (localStorage.getItem("rl_grpClosed")) gb.open = false;
+  gb.ontoggle = () => gb.open ? localStorage.removeItem("rl_grpClosed") : localStorage.setItem("rl_grpClosed", "1");
+  const show = () => { const h = !!localStorage.getItem("rl_grpHelpOff"); help.hidden = h; t.textContent = h ? "Uitleg tonen" : "Uitleg verbergen"; };
+  t.onclick = () => { localStorage.getItem("rl_grpHelpOff") ? localStorage.removeItem("rl_grpHelpOff") : localStorage.setItem("rl_grpHelpOff", "1"); show(); };
+  show();
+})();   // instellingen van het ontwerp ingeklapt tot je ze opent
 async function renderProfiles() {
   const gb = $("d-grpBox"); if (gb) $("d-prof").appendChild(gb);   // groepenkaart veilig stellen tijdens het opnieuw tekenen
   try { dzProfiles = await (await fetch("/api/profiles")).json(); } catch (e) {}
@@ -155,7 +166,7 @@ async function renderProfiles() {
   for (const p of dzProfiles.list) {
     const on = p.i === dzProfiles.active, mine = p.i === work, r = document.createElement("div");
     r.className = "lrow" + (mine ? " pWork" : "");
-    r.innerHTML = `<span class="nm">${mine ? "&#9660; " : "&#9654; "}<b>${esc(p.name)}</b> <small>${p.leds} leds${on ? " &middot; op RopeLight" : ""}</small></span>
+    r.innerHTML = `<span class="nm">${mine && profWorkOpen ? "&#9660; " : "&#9654; "}<b>${esc(p.name)}</b> <small>${p.leds} leds${on ? " &middot; op RopeLight" : ""}</small></span>
       ${mine ? "" : '<button class="btn sm pOpen">Openen</button>'}${on ? "" : '<button class="btn sm pUse">Gebruiken</button>'}
       <a class="btn sm" title="exporteren" href="/api/profile/export?i=${p.i}">&#8681;</a>${on ? "" : '<button class="btn sm del" title="verwijderen">&times;</button>'}`;
     const op = r.querySelector(".pOpen"), use = r.querySelector(".pUse"), del = r.querySelector(".del");
@@ -166,10 +177,11 @@ async function renderProfiles() {
       await dzFetch("/api/profile?i=" + p.i, null, "DELETE"); renderProfiles();
     };
     if (!mine) r.querySelector(".nm").onclick = () => op && op.click();
+    else r.querySelector(".nm").onclick = () => { profWorkOpen = !profWorkOpen; renderProfiles(); };
     list.appendChild(r);
     if (!mine) continue;
     // het ontwerp waarin je werkt: instellingen en groepen eronder
-    const sub = document.createElement("div"); sub.className = "pSub";
+    const sub = document.createElement("div"); sub.className = "pSub"; sub.hidden = !profWorkOpen;
     sub.innerHTML = `<details class="card" id="pActCard"${profActOpen ? " open" : ""}><summary class="cardSum"><span class="chev">&#9654;</span>
       <h3>Instellingen</h3><small>${dz.leds} leds, pin ${dz.pin}</small></summary>
       <div class="row"><input id="pName" value="${esc(dz.name)}" style="flex:2;min-width:140px">
@@ -183,7 +195,7 @@ async function renderProfiles() {
         vallen leds voorbij het einde uit de groepen.</p>
     </details>`;
     list.appendChild(sub);
-    if (gb) { gb.querySelector("h3").innerHTML = `Groepen van ${esc(dz.name)}`; sub.appendChild(gb); }
+    if (gb) { gb.querySelector("h3").innerHTML = `Groepen van ${esc(dz.name)}`; $("grpN").textContent = dz.groups.length + " groepen"; sub.appendChild(gb); }
   }
   $("pActCard").ontoggle = e => profActOpen = e.target.open;
   $("pSave").onclick = async () => {
@@ -343,6 +355,7 @@ function whatToMake(cur, go) {
 window.whatToMake = whatToMake;
 function openSub(s) {
   const grp = s === "grp";                      // groepen staan sinds 12-2026 in het tabblad Ontwerp
+  if (grp) { profWorkOpen = true; if ($("d-grpBox")) $("d-grpBox").open = true; }
   document.querySelector(`#dSeg button[data-s="${grp ? "prof" : s}"]`).click();
   if (grp && $("d-grpBox")) $("d-grpBox").scrollIntoView({block: "start"});
 }
@@ -356,8 +369,7 @@ let gHover = -1;              // groep die in het voorbeeld oplicht (muis erbove
 function renderGroups() {
   const box = $("d-grp");
   if (ed) { renderEditor(); return; }
-  box.innerHTML = `<p class="muted" style="font-size:13px;margin:4px 0 8px">De volgorde telt: bij overlap wint de kleur van de onderste groep.
-    Tik een groep om hem te bewerken; de leds verschijnen dan in het voorbeeld bovenaan.</p><div id="gList"></div>
+  box.innerHTML = `<div id="gList"></div>
     <div class="mini"><button class="btn" id="gNew" style="background:#b22">+ Nieuwe groep</button><button class="btn" id="gSug">Voorstellen zoeken</button></div>
     <div id="sug"></div>`;
   gHover = -1;
@@ -1566,16 +1578,20 @@ function renderShowItems() {
 }
 
 // ---------------------------------------------------------------- tijdvakken (Maken → Wanneer)
-if ($("toWhen")) $("toWhen").onclick = async () => { await goTab("t-design"); openSub("when"); };
+
 let slotEdit = null;    // lokale kopie terwijl je wijzigt: [{from, to, show}]
 function renderSlots() {
   const box = $("slots");
   if (!box) return;
   const list = slotEdit || dz.slots.map(x => ({...x}));
   $("slotn").textContent = list.length ? `(${list.length} van ${SLOTS_MAX})` : "";
-  if ($("slotSched")) $("slotSched").innerHTML = (typeof st !== "undefined" && st && st.time_ok === false
-      ? "&#9888;&#65039; De klok is nog niet bekend (wifi nodig): tijdvakken starten zodra de tijd bekend is. "
+  const noTime = typeof st !== "undefined" && st && st.time_ok === false;
+  if ($("slotSched")) {
+    $("slotSched").innerHTML = (noTime
+      ? '&#9888;&#65039; <b>De tijd is nog niet bekend.</b> RopeLight haalt de tijd via internet: controleer de wifi bij <a href="#" id="toKlok">Instellingen &rarr; Klok</a>. Tot dan kun je geen tijdvakken maken of wijzigen. '
       : "") + ($("schedOn") && $("schedOn").checked ? "Buiten de aan-tijden van het tijdschema (Instellingen &rarr; Klok) blijven de leds uit." : "");
+    if ($("toKlok")) $("toKlok").onclick = async e => { e.preventDefault(); await goTab("t-set"); setSub("klok"); };
+  }
   box.innerHTML = "";
   const prs = dz.progs || [];
   if (!dz.shows.length && !prs.length) { box.innerHTML = '<p class="muted" style="font-size:13px">Maak eerst een show of demo (Maken &rarr; Shows of Demo\'s).</p>'; return; }
@@ -1592,6 +1608,7 @@ function renderSlots() {
     t2.onchange = () => { sl.to = t2.value; saveSlots(list); };
     r.querySelector("select").onchange = e => { sl.show = /^p/.test(e.target.value) ? e.target.value : +e.target.value; saveSlots(list); };
     r.querySelector("button").onclick = () => { list.splice(i, 1); saveSlots(list); };
+    if (noTime) r.querySelectorAll("input,select,button").forEach(x => x.disabled = true);
     box.appendChild(r);
   });
   if (list.length < SLOTS_MAX) {
@@ -1602,6 +1619,7 @@ function renderSlots() {
       list.push({from: last ? last.to : "17:00", to: last ? last.to.replace(/^\d\d/, h => String((+h + 2) % 24).padStart(2, "0")) : "20:00", show: dz.shows.length ? 0 : "p0"});
       saveSlots(list);
     };
+    if (noTime) add.querySelector("button").disabled = true;
     box.appendChild(add);
   }
 }
