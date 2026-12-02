@@ -1,7 +1,9 @@
 """Voorbeeldplaatjes en README-tabel van alle modi.
 
     node tools/make_mode_previews.js <ontwerp.txt> modes.json     (simuleert elke modus, 3 momenten)
-    python tools/make_mode_previews.py modes.json                 -> docs/modes/NNN.png en de tabel in README.md
+    python tools/make_mode_previews.py modes.json [raster.json]   -> docs/modes/NNN.png (+ docs/modes/raster/NNN.png)
+                                                                     en de tabel in README.md
+Het eerste bestand is de kerstman, het tweede (optioneel) het raster 25x25 (examples/raster-25x25.txt).
 
 De tabel staat in README.md tussen <!-- modi:begin --> en <!-- modi:end --> en wordt in zijn geheel vervangen.
 """
@@ -45,20 +47,30 @@ def render(mp, frames, path):
 
 def main():
     data = json.load(open(sys.argv[1], encoding="utf-8"))
+    grid = json.load(open(sys.argv[2], encoding="utf-8")) if len(sys.argv) > 2 else None
     os.makedirs(OUT, exist_ok=True)
+    if grid:
+        os.makedirs(os.path.join(OUT, "raster"), exist_ok=True)
+        gmodes = {x["m"]: x for x in grid["modes"]}
     keys = mode_keys()
     rows = []
     for x in data["modes"]:
         m = x["m"]
         render(data["map"], x["frames"], os.path.join(OUT, f"{m:03d}.png"))
+        if grid and m in gmodes:
+            render(grid["map"], gmodes[m]["frames"], os.path.join(OUT, "raster", f"{m:03d}.png"))
         key = keys[m] if m < len(keys) else ""
         name = x["name"].replace("|", "/")
         uitleg = x["help"].replace("|", "/").strip() or "&nbsp;"
         if x.get("group"):
             uitleg += f" <sub>({x['group']})</sub>"
-        rows.append(f'| {m} | **{name}**<br>`{key}` | {uitleg} | <img src="docs/modes/{m:03d}.png" width="300"> |')
+        pic = f'<img src="docs/modes/{m:03d}.png" width="300">'
+        if grid:
+            pic += f'<br><img src="docs/modes/raster/{m:03d}.png" width="300">'
+        rows.append(f'| {m} | **{name}**<br>`{key}` | {uitleg} | {pic} |')
+    waar = "de kerstman (boven) en het raster 25x25 (onder)" if grid else "de kerstman"
     table = ("<!-- modi:begin -->\n"
-             "Alle " + str(len(rows)) + " modi, gesimuleerd op de kerstman (3 momenten: na 1,5, 4 en 7 seconden). "
+             "Alle " + str(len(rows)) + " modi, gesimuleerd op " + waar + " (3 momenten: na 1,5, 4 en 7 seconden). "
              "Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo "
              "(`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.\n\n"
              "| ID | Naam | Uitleg | Voorbeeld |\n|---:|---|---|---|\n" + "\n".join(rows) + "\n<!-- modi:end -->")

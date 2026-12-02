@@ -255,121 +255,121 @@ het testpatroon. Tijdvakken en het tijdschema gaan voor.
 ## 3. Modi
 
 <!-- modi:begin -->
-Alle 111 modi, gesimuleerd op de kerstman (3 momenten: na 1,5, 4 en 7 seconden). Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo (`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.
+Alle 111 modi, gesimuleerd op de kerstman (boven) en het raster 25x25 (onder) (3 momenten: na 1,5, 4 en 7 seconden). Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo (`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.
 
 | ID | Naam | Uitleg | Voorbeeld |
 |---:|---|---|---|
-| 0 | **Looplicht**<br>`chase` | Een paar leds lopen langs de strip; elke zoveelste led is rood. Om te testen of de strip klopt. <sub>(Overig)</sub> | <img src="docs/modes/000.png" width="300"> |
-| 1 | **Scanpatroon**<br>`map` | Het knipperpatroon voor de scanner. Niet aanpassen: de scanner verwacht precies dit patroon. <sub>(Overig)</sub> | <img src="docs/modes/001.png" width="300"> |
-| 2 | **Regenboog**<br>`rainbow` | Regenboog die over de figuur schuift, langs de strip of van links naar rechts. <sub>(Kleur)</sub> | <img src="docs/modes/002.png" width="300"> |
-| 3 | **Links → rechts**<br>`sweepx` | Een gekleurde band die van links naar rechts over de figuur schuift. <sub>(Beweging)</sub> | <img src="docs/modes/003.png" width="300"> |
-| 4 | **Boven → onder**<br>`sweepy` | Een gekleurde band die van boven naar onder schuift. <sub>(Beweging)</sub> | <img src="docs/modes/004.png" width="300"> |
-| 5 | **Vanuit midden**<br>`center` | Ringen die vanuit een middelpunt naar buiten (of binnen) lopen. <sub>(Beweging)</sub> | <img src="docs/modes/005.png" width="300"> |
-| 6 | **Kleuren**<br>`kleuren` | Elke groep in zijn eigen kleur, eventueel langzaam ademend. De rustige basis. <sub>(Vorm)</sub> | <img src="docs/modes/006.png" width="300"> |
-| 7 | **Zwaaien**<br>`zwaai` | Het deel met de rol Zwaaien zwaait heen en weer (alleen als zo'n groep bestaat). <sub>(Figuur (rollen))</sub> | <img src="docs/modes/007.png" width="300"> |
-| 8 | **Wielen**<br>`wielen` | Groepen met de rol Wiel draaien rond. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/008.png" width="300"> |
-| 9 | **Fietsen**<br>`fietsen` | Groepen met de rol Wiel draaien, de rol Trappen gaat om de beurt en de rol Zwaaien zwaait. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/009.png" width="300"> |
-| 10 | **Glans**<br>`glans` | Een glanzende lichtband die af en toe schuin over de figuur strijkt. <sub>(Vorm)</sub> | <img src="docs/modes/010.png" width="300"> |
-| 11 | **Vuurwerkpijl**<br>`vuurwerkpijl` | Een vuurwerkpijl schiet omhoog en ontploft in vonken. Met salvo's. <sub>(Vuur)</sub> | <img src="docs/modes/011.png" width="300"> |
-| 12 | **Vuurrad**<br>`vuurrad` | Een draaiend vuurrad met vonkende armen. <sub>(Vuur)</sub> | <img src="docs/modes/012.png" width="300"> |
-| 13 | **Vuurwerkshow**<br>`vuurwerkshow` | Een hele vuurwerkshow met pijlen, klappers en fonkels. <sub>(Vuur)</sub> | <img src="docs/modes/013.png" width="300"> |
-| 14 | **Stuiterlijnen**<br>`stuiterlijnen` | Lijnen die over de figuur stuiteren en kruisen. <sub>(Beweging)</sub> | <img src="docs/modes/014.png" width="300"> |
-| 15 | **Radar**<br>`radar` | Een radarbundel draait rond een middelpunt; af en toe een blip. <sub>(Beweging)</sub> | <img src="docs/modes/015.png" width="300"> |
-| 16 | **Scanner**<br>`scanner` | Een band die heen en weer scant, zoals een scanner. <sub>(Beweging)</sub> | <img src="docs/modes/016.png" width="300"> |
-| 17 | **Stuiterbal**<br>`stuiterbal` | Ballen die stuiteren met zwaartekracht, tot ze blijven liggen. <sub>(Beweging)</sub> | <img src="docs/modes/017.png" width="300"> |
-| 18 | **Sneeuw**<br>`sneeuw` | Vallende sneeuw met wind; blijft eventueel liggen. <sub>(Winter)</sub> | <img src="docs/modes/018.png" width="300"> |
-| 19 | **Ademgolf**<br>`ademgolf` | Een zachte golf van licht die over de figuur ademt. <sub>(Vorm)</sub> | <img src="docs/modes/019.png" width="300"> |
-| 20 | **Twinkel**<br>`twinkel` | Twinkelende sterretjes over een gedimde achtergrond. <sub>(Vorm)</sub> | <img src="docs/modes/020.png" width="300"> |
-| 21 | **Kleurverf**<br>`kleurverf` | Een kwast verft de figuur kleur voor kleur. <sub>(Kleur)</sub> | <img src="docs/modes/021.png" width="300"> |
-| 22 | **Show**<br>`show` | Speelt een show af. <sub>(Overig)</sub> | <img src="docs/modes/022.png" width="300"> |
-| 23 | **Ho-ho-ho**<br>`hohoho` | Het deel met de rol Pulseren pulseert op het ritme van ho-ho-ho. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/023.png" width="300"> |
-| 24 | **Vuur**<br>`vuur` | Vlammen die omhoog lekken, met vonken. <sub>(Vuur)</sub> | <img src="docs/modes/024.png" width="300"> |
-| 25 | **Bliksem**<br>`bliksem` | Bliksemflitsen met vertakkingen en naflikkeren. <sub>(Vuur)</sub> | <img src="docs/modes/025.png" width="300"> |
-| 26 | **Noorderlicht**<br>`noorderlicht` | Golvend noorderlicht in groen, blauw of roze. <sub>(Winter)</sub> | <img src="docs/modes/026.png" width="300"> |
-| 27 | **Kaarsjes**<br>`kaarsjes` | Flakkerende kaarsjes die af en toe uitwaaien. <sub>(Winter)</sub> | <img src="docs/modes/027.png" width="300"> |
-| 28 | **Pac-Man**<br>`pacman` | Pac-Man eet stippen over het netwerk van buur-leds, achtervolgd door spookjes. <sub>(Spel)</sub> | <img src="docs/modes/028.png" width="300"> |
-| 29 | **Meteoren**<br>`meteoren` | Vallende meteoren met een staart, eventueel met inslag. <sub>(Beweging)</sub> | <img src="docs/modes/029.png" width="300"> |
-| 30 | **Ruitenwisser**<br>`ruitenwisser` | Een ruitenwisser die rond een scharnier zwaait. <sub>(Beweging)</sub> | <img src="docs/modes/030.png" width="300"> |
-| 31 | **Explosie**<br>`explosie` | Een explosie: een ring die vanuit een middelpunt uitdijt. <sub>(Beweging)</sub> | <img src="docs/modes/031.png" width="300"> |
-| 32 | **Aftellen**<br>`aftellen` | Telt af en eindigt met vuurwerk. <sub>(Overig)</sub> | <img src="docs/modes/032.png" width="300"> |
-| 33 | **Klok**<br>`klok` | Een klok met wijzers over de figuur. <sub>(Overig)</sub> | <img src="docs/modes/033.png" width="300"> |
-| 34 | **Hartslag**<br>`hartslag` | Een kloppend hart op de focus met gloed. <sub>(Vorm)</sub> | <img src="docs/modes/034.png" width="300"> |
-| 35 | **Snoepstok**<br>`snoepstok` | Rood-witte schuine strepen, zoals een zuurstok. <sub>(Winter)</sub> | <img src="docs/modes/035.png" width="300"> |
-| 36 | **Kerstboom**<br>`kerstboom` | Knipperende kerstboomlampjes in groepjes. <sub>(Winter)</sub> | <img src="docs/modes/036.png" width="300"> |
-| 37 | **Rijp**<br>`rijp` | IJs dat langzaam bevriest en glinstert. <sub>(Winter)</sub> | <img src="docs/modes/037.png" width="300"> |
-| 38 | **Sterrenhemel**<br>`sterrenhemel` | Fonkelende sterren met af en toe een vallende ster. <sub>(Winter)</sub> | <img src="docs/modes/038.png" width="300"> |
-| 39 | **Cadeautjes**<br>`cadeautjes` | Vallende cadeautjes in kerstkleuren. <sub>(Winter)</sub> | <img src="docs/modes/039.png" width="300"> |
-| 40 | **Lavalamp**<br>`lavalamp` | Langzaam drijvende klodders zoals in een lavalamp. <sub>(Kleur)</sub> | <img src="docs/modes/040.png" width="300"> |
-| 41 | **Plasma**<br>`plasma` | Golvend plasma in een palet. <sub>(Kleur)</sub> | <img src="docs/modes/041.png" width="300"> |
-| 42 | **Kleurenwiel**<br>`kleurenwiel` | Kleuren draaien rond een middelpunt. <sub>(Kleur)</sub> | <img src="docs/modes/042.png" width="300"> |
-| 43 | **Discobal**<br>`discobal` | Lichtvlekjes van een draaiende discobal. <sub>(Kleur)</sub> | <img src="docs/modes/043.png" width="300"> |
-| 44 | **Spotlicht**<br>`spotlicht` | Een spotlicht dat rondzwerft of op de focus blijft. <sub>(Kleur)</sub> | <img src="docs/modes/044.png" width="300"> |
-| 45 | **Vijver**<br>`vijver` | Druppels in een vijver met kringen. <sub>(Beweging)</sub> | <img src="docs/modes/045.png" width="300"> |
-| 46 | **Snake**<br>`snake` | Snake kruipt over de figuur en eet appels. <sub>(Spel)</sub> | <img src="docs/modes/046.png" width="300"> |
-| 47 | **Tetris**<br>`tetris` | Tetris: blokken vallen tot het veld vol is. <sub>(Spel)</sub> | <img src="docs/modes/047.png" width="300"> |
-| 48 | **Pingpong**<br>`pingpong` | Pingpong met een bal en twee batjes. <sub>(Spel)</sub> | <img src="docs/modes/048.png" width="300"> |
-| 49 | **Wind**<br>`wind` | Windstrepen die over de figuur waaien. <sub>(Beweging)</sub> | <img src="docs/modes/049.png" width="300"> |
-| 50 | **Matrix**<br>`matrix` | Vallende groene tekens zoals in The Matrix. <sub>(Beweging)</sub> | <img src="docs/modes/050.png" width="300"> |
-| 51 | **Scène**<br>`scene` | Speelt een scène af. <sub>(Overig)</sub> | <img src="docs/modes/051.png" width="300"> |
-| 52 | **Vuurvliegjes**<br>`vuurvliegjes` | Vuurvliegjes die zachtjes oplichten en rondzweven. <sub>(Natuur)</sub> | <img src="docs/modes/052.png" width="300"> |
-| 53 | **Golven aan zee**<br>`zeegolven` | Golven die aanrollen met schuim. <sub>(Natuur)</sub> | <img src="docs/modes/053.png" width="300"> |
-| 54 | **Zonsopkomst**<br>`zonsopkomst` | Een zon komt langzaam op (en eventueel weer onder). <sub>(Natuur)</sub> | <img src="docs/modes/054.png" width="300"> |
-| 55 | **Herfstbladeren**<br>`herfstbladeren` | Vallende herfstbladeren in de wind. <sub>(Natuur)</sub> | <img src="docs/modes/055.png" width="300"> |
-| 56 | **Onweer op afstand**<br>`onweer` | Onweer in de verte: flitsen achter wolken. <sub>(Natuur)</sub> | <img src="docs/modes/056.png" width="300"> |
-| 57 | **Warp-snelheid**<br>`warp` | Sterren schieten langs: warp-snelheid. <sub>(Ruimte)</sub> | <img src="docs/modes/057.png" width="300"> |
-| 58 | **Zwart gat**<br>`zwartgat` | Spiraalarmen draaien een zwart gat in. <sub>(Ruimte)</sub> | <img src="docs/modes/058.png" width="300"> |
-| 59 | **Pulsar**<br>`pulsar` | Een draaiende pulsarbundel die nagloeit. <sub>(Ruimte)</sub> | <img src="docs/modes/059.png" width="300"> |
-| 60 | **Caleidoscoop**<br>`caleidoscoop` | Gespiegeld kleurpatroon zoals in een caleidoscoop. <sub>(Ruimte)</sub> | <img src="docs/modes/060.png" width="300"> |
-| 61 | **Mieren**<br>`mieren` | Mieren lopen over het netwerk en volgen elkaars spoor. <sub>(Spel)</sub> | <img src="docs/modes/061.png" width="300"> |
-| 62 | **Botsautootjes**<br>`botsautos` | Botsautootjes rijden en botsen. <sub>(Spel)</sub> | <img src="docs/modes/062.png" width="300"> |
-| 63 | **Vuurtoren**<br>`vuurtoren` | Een vuurtorenbundel draait rond. <sub>(Ruimte)</sub> | <img src="docs/modes/063.png" width="300"> |
-| 64 | **Stadionwave**<br>`stadionwave` | Een stadionwave gaat door de figuur. <sub>(Feest)</sub> | <img src="docs/modes/064.png" width="300"> |
-| 65 | **Domino**<br>`domino` | Dominostenen vallen om en worden weer opgezet. <sub>(Spel)</sub> | <img src="docs/modes/065.png" width="300"> |
-| 66 | **Confetti-kanon**<br>`confetti` | Een kanon schiet confetti de lucht in. <sub>(Feest)</sub> | <img src="docs/modes/066.png" width="300"> |
-| 67 | **Glitterbal**<br>`glitterbal` | Glitter flitst over de eigen kleuren. <sub>(Feest)</sub> | <img src="docs/modes/067.png" width="300"> |
-| 68 | **Neonbord**<br>`neonbord` | Delen gaan flikkerend aan zoals een neonbord. <sub>(Feest)</sub> | <img src="docs/modes/068.png" width="300"> |
-| 69 | **Waterval**<br>`waterval` | Water stort omlaag met schuim. <sub>(Natuur)</sub> | <img src="docs/modes/069.png" width="300"> |
-| 70 | **Bloei**<br>`bloei` | Bloemen groeien en bloeien op. <sub>(Natuur)</sub> | <img src="docs/modes/070.png" width="300"> |
-| 71 | **Zandloper**<br>`zandloper` | Een zandloper loopt leeg en draait om. <sub>(Techniek)</sub> | <img src="docs/modes/071.png" width="300"> |
-| 72 | **Getijden**<br>`getijden` | Het water stijgt en zakt met eb en vloed. <sub>(Natuur)</sub> | <img src="docs/modes/072.png" width="300"> |
-| 73 | **Radar met echo's**<br>`radarecho` | Radar met echo's die blijven nagloeien. <sub>(Techniek)</sub> | <img src="docs/modes/073.png" width="300"> |
-| 74 | **Hartmonitor**<br>`hartmonitor` | Een hartmonitor met piek en flits. <sub>(Techniek)</sub> | <img src="docs/modes/074.png" width="300"> |
-| 75 | **Laserscan**<br>`laserscan` | Laserlijnen scannen over de figuur. <sub>(Techniek)</sub> | <img src="docs/modes/075.png" width="300"> |
-| 76 | **Glitch**<br>`glitch` | Digitale storing: blokjes, ruis en kleurverschuiving. <sub>(Techniek)</sub> | <img src="docs/modes/076.png" width="300"> |
-| 77 | **Laadbalk**<br>`laadbalk` | Een laadbalk die volloopt. <sub>(Techniek)</sub> | <img src="docs/modes/077.png" width="300"> |
-| 78 | **Hologram**<br>`hologram` | Flikkerende hologramlijnen. <sub>(Techniek)</sub> | <img src="docs/modes/078.png" width="300"> |
-| 79 | **Tikkertje**<br>`tikkertje` | Tikkertje: de tikker jaagt op de lopers. <sub>(Spel)</sub> | <img src="docs/modes/079.png" width="300"> |
-| 80 | **Schilder**<br>`schilder` | Een schilder verft led voor led de figuur vol. <sub>(Spel)</sub> | <img src="docs/modes/080.png" width="300"> |
-| 81 | **Doolhof-oplosser**<br>`doolhof` | Een doolhof wordt opgelost over het buren-netwerk. <sub>(Spel)</sub> | <img src="docs/modes/081.png" width="300"> |
-| 82 | **Kettingreactie**<br>`kettingreactie` | Een kettingreactie springt van led naar led. <sub>(Spel)</sub> | <img src="docs/modes/082.png" width="300"> |
-| 83 | **Memory**<br>`memory` | Memory: stukken lichten op en zoeken hun paar. <sub>(Spel)</sub> | <img src="docs/modes/083.png" width="300"> |
-| 84 | **Lichtjesparade**<br>`parade` | Een parade van gekleurde blokjes. <sub>(Feest)</sub> | <img src="docs/modes/084.png" width="300"> |
-| 85 | **Valentijn**<br>`valentijn` | Een kloppend hart in rood en roze. <sub>(Feest)</sub> | <img src="docs/modes/085.png" width="300"> |
-| 86 | **Halloween**<br>`halloween` | Griezelige gloed met spookjes en een oog. <sub>(Feest)</sub> | <img src="docs/modes/086.png" width="300"> |
-| 87 | **Pasen**<br>`pasen` | Gekleurde paaseieren verschijnen. <sub>(Feest)</sub> | <img src="docs/modes/087.png" width="300"> |
-| 88 | **Koningsdag**<br>`koningsdag` | Oranje golven en de Nederlandse vlag. <sub>(Feest)</sub> | <img src="docs/modes/088.png" width="300"> |
-| 89 | **Tekstscroller**<br>`tekst` | Lopende tekst. Elk ontwerp heeft 8 teksten; de optie Tekst kiest welke. Met %tijd%, %temp%, %weer% en meer vul je iets in. <sub>(Tekst)</sub> | <img src="docs/modes/089.png" width="300"> |
-| 90 | **Kerstslinger**<br>`kerstslinger` | Kerstkleuren (rood, groen, goud, wit) stromen over de figuur, met twinkels. <sub>(Winter)</sub> | <img src="docs/modes/090.png" width="300"> |
-| 91 | **Stroboscoop**<br>`stroboscoop` | Stroboscoop: reeksen korte flitsen met een pauze. Let op: flitsen is niet voor iedereen prettig. <sub>(Feest)</sub> | <img src="docs/modes/091.png" width="300"> |
-| 92 | **Praten**<br>`praten` | Licht dat vanuit de focus of het midden praat, met willekeurige uitslagen. <sub>(Feest)</sub> | <img src="docs/modes/092.png" width="300"> |
-| 93 | **Mozaïek**<br>`mozaiek` | Vlakken die om de beurt een nieuwe kleur krijgen, als een mozaïek. <sub>(Kleur)</sub> | <img src="docs/modes/093.png" width="300"> |
-| 94 | **Sneeuwbol**<br>`sneeuwbol` | Een geschudde sneeuwbol: vlokken wervelen rond, dwarrelen neer en blijven op randen liggen. <sub>(Winter)</sub> | <img src="docs/modes/094.png" width="300"> |
-| 95 | **Ouderwetse lampjes**<br>`kerstlampen` | Ouderwetse gekleurde kerstlampen die traag aan- en uitgloeien, soms hapert er één. <sub>(Winter)</sub> | <img src="docs/modes/095.png" width="300"> |
-| 96 | **Oplossen**<br>`oplossen` | Leds vullen zich in willekeurige volgorde met kleur en lossen daarna weer op. <sub>(Kleur)</sub> | <img src="docs/modes/096.png" width="300"> |
-| 97 | **Ogen in het donker**<br>`ogen` | Paren ogen gaan open in het donker, knipperen, kijken opzij en sluiten weer. <sub>(Feest)</sub> | <img src="docs/modes/097.png" width="300"> |
-| 98 | **Zeepbellen**<br>`zeepbellen` | Zeepbellen met een glanzende regenboogrand stijgen wiebelend op en knappen met een spatje. <sub>(Natuur)</sub> | <img src="docs/modes/098.png" width="300"> |
-| 99 | **Wolken**<br>`wolken` | Zachte kleurwolken die langzaam met de wind over de figuur drijven. <sub>(Natuur)</sub> | <img src="docs/modes/099.png" width="300"> |
-| 100 | **Dansende schaduwen**<br>`schaduwen` | Lichtvlekken schuiven heen en weer en mengen hun kleuren, als zon door bladeren. <sub>(Kleur)</sub> | <img src="docs/modes/100.png" width="300"> |
-| 101 | **Popcorn**<br>`popcorn` | Popcorn plopt onderaan open, vliegt in een boog omhoog en valt terug. <sub>(Spel)</sub> | <img src="docs/modes/101.png" width="300"> |
-| 102 | **Game of Life**<br>`gameoflife` | Conway's Game of Life op een raster; jonge en oude cellen hebben eigen kleuren. <sub>(Spel)</sub> | <img src="docs/modes/102.png" width="300"> |
-| 103 | **Verkeerslicht**<br>`verkeerslicht` | Een stoplicht met echte tijden: groen, oranje en rood, of knipperend oranje. <sub>(Spel)</sub> | <img src="docs/modes/103.png" width="300"> |
-| 104 | **Julia-fractal**<br>`julia` | Een langzaam veranderende Julia-fractal over de hele figuur, met lopende kleuren. <sub>(Ruimte)</sub> | <img src="docs/modes/104.png" width="300"> |
-| 105 | **Lissajous**<br>`lissajous` | Lichtpunten tekenen een Lissajous-figuur met een lang nagloeiend spoor. <sub>(Ruimte)</sub> | <img src="docs/modes/105.png" width="300"> |
-| 106 | **DNA-spiraal**<br>`dna` | Een draaiende dubbele helix met diepte en sporten tussen de strengen. <sub>(Techniek)</sub> | <img src="docs/modes/106.png" width="300"> |
-| 107 | **Schotse ruit**<br>`tartan` | Een geweven Schotse ruit die langzaam verschuift. <sub>(Kleur)</sub> | <img src="docs/modes/107.png" width="300"> |
-| 108 | **Zonnestralen**<br>`zonnestralen` | Draaiende, pulserende kleurstralen vanuit een gloeiende kern. <sub>(Ruimte)</sub> | <img src="docs/modes/108.png" width="300"> |
-| 109 | **TV-licht**<br>`tvlicht` | Het flakkerende licht van een tv in een donkere kamer, met scènewissels. <sub>(Overig)</sub> | <img src="docs/modes/109.png" width="300"> |
-| 110 | **Afbeelding**<br>`afbeelding` | Je eigen plaatje of geanimeerde GIF op de figuur. Kies de afbeelding bij de opties; elk ontwerp heeft er één. <sub>(Tekst)</sub> | <img src="docs/modes/110.png" width="300"> |
+| 0 | **Looplicht**<br>`chase` | Een paar leds lopen langs de strip; elke zoveelste led is rood. Om te testen of de strip klopt. <sub>(Overig)</sub> | <img src="docs/modes/000.png" width="300"><br><img src="docs/modes/raster/000.png" width="300"> |
+| 1 | **Scanpatroon**<br>`map` | Het knipperpatroon voor de scanner. Niet aanpassen: de scanner verwacht precies dit patroon. <sub>(Overig)</sub> | <img src="docs/modes/001.png" width="300"><br><img src="docs/modes/raster/001.png" width="300"> |
+| 2 | **Regenboog**<br>`rainbow` | Regenboog die over de figuur schuift, langs de strip of van links naar rechts. <sub>(Kleur)</sub> | <img src="docs/modes/002.png" width="300"><br><img src="docs/modes/raster/002.png" width="300"> |
+| 3 | **Links → rechts**<br>`sweepx` | Een gekleurde band die van links naar rechts over de figuur schuift. <sub>(Beweging)</sub> | <img src="docs/modes/003.png" width="300"><br><img src="docs/modes/raster/003.png" width="300"> |
+| 4 | **Boven → onder**<br>`sweepy` | Een gekleurde band die van boven naar onder schuift. <sub>(Beweging)</sub> | <img src="docs/modes/004.png" width="300"><br><img src="docs/modes/raster/004.png" width="300"> |
+| 5 | **Vanuit midden**<br>`center` | Ringen die vanuit een middelpunt naar buiten (of binnen) lopen. <sub>(Beweging)</sub> | <img src="docs/modes/005.png" width="300"><br><img src="docs/modes/raster/005.png" width="300"> |
+| 6 | **Kleuren**<br>`kleuren` | Elke groep in zijn eigen kleur, eventueel langzaam ademend. De rustige basis. <sub>(Vorm)</sub> | <img src="docs/modes/006.png" width="300"><br><img src="docs/modes/raster/006.png" width="300"> |
+| 7 | **Zwaaien**<br>`zwaai` | Het deel met de rol Zwaaien zwaait heen en weer (alleen als zo'n groep bestaat). <sub>(Figuur (rollen))</sub> | <img src="docs/modes/007.png" width="300"><br><img src="docs/modes/raster/007.png" width="300"> |
+| 8 | **Wielen**<br>`wielen` | Groepen met de rol Wiel draaien rond. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/008.png" width="300"><br><img src="docs/modes/raster/008.png" width="300"> |
+| 9 | **Fietsen**<br>`fietsen` | Groepen met de rol Wiel draaien, de rol Trappen gaat om de beurt en de rol Zwaaien zwaait. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/009.png" width="300"><br><img src="docs/modes/raster/009.png" width="300"> |
+| 10 | **Glans**<br>`glans` | Een glanzende lichtband die af en toe schuin over de figuur strijkt. <sub>(Vorm)</sub> | <img src="docs/modes/010.png" width="300"><br><img src="docs/modes/raster/010.png" width="300"> |
+| 11 | **Vuurwerkpijl**<br>`vuurwerkpijl` | Een vuurwerkpijl schiet omhoog en ontploft in vonken. Met salvo's. <sub>(Vuur)</sub> | <img src="docs/modes/011.png" width="300"><br><img src="docs/modes/raster/011.png" width="300"> |
+| 12 | **Vuurrad**<br>`vuurrad` | Een draaiend vuurrad met vonkende armen. <sub>(Vuur)</sub> | <img src="docs/modes/012.png" width="300"><br><img src="docs/modes/raster/012.png" width="300"> |
+| 13 | **Vuurwerkshow**<br>`vuurwerkshow` | Een hele vuurwerkshow met pijlen, klappers en fonkels. <sub>(Vuur)</sub> | <img src="docs/modes/013.png" width="300"><br><img src="docs/modes/raster/013.png" width="300"> |
+| 14 | **Stuiterlijnen**<br>`stuiterlijnen` | Lijnen die over de figuur stuiteren en kruisen. <sub>(Beweging)</sub> | <img src="docs/modes/014.png" width="300"><br><img src="docs/modes/raster/014.png" width="300"> |
+| 15 | **Radar**<br>`radar` | Een radarbundel draait rond een middelpunt; af en toe een blip. <sub>(Beweging)</sub> | <img src="docs/modes/015.png" width="300"><br><img src="docs/modes/raster/015.png" width="300"> |
+| 16 | **Scanner**<br>`scanner` | Een band die heen en weer scant, zoals een scanner. <sub>(Beweging)</sub> | <img src="docs/modes/016.png" width="300"><br><img src="docs/modes/raster/016.png" width="300"> |
+| 17 | **Stuiterbal**<br>`stuiterbal` | Ballen die stuiteren met zwaartekracht, tot ze blijven liggen. <sub>(Beweging)</sub> | <img src="docs/modes/017.png" width="300"><br><img src="docs/modes/raster/017.png" width="300"> |
+| 18 | **Sneeuw**<br>`sneeuw` | Vallende sneeuw met wind; blijft eventueel liggen. <sub>(Winter)</sub> | <img src="docs/modes/018.png" width="300"><br><img src="docs/modes/raster/018.png" width="300"> |
+| 19 | **Ademgolf**<br>`ademgolf` | Een zachte golf van licht die over de figuur ademt. <sub>(Vorm)</sub> | <img src="docs/modes/019.png" width="300"><br><img src="docs/modes/raster/019.png" width="300"> |
+| 20 | **Twinkel**<br>`twinkel` | Twinkelende sterretjes over een gedimde achtergrond. <sub>(Vorm)</sub> | <img src="docs/modes/020.png" width="300"><br><img src="docs/modes/raster/020.png" width="300"> |
+| 21 | **Kleurverf**<br>`kleurverf` | Een kwast verft de figuur kleur voor kleur. <sub>(Kleur)</sub> | <img src="docs/modes/021.png" width="300"><br><img src="docs/modes/raster/021.png" width="300"> |
+| 22 | **Show**<br>`show` | Speelt een show af. <sub>(Overig)</sub> | <img src="docs/modes/022.png" width="300"><br><img src="docs/modes/raster/022.png" width="300"> |
+| 23 | **Ho-ho-ho**<br>`hohoho` | Het deel met de rol Pulseren pulseert op het ritme van ho-ho-ho. <sub>(Figuur (rollen))</sub> | <img src="docs/modes/023.png" width="300"><br><img src="docs/modes/raster/023.png" width="300"> |
+| 24 | **Vuur**<br>`vuur` | Vlammen die omhoog lekken, met vonken. <sub>(Vuur)</sub> | <img src="docs/modes/024.png" width="300"><br><img src="docs/modes/raster/024.png" width="300"> |
+| 25 | **Bliksem**<br>`bliksem` | Bliksemflitsen met vertakkingen en naflikkeren. <sub>(Vuur)</sub> | <img src="docs/modes/025.png" width="300"><br><img src="docs/modes/raster/025.png" width="300"> |
+| 26 | **Noorderlicht**<br>`noorderlicht` | Golvend noorderlicht in groen, blauw of roze. <sub>(Winter)</sub> | <img src="docs/modes/026.png" width="300"><br><img src="docs/modes/raster/026.png" width="300"> |
+| 27 | **Kaarsjes**<br>`kaarsjes` | Flakkerende kaarsjes die af en toe uitwaaien. <sub>(Winter)</sub> | <img src="docs/modes/027.png" width="300"><br><img src="docs/modes/raster/027.png" width="300"> |
+| 28 | **Pac-Man**<br>`pacman` | Pac-Man eet stippen over het netwerk van buur-leds, achtervolgd door spookjes. <sub>(Spel)</sub> | <img src="docs/modes/028.png" width="300"><br><img src="docs/modes/raster/028.png" width="300"> |
+| 29 | **Meteoren**<br>`meteoren` | Vallende meteoren met een staart, eventueel met inslag. <sub>(Beweging)</sub> | <img src="docs/modes/029.png" width="300"><br><img src="docs/modes/raster/029.png" width="300"> |
+| 30 | **Ruitenwisser**<br>`ruitenwisser` | Een ruitenwisser die rond een scharnier zwaait. <sub>(Beweging)</sub> | <img src="docs/modes/030.png" width="300"><br><img src="docs/modes/raster/030.png" width="300"> |
+| 31 | **Explosie**<br>`explosie` | Een explosie: een ring die vanuit een middelpunt uitdijt. <sub>(Beweging)</sub> | <img src="docs/modes/031.png" width="300"><br><img src="docs/modes/raster/031.png" width="300"> |
+| 32 | **Aftellen**<br>`aftellen` | Telt af en eindigt met vuurwerk. <sub>(Overig)</sub> | <img src="docs/modes/032.png" width="300"><br><img src="docs/modes/raster/032.png" width="300"> |
+| 33 | **Klok**<br>`klok` | Een klok met wijzers over de figuur. <sub>(Overig)</sub> | <img src="docs/modes/033.png" width="300"><br><img src="docs/modes/raster/033.png" width="300"> |
+| 34 | **Hartslag**<br>`hartslag` | Een kloppend hart op de focus met gloed. <sub>(Vorm)</sub> | <img src="docs/modes/034.png" width="300"><br><img src="docs/modes/raster/034.png" width="300"> |
+| 35 | **Snoepstok**<br>`snoepstok` | Rood-witte schuine strepen, zoals een zuurstok. <sub>(Winter)</sub> | <img src="docs/modes/035.png" width="300"><br><img src="docs/modes/raster/035.png" width="300"> |
+| 36 | **Kerstboom**<br>`kerstboom` | Knipperende kerstboomlampjes in groepjes. <sub>(Winter)</sub> | <img src="docs/modes/036.png" width="300"><br><img src="docs/modes/raster/036.png" width="300"> |
+| 37 | **Rijp**<br>`rijp` | IJs dat langzaam bevriest en glinstert. <sub>(Winter)</sub> | <img src="docs/modes/037.png" width="300"><br><img src="docs/modes/raster/037.png" width="300"> |
+| 38 | **Sterrenhemel**<br>`sterrenhemel` | Fonkelende sterren met af en toe een vallende ster. <sub>(Winter)</sub> | <img src="docs/modes/038.png" width="300"><br><img src="docs/modes/raster/038.png" width="300"> |
+| 39 | **Cadeautjes**<br>`cadeautjes` | Vallende cadeautjes in kerstkleuren. <sub>(Winter)</sub> | <img src="docs/modes/039.png" width="300"><br><img src="docs/modes/raster/039.png" width="300"> |
+| 40 | **Lavalamp**<br>`lavalamp` | Langzaam drijvende klodders zoals in een lavalamp. <sub>(Kleur)</sub> | <img src="docs/modes/040.png" width="300"><br><img src="docs/modes/raster/040.png" width="300"> |
+| 41 | **Plasma**<br>`plasma` | Golvend plasma in een palet. <sub>(Kleur)</sub> | <img src="docs/modes/041.png" width="300"><br><img src="docs/modes/raster/041.png" width="300"> |
+| 42 | **Kleurenwiel**<br>`kleurenwiel` | Kleuren draaien rond een middelpunt. <sub>(Kleur)</sub> | <img src="docs/modes/042.png" width="300"><br><img src="docs/modes/raster/042.png" width="300"> |
+| 43 | **Discobal**<br>`discobal` | Lichtvlekjes van een draaiende discobal. <sub>(Kleur)</sub> | <img src="docs/modes/043.png" width="300"><br><img src="docs/modes/raster/043.png" width="300"> |
+| 44 | **Spotlicht**<br>`spotlicht` | Een spotlicht dat rondzwerft of op de focus blijft. <sub>(Kleur)</sub> | <img src="docs/modes/044.png" width="300"><br><img src="docs/modes/raster/044.png" width="300"> |
+| 45 | **Vijver**<br>`vijver` | Druppels in een vijver met kringen. <sub>(Beweging)</sub> | <img src="docs/modes/045.png" width="300"><br><img src="docs/modes/raster/045.png" width="300"> |
+| 46 | **Snake**<br>`snake` | Snake kruipt over de figuur en eet appels. <sub>(Spel)</sub> | <img src="docs/modes/046.png" width="300"><br><img src="docs/modes/raster/046.png" width="300"> |
+| 47 | **Tetris**<br>`tetris` | Tetris: blokken vallen tot het veld vol is. <sub>(Spel)</sub> | <img src="docs/modes/047.png" width="300"><br><img src="docs/modes/raster/047.png" width="300"> |
+| 48 | **Pingpong**<br>`pingpong` | Pingpong met een bal en twee batjes. <sub>(Spel)</sub> | <img src="docs/modes/048.png" width="300"><br><img src="docs/modes/raster/048.png" width="300"> |
+| 49 | **Wind**<br>`wind` | Windstrepen die over de figuur waaien. <sub>(Beweging)</sub> | <img src="docs/modes/049.png" width="300"><br><img src="docs/modes/raster/049.png" width="300"> |
+| 50 | **Matrix**<br>`matrix` | Vallende groene tekens zoals in The Matrix. <sub>(Beweging)</sub> | <img src="docs/modes/050.png" width="300"><br><img src="docs/modes/raster/050.png" width="300"> |
+| 51 | **Scène**<br>`scene` | Speelt een scène af. <sub>(Overig)</sub> | <img src="docs/modes/051.png" width="300"><br><img src="docs/modes/raster/051.png" width="300"> |
+| 52 | **Vuurvliegjes**<br>`vuurvliegjes` | Vuurvliegjes die zachtjes oplichten en rondzweven. <sub>(Natuur)</sub> | <img src="docs/modes/052.png" width="300"><br><img src="docs/modes/raster/052.png" width="300"> |
+| 53 | **Golven aan zee**<br>`zeegolven` | Golven die aanrollen met schuim. <sub>(Natuur)</sub> | <img src="docs/modes/053.png" width="300"><br><img src="docs/modes/raster/053.png" width="300"> |
+| 54 | **Zonsopkomst**<br>`zonsopkomst` | Een zon komt langzaam op (en eventueel weer onder). <sub>(Natuur)</sub> | <img src="docs/modes/054.png" width="300"><br><img src="docs/modes/raster/054.png" width="300"> |
+| 55 | **Herfstbladeren**<br>`herfstbladeren` | Vallende herfstbladeren in de wind. <sub>(Natuur)</sub> | <img src="docs/modes/055.png" width="300"><br><img src="docs/modes/raster/055.png" width="300"> |
+| 56 | **Onweer op afstand**<br>`onweer` | Onweer in de verte: flitsen achter wolken. <sub>(Natuur)</sub> | <img src="docs/modes/056.png" width="300"><br><img src="docs/modes/raster/056.png" width="300"> |
+| 57 | **Warp-snelheid**<br>`warp` | Sterren schieten langs: warp-snelheid. <sub>(Ruimte)</sub> | <img src="docs/modes/057.png" width="300"><br><img src="docs/modes/raster/057.png" width="300"> |
+| 58 | **Zwart gat**<br>`zwartgat` | Spiraalarmen draaien een zwart gat in. <sub>(Ruimte)</sub> | <img src="docs/modes/058.png" width="300"><br><img src="docs/modes/raster/058.png" width="300"> |
+| 59 | **Pulsar**<br>`pulsar` | Een draaiende pulsarbundel die nagloeit. <sub>(Ruimte)</sub> | <img src="docs/modes/059.png" width="300"><br><img src="docs/modes/raster/059.png" width="300"> |
+| 60 | **Caleidoscoop**<br>`caleidoscoop` | Gespiegeld kleurpatroon zoals in een caleidoscoop. <sub>(Ruimte)</sub> | <img src="docs/modes/060.png" width="300"><br><img src="docs/modes/raster/060.png" width="300"> |
+| 61 | **Mieren**<br>`mieren` | Mieren lopen over het netwerk en volgen elkaars spoor. <sub>(Spel)</sub> | <img src="docs/modes/061.png" width="300"><br><img src="docs/modes/raster/061.png" width="300"> |
+| 62 | **Botsautootjes**<br>`botsautos` | Botsautootjes rijden en botsen. <sub>(Spel)</sub> | <img src="docs/modes/062.png" width="300"><br><img src="docs/modes/raster/062.png" width="300"> |
+| 63 | **Vuurtoren**<br>`vuurtoren` | Een vuurtorenbundel draait rond. <sub>(Ruimte)</sub> | <img src="docs/modes/063.png" width="300"><br><img src="docs/modes/raster/063.png" width="300"> |
+| 64 | **Stadionwave**<br>`stadionwave` | Een stadionwave gaat door de figuur. <sub>(Feest)</sub> | <img src="docs/modes/064.png" width="300"><br><img src="docs/modes/raster/064.png" width="300"> |
+| 65 | **Domino**<br>`domino` | Dominostenen vallen om en worden weer opgezet. <sub>(Spel)</sub> | <img src="docs/modes/065.png" width="300"><br><img src="docs/modes/raster/065.png" width="300"> |
+| 66 | **Confetti-kanon**<br>`confetti` | Een kanon schiet confetti de lucht in. <sub>(Feest)</sub> | <img src="docs/modes/066.png" width="300"><br><img src="docs/modes/raster/066.png" width="300"> |
+| 67 | **Glitterbal**<br>`glitterbal` | Glitter flitst over de eigen kleuren. <sub>(Feest)</sub> | <img src="docs/modes/067.png" width="300"><br><img src="docs/modes/raster/067.png" width="300"> |
+| 68 | **Neonbord**<br>`neonbord` | Delen gaan flikkerend aan zoals een neonbord. <sub>(Feest)</sub> | <img src="docs/modes/068.png" width="300"><br><img src="docs/modes/raster/068.png" width="300"> |
+| 69 | **Waterval**<br>`waterval` | Water stort omlaag met schuim. <sub>(Natuur)</sub> | <img src="docs/modes/069.png" width="300"><br><img src="docs/modes/raster/069.png" width="300"> |
+| 70 | **Bloei**<br>`bloei` | Bloemen groeien en bloeien op. <sub>(Natuur)</sub> | <img src="docs/modes/070.png" width="300"><br><img src="docs/modes/raster/070.png" width="300"> |
+| 71 | **Zandloper**<br>`zandloper` | Een zandloper loopt leeg en draait om. <sub>(Techniek)</sub> | <img src="docs/modes/071.png" width="300"><br><img src="docs/modes/raster/071.png" width="300"> |
+| 72 | **Getijden**<br>`getijden` | Het water stijgt en zakt met eb en vloed. <sub>(Natuur)</sub> | <img src="docs/modes/072.png" width="300"><br><img src="docs/modes/raster/072.png" width="300"> |
+| 73 | **Radar met echo's**<br>`radarecho` | Radar met echo's die blijven nagloeien. <sub>(Techniek)</sub> | <img src="docs/modes/073.png" width="300"><br><img src="docs/modes/raster/073.png" width="300"> |
+| 74 | **Hartmonitor**<br>`hartmonitor` | Een hartmonitor met piek en flits. <sub>(Techniek)</sub> | <img src="docs/modes/074.png" width="300"><br><img src="docs/modes/raster/074.png" width="300"> |
+| 75 | **Laserscan**<br>`laserscan` | Laserlijnen scannen over de figuur. <sub>(Techniek)</sub> | <img src="docs/modes/075.png" width="300"><br><img src="docs/modes/raster/075.png" width="300"> |
+| 76 | **Glitch**<br>`glitch` | Digitale storing: blokjes, ruis en kleurverschuiving. <sub>(Techniek)</sub> | <img src="docs/modes/076.png" width="300"><br><img src="docs/modes/raster/076.png" width="300"> |
+| 77 | **Laadbalk**<br>`laadbalk` | Een laadbalk die volloopt. <sub>(Techniek)</sub> | <img src="docs/modes/077.png" width="300"><br><img src="docs/modes/raster/077.png" width="300"> |
+| 78 | **Hologram**<br>`hologram` | Flikkerende hologramlijnen. <sub>(Techniek)</sub> | <img src="docs/modes/078.png" width="300"><br><img src="docs/modes/raster/078.png" width="300"> |
+| 79 | **Tikkertje**<br>`tikkertje` | Tikkertje: de tikker jaagt op de lopers. <sub>(Spel)</sub> | <img src="docs/modes/079.png" width="300"><br><img src="docs/modes/raster/079.png" width="300"> |
+| 80 | **Schilder**<br>`schilder` | Een schilder verft led voor led de figuur vol. <sub>(Spel)</sub> | <img src="docs/modes/080.png" width="300"><br><img src="docs/modes/raster/080.png" width="300"> |
+| 81 | **Doolhof-oplosser**<br>`doolhof` | Een doolhof wordt opgelost over het buren-netwerk. <sub>(Spel)</sub> | <img src="docs/modes/081.png" width="300"><br><img src="docs/modes/raster/081.png" width="300"> |
+| 82 | **Kettingreactie**<br>`kettingreactie` | Een kettingreactie springt van led naar led. <sub>(Spel)</sub> | <img src="docs/modes/082.png" width="300"><br><img src="docs/modes/raster/082.png" width="300"> |
+| 83 | **Memory**<br>`memory` | Memory: stukken lichten op en zoeken hun paar. <sub>(Spel)</sub> | <img src="docs/modes/083.png" width="300"><br><img src="docs/modes/raster/083.png" width="300"> |
+| 84 | **Lichtjesparade**<br>`parade` | Een parade van gekleurde blokjes. <sub>(Feest)</sub> | <img src="docs/modes/084.png" width="300"><br><img src="docs/modes/raster/084.png" width="300"> |
+| 85 | **Valentijn**<br>`valentijn` | Een kloppend hart in rood en roze. <sub>(Feest)</sub> | <img src="docs/modes/085.png" width="300"><br><img src="docs/modes/raster/085.png" width="300"> |
+| 86 | **Halloween**<br>`halloween` | Griezelige gloed met spookjes en een oog. <sub>(Feest)</sub> | <img src="docs/modes/086.png" width="300"><br><img src="docs/modes/raster/086.png" width="300"> |
+| 87 | **Pasen**<br>`pasen` | Gekleurde paaseieren verschijnen. <sub>(Feest)</sub> | <img src="docs/modes/087.png" width="300"><br><img src="docs/modes/raster/087.png" width="300"> |
+| 88 | **Koningsdag**<br>`koningsdag` | Oranje golven en de Nederlandse vlag. <sub>(Feest)</sub> | <img src="docs/modes/088.png" width="300"><br><img src="docs/modes/raster/088.png" width="300"> |
+| 89 | **Tekstscroller**<br>`tekst` | Lopende tekst. Elk ontwerp heeft 8 teksten; de optie Tekst kiest welke. Met %tijd%, %temp%, %weer% en meer vul je iets in. <sub>(Tekst)</sub> | <img src="docs/modes/089.png" width="300"><br><img src="docs/modes/raster/089.png" width="300"> |
+| 90 | **Kerstslinger**<br>`kerstslinger` | Kerstkleuren (rood, groen, goud, wit) stromen over de figuur, met twinkels. <sub>(Winter)</sub> | <img src="docs/modes/090.png" width="300"><br><img src="docs/modes/raster/090.png" width="300"> |
+| 91 | **Stroboscoop**<br>`stroboscoop` | Stroboscoop: reeksen korte flitsen met een pauze. Let op: flitsen is niet voor iedereen prettig. <sub>(Feest)</sub> | <img src="docs/modes/091.png" width="300"><br><img src="docs/modes/raster/091.png" width="300"> |
+| 92 | **Praten**<br>`praten` | Licht dat vanuit de focus of het midden praat, met willekeurige uitslagen. <sub>(Feest)</sub> | <img src="docs/modes/092.png" width="300"><br><img src="docs/modes/raster/092.png" width="300"> |
+| 93 | **Mozaïek**<br>`mozaiek` | Vlakken die om de beurt een nieuwe kleur krijgen, als een mozaïek. <sub>(Kleur)</sub> | <img src="docs/modes/093.png" width="300"><br><img src="docs/modes/raster/093.png" width="300"> |
+| 94 | **Sneeuwbol**<br>`sneeuwbol` | Een geschudde sneeuwbol: vlokken wervelen rond, dwarrelen neer en blijven op randen liggen. <sub>(Winter)</sub> | <img src="docs/modes/094.png" width="300"><br><img src="docs/modes/raster/094.png" width="300"> |
+| 95 | **Ouderwetse lampjes**<br>`kerstlampen` | Ouderwetse gekleurde kerstlampen die traag aan- en uitgloeien, soms hapert er één. <sub>(Winter)</sub> | <img src="docs/modes/095.png" width="300"><br><img src="docs/modes/raster/095.png" width="300"> |
+| 96 | **Oplossen**<br>`oplossen` | Leds vullen zich in willekeurige volgorde met kleur en lossen daarna weer op. <sub>(Kleur)</sub> | <img src="docs/modes/096.png" width="300"><br><img src="docs/modes/raster/096.png" width="300"> |
+| 97 | **Ogen in het donker**<br>`ogen` | Paren ogen gaan open in het donker, knipperen, kijken opzij en sluiten weer. <sub>(Feest)</sub> | <img src="docs/modes/097.png" width="300"><br><img src="docs/modes/raster/097.png" width="300"> |
+| 98 | **Zeepbellen**<br>`zeepbellen` | Zeepbellen met een glanzende regenboogrand stijgen wiebelend op en knappen met een spatje. <sub>(Natuur)</sub> | <img src="docs/modes/098.png" width="300"><br><img src="docs/modes/raster/098.png" width="300"> |
+| 99 | **Wolken**<br>`wolken` | Zachte kleurwolken die langzaam met de wind over de figuur drijven. <sub>(Natuur)</sub> | <img src="docs/modes/099.png" width="300"><br><img src="docs/modes/raster/099.png" width="300"> |
+| 100 | **Dansende schaduwen**<br>`schaduwen` | Lichtvlekken schuiven heen en weer en mengen hun kleuren, als zon door bladeren. <sub>(Kleur)</sub> | <img src="docs/modes/100.png" width="300"><br><img src="docs/modes/raster/100.png" width="300"> |
+| 101 | **Popcorn**<br>`popcorn` | Popcorn plopt onderaan open, vliegt in een boog omhoog en valt terug. <sub>(Spel)</sub> | <img src="docs/modes/101.png" width="300"><br><img src="docs/modes/raster/101.png" width="300"> |
+| 102 | **Game of Life**<br>`gameoflife` | Conway's Game of Life op een raster; jonge en oude cellen hebben eigen kleuren. <sub>(Spel)</sub> | <img src="docs/modes/102.png" width="300"><br><img src="docs/modes/raster/102.png" width="300"> |
+| 103 | **Verkeerslicht**<br>`verkeerslicht` | Een stoplicht met echte tijden: groen, oranje en rood, of knipperend oranje. <sub>(Spel)</sub> | <img src="docs/modes/103.png" width="300"><br><img src="docs/modes/raster/103.png" width="300"> |
+| 104 | **Julia-fractal**<br>`julia` | Een langzaam veranderende Julia-fractal over de hele figuur, met lopende kleuren. <sub>(Ruimte)</sub> | <img src="docs/modes/104.png" width="300"><br><img src="docs/modes/raster/104.png" width="300"> |
+| 105 | **Lissajous**<br>`lissajous` | Lichtpunten tekenen een Lissajous-figuur met een lang nagloeiend spoor. <sub>(Ruimte)</sub> | <img src="docs/modes/105.png" width="300"><br><img src="docs/modes/raster/105.png" width="300"> |
+| 106 | **DNA-spiraal**<br>`dna` | Een draaiende dubbele helix met diepte en sporten tussen de strengen. <sub>(Techniek)</sub> | <img src="docs/modes/106.png" width="300"><br><img src="docs/modes/raster/106.png" width="300"> |
+| 107 | **Schotse ruit**<br>`tartan` | Een geweven Schotse ruit die langzaam verschuift. <sub>(Kleur)</sub> | <img src="docs/modes/107.png" width="300"><br><img src="docs/modes/raster/107.png" width="300"> |
+| 108 | **Zonnestralen**<br>`zonnestralen` | Draaiende, pulserende kleurstralen vanuit een gloeiende kern. <sub>(Ruimte)</sub> | <img src="docs/modes/108.png" width="300"><br><img src="docs/modes/raster/108.png" width="300"> |
+| 109 | **TV-licht**<br>`tvlicht` | Het flakkerende licht van een tv in een donkere kamer, met scènewissels. <sub>(Overig)</sub> | <img src="docs/modes/109.png" width="300"><br><img src="docs/modes/raster/109.png" width="300"> |
+| 110 | **Afbeelding**<br>`afbeelding` | Je eigen plaatje of geanimeerde GIF op de figuur. Kies de afbeelding bij de opties; elk ontwerp heeft er één. <sub>(Tekst)</sub> | <img src="docs/modes/110.png" width="300"><br><img src="docs/modes/raster/110.png" width="300"> |
 <!-- modi:end -->
 
 Op de webpagina staan de animaties in groepen (Vorm, Winter, Vuur, Kleur, Beweging, Natuur,
