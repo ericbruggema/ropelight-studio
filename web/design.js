@@ -84,9 +84,12 @@ async function dzFetch(url, params, method = "POST") {
   if (!r.ok) { const t = await r.text(); alert(t || "Mislukt"); throw new Error(t); }
   return r.headers.get("content-type")?.includes("json") ? r.json() : r.text();
 }
+let dzSig = "";
 async function loadDesign() {
   dz = await (await fetch("/api/design")).json();
   dz.groups.forEach(g => g.set = parseRanges(g.leds));
+  const sig = dz.name + "|" + dz.leds;                 // ander ontwerp: een open groep-editor hoort bij het vorige
+  if (sig !== dzSig) { dzSig = sig; ed = null; edA = -1; gHover = -1; }
   dz.shows = dz.shows || []; dz.slots = dz.slots || []; dz.progs = dz.progs || [];
   dz.slots.forEach(x => { if (x.prog >= 0) x.show = "p" + x.prog; });   // tijdvak met een demo: "p3"
   window.dzRoles = dz.roles_present;
@@ -417,26 +420,51 @@ const gParent = i => { const p = (dz.groups[i] || {}).parent; return p >= 0 && p
 const gKids = i => dz.groups.map((g, c) => c).filter(c => gParent(c) === i);
 const gSiblings = i => dz.groups.map((g, c) => c).filter(c => gParent(c) === gParent(i));
 // Klein plaatje van het ontwerp: leds van groep i in zijn kleur, de rest vaag grijs. Zonder posities: een balk.
+// Stipgrootte past zich aan de ledafstand aan (dichte ontwerpen: kleine stipjes), en een breed ontwerp krijgt
+// een breder plaatje (tot 2x), zodat bv. rand en binnenkant van letters te onderscheiden zijn.
+let thumbGeo = null;
+function thumbGeom() {
+  if (thumbGeo && thumbGeo.pos === pos) return thumbGeo;
+  let x0 = 255, y0 = 255, x1 = 0, y1 = 0;
+  pos.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const step = Math.max(1, Math.floor(pos.length / 150)), dists = [];   // ledafstand: mediaan van de dichtstbijzijnde buur
+  for (let i = 0; i < pos.length; i += step) {
+    let best = 1e9;
+    for (let j = 0; j < pos.length; j++) if (j !== i) {
+      const dx = pos[i][0] - pos[j][0], dy = pos[i][1] - pos[j][1], d = dx * dx + dy * dy;
+      if (d > 0 && d < best) best = d;
+    }
+    if (best < 1e9) dists.push(Math.sqrt(best));
+  }
+  dists.sort((a, b) => a - b);
+  const H = 44, w = x1 - x0, h = y1 - y0;
+  const W = Math.round(Math.min(88, Math.max(H, H * (w + 1) / (h + 1))));
+  const s = Math.min((W - 6) / Math.max(1, w), (H - 6) / Math.max(1, h));
+  return thumbGeo = {pos, x0, y0, W, H, s, ox: (W - w * s) / 2, oy: (H - h * s) / 2, gap: (dists[dists.length >> 1] || 8) * s};
+}
 function groupThumb(cv, gi) {
-  const W = 44, dpr = window.devicePixelRatio || 1, g = dz.groups[gi];
-  cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
-  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const dpr = window.devicePixelRatio || 1, g = dz.groups[gi];
   const [r, gg, b] = groupRGB(gi), col = `rgb(${r},${gg},${b})`, n = pos.length || dz.leds || 0;
   if (!n) return;
   if (!dz.have_map || !pos.length) {                    // balk: led 0 links, de laatste rechts
+    const W = 44;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
     ctx.fillStyle = "#333"; ctx.fillRect(3, 18, W - 6, 8);
     ctx.fillStyle = col;
     g.set.forEach(i => ctx.fillRect(3 + i * (W - 6) / n, 18, Math.max(1, (W - 6) / n), 8));
     return;
   }
-  let x0 = 255, y0 = 255, x1 = 0, y1 = 0;
-  pos.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-  const s = (W - 6) / Math.max(1, x1 - x0, y1 - y0), ox = (W - (x1 - x0) * s) / 2, oy = (W - (y1 - y0) * s) / 2;
-  const dot = (i, rad) => { ctx.beginPath(); ctx.arc(ox + (pos[i][0] - x0) * s, oy + (pos[i][1] - y0) * s, rad, 0, 7); ctx.fill(); };
+  const T = thumbGeom();
+  cv.style.width = T.W + "px";
+  cv.width = Math.round(T.W * dpr); cv.height = Math.round(T.H * dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const on = Math.max(0.35, Math.min(1.4, T.gap * 0.5)), off = Math.max(0.3, Math.min(0.9, T.gap * 0.35));
+  const dot = (i, rad) => { ctx.beginPath(); ctx.arc(T.ox + (pos[i][0] - T.x0) * T.s, T.oy + (pos[i][1] - T.y0) * T.s, rad, 0, 7); ctx.fill(); };
   ctx.fillStyle = "rgba(150,150,150,0.25)";
-  for (let i = 0; i < pos.length; i++) if (!g.set.has(i)) dot(i, 0.9);
+  for (let i = 0; i < pos.length; i++) if (!g.set.has(i)) dot(i, off);
   ctx.fillStyle = col;
-  g.set.forEach(i => { if (pos[i]) dot(i, 1.4); });
+  g.set.forEach(i => { if (pos[i]) dot(i, on); });
 }
 // Muis boven een rij (of lang indrukken op een telefoon): groep oplichten in het voorbeeld bovenaan
 function hoverRow(r, i) {
