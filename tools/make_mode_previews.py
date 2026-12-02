@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "docs", "modes")
+GIFCFG = json.load(open(os.path.join(ROOT, "tools", "mode_gifs.json"), encoding="utf-8"))
 PANEL, GAP, RAD = 150, 6, 2.2
 
 # sleutels zoals in demo-tekst en firmware (MODE_NAMES), uit web/blocks.js
@@ -64,15 +65,39 @@ def main():
         uitleg = x["help"].replace("|", "/").strip() or "&nbsp;"
         if x.get("group"):
             uitleg += f" <sub>({x['group']})</sub>"
-        pic = f'<img src="docs/modes/{m:03d}.png" width="300">'
-        if grid:
-            pic += f'<br><img src="docs/modes/raster/{m:03d}.png" width="300">'
+        gk, gr = f"docs/modes/gif/kerstman/{m:03d}.gif", f"docs/modes/gif/raster/{m:03d}.gif"
+        c = dict(GIFCFG["default"], **GIFCFG["modes"].get(str(m), {}))
+        if os.path.exists(os.path.join(ROOT, gk)):     # bewegend (make_mode_gifs), stilstaand als link
+            pic = f'<img src="{gk}" width="160">'
+            if os.path.exists(os.path.join(ROOT, gr)):
+                pic += f' <img src="{gr}" width="160">'
+            notes = []
+            if c["every"] > 2:
+                notes.append(f"{c['secs']} s, {c['every'] // 2}x versneld")
+            elif c["secs"] != GIFCFG["default"]["secs"]:
+                notes.append(f"{c['secs']} s")
+            if c.get("skip") == "raster":
+                notes.append("raster: " + c["why"])
+            pic += "<br><sub>" + "".join(n + "; " for n in notes)
+            pic += f'stilstaand: [kerstman](docs/modes/{m:03d}.png)'
+            pic += f' · [raster](docs/modes/raster/{m:03d}.png)</sub>' if grid else '</sub>'
+        else:
+            pic = f'<img src="docs/modes/{m:03d}.png" width="300">'
+            if grid:
+                pic += f'<br><img src="docs/modes/raster/{m:03d}.png" width="300">'
+            if c.get("skip") == "all":
+                pic += f'<br><sub>{c["why"]}</sub>'
         rows.append(f'| {m} | **{name}**<br>`{key}` | {uitleg} | {pic} |')
-    waar = "de kerstman (boven) en het raster 25x25 (onder)" if grid else "de kerstman"
+    if os.path.isdir(os.path.join(OUT, "gif")):
+        uitleg_pic = ("gesimuleerd op de kerstman (links) en het raster 25x25 (rechts): bewegend (standaard 10 seconden, trage modi langer of versneld; zie `tools/mode_gifs.json`), "
+                      "plus stilstaand 3 momenten (na 1,5, 4 en 7 seconden). ")
+    else:
+        waar = "de kerstman (boven) en het raster 25x25 (onder)" if grid else "de kerstman"
+        uitleg_pic = "gesimuleerd op " + waar + " (3 momenten: na 1,5, 4 en 7 seconden). "
     table = ("<!-- modi:begin -->\n"
-             "Alle " + str(len(rows)) + " modi, gesimuleerd op " + waar + " (3 momenten: na 1,5, 4 en 7 seconden). "
+             "Alle " + str(len(rows)) + " modi, " + uitleg_pic +
              "Het **ID** gebruik je in de web-API (`/api/mode?m=ID`), de sleutel (`code`) in de tekst van een demo "
-             "(`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py`.\n\n"
+             "(`play sneeuw 10`). Gemaakt met `tools/make_mode_previews.js` + `.py` en `tools/make_mode_gifs.js` + `.py`.\n\n"
              "| ID | Naam | Uitleg | Voorbeeld |\n|---:|---|---|---|\n" + "\n".join(rows) + "\n<!-- modi:end -->")
     rp = os.path.join(ROOT, "README.md")
     s = open(rp, encoding="utf-8").read()
