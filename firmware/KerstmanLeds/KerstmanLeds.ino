@@ -151,6 +151,7 @@ const char *MODE_NAMES[NUM_MODES] = {
   "sneeuwbol", "kerstlampen", "oplossen", "ogen", "zeepbellen", "wolken", "schaduwen", "popcorn", "gameoflife", "verkeerslicht", "julia", "lissajous", "dna", "tartan", "zonnestralen", "tvlicht"};
 const uint8_t MODE_SHOW = 22;
 const uint8_t MODE_OFF = 255;
+const uint8_t MODE_TEST = 254;          // testpatroon (drawTestPattern): bij opstarten zonder keuze, /api/testpattern
 // MODE_PROG (253, een demo) staat in programs.h
 
 // Demo's (programs.h, prog_host.h): al nodig in doShow()
@@ -553,6 +554,16 @@ static uint32_t showResumeLeftMs = 0;  // na "even tonen": dit onderdeel nog zo 
 static int16_t  showJumpTo = -1;       // statusbalk: naar onderdeel (0-based), of
 static int8_t   showJumpDir = 0;       //   1 volgende / -1 vorige
 
+// Testpatroon: blokjes van 10 leds rood, groen, blauw over de hele strip, met de gewone helderheid en
+// stroomlimiet (doShow). Elke ronde opnieuw getekend, dus het blijft staan tot er iets anders gekozen wordt.
+static void drawTestPattern() {
+  for (uint16_t i = 0; i < NUM_LEDS; i++) {
+    uint8_t b = (i / 10) % 3;
+    strip.setPixelColor(i, strip.Color(b == 0 ? 255 : 0, b == 1 ? 255 : 0, b == 2 ? 255 : 0));
+  }
+  doShow();
+}
+
 static void runAnim(uint8_t m) {
   switch (m) {
     case 0: animChaseOpt(); break;
@@ -739,6 +750,7 @@ static void runAnim(uint8_t m) {
       break;
     }
     case MODE_PROG: progFrame(); break;
+    case MODE_TEST: drawTestPattern(); break;
     default: break;  // off / single led / test
   }
 }
@@ -757,6 +769,13 @@ static void setMode(uint8_t m, bool save = true) {
   if (save && activeSlot >= 0) slotUserOverride = true;   // zelf gekozen tijdens een tijdvak: dat wint
   if (m == MODE_OFF) {                                 // terug naar "uit" (serieel off/test, led zoeken): niet 255 % NUM_MODES
     progAbort(); mode = MODE_OFF; playMode = MODE_OFF; strip.clear(); doShow(); return;
+  }
+  if (m == MODE_TEST) {                                // testpatroon: niet onthouden als laatste modus
+    progAbort(); showFadeMul = 255; progFadeMul = 255; xfStop();
+    mode = MODE_TEST; playMode = MODE_TEST; playSince = millis(); dbgFindLed = -1; animFresh = true;
+    strip.setBrightness(brightness); drawTestPattern();
+    LOG("testpatroon: rood, groen, blauw (blokjes van 10) over alle %u leds\n", NUM_LEDS);
+    return;
   }
   progAbort();                                         // een lopende demo stopt (niets terugzetten)
   if (m == MODE_PROG && !progPrepare()) m = 6;         // demo: klaargezet door progPlay of de laatst gekozen
@@ -1069,7 +1088,6 @@ static String scenePosJson() {
 
 String extrasStatusJson();
 String clockStatusJson();
-String syncStatusJson();
 static String catOffText; static bool catOffLoaded = false;   // verborgen groepen (NVS "catoff"), in het geheugen
 static void sendJsonStatus() {
   if (!catOffLoaded) { catOffText = prefs.getString("catoff", ""); catOffLoaded = true; }
@@ -1079,7 +1097,7 @@ static void sendJsonStatus() {
   j += "{\"mode\":";
   j += String(mode);
   j += ",\"mode_name\":\"";
-  j += (mode < NUM_MODES ? MODE_NAMES[mode] : mode == MODE_PROG ? "demo" : "off");
+  j += (mode < NUM_MODES ? MODE_NAMES[mode] : mode == MODE_PROG ? "demo" : mode == MODE_TEST ? "testpatroon" : "off");
   j += "\",\"bright\":";
   j += String(brightness);
   j += ",\"leds\":";
@@ -1110,7 +1128,9 @@ static void sendJsonStatus() {
   j += hhmm(schedOff);
   j += "\",\"time\":\"";
   j += timeNow();
-  j += "\",\"sleeping\":";
+  j += "\",\"time_ok\":";
+  { struct tm tt; j += (getLocalTime(&tt, 0) ? "true" : "false"); }   // klok bekend (NTP): tijdvakken kunnen starten
+  j += ",\"sleeping\":";
   j += (schedSleeping ? "true" : "false");
   j += ",\"max_gap_ms\":";
   j += String(maxLoopGapMs);
@@ -1162,6 +1182,8 @@ static void sendJsonStatus() {
   j += scenePosJson();
   j += previewStatusJson();
   j += peekStatusJson();
+  j += ",\"startup\":";                               // bij opstarten (startup.h), -1 = testpatroon
+  j += String(startKey);
   j += ",\"amps\":";
   j += String(powerLastMa / 1000.0f, 2);
   j += ",\"max_ma\":";
@@ -1176,7 +1198,6 @@ static void sendJsonStatus() {
   j += (powerLimited ? "true" : "false");
   j += extrasStatusJson();
   j += clockStatusJson();
-  j += syncStatusJson();
   j += progStatusJson();
   j += "}";
   server.send(200, "application/json", j);
@@ -1199,22 +1220,22 @@ static void redirectToPortal() {
 #include "profiles.h"
 #include "extras.h"
 #include "clock.h"                     // dimmen, zon, locatie, weer
-#include "sync.h"                      // samen spelen (meerdere RopeLights)
 #include "preview.h"
 #include "peek.h"                      // "even tonen": tijdelijk iets anders, daarna verder met de show
 #include "prog_web.h"                   // demo's: webaanroepen + /api/profile/save
+#include "startup.h"                    // bij opstarten: gekozen demo/show/scène/animatie of het testpatroon
 #include "web_sim.h"                    // /sim.wasm voor de simulatie (andere agent; leeg zolang die er niet is)
 #include "pwa.h"                       // "zet op beginscherm": manifest + icoon
 
 static void setupWeb() {
   setupExtrasWeb();                                    // eerst: wachtwoord-controle voor alles
   clockSetupWeb();
-  syncSetupWeb();
   setupDebugWeb();
   setupProfileWeb();
   setupPreviewWeb();
   setupPeekWeb();
   setupProgWeb();
+  setupStartupWeb();
   setupSimWeb();
   pwaSetupWeb();
   server.on("/api/catoff", HTTP_POST, [] {             // ?list=Winter,Vuur  (groepen die verborgen zijn)
@@ -1454,12 +1475,7 @@ static void handleSerial() {
       strip.setPixelColor(arg, strip.Color(255, 255, 255)); doShow();
       LOG("led %d aan\n", arg);
     }
-    else if (line == "test") {
-      mode = MODE_OFF; strip.clear(); strip.setBrightness(255);
-      for (int i = 0; i < 30; i++) strip.setPixelColor(i, i < 10 ? strip.Color(255, 0, 0) : i < 20 ? strip.Color(0, 255, 0) : strip.Color(0, 0, 255));
-      doShow();
-      LOG("test: led 0-9 rood, 10-19 groen, 20-29 blauw\n");
-    }
+    else if (line == "test") setMode(MODE_TEST);       // testpatroon over alle leds (zoals /api/testpattern)
     else if (line.startsWith("bright ")) setBrightness(arg);
     else if (line.startsWith("ssid ")) { prefs.putString("ssid", rest); LOG("ssid opgeslagen: '%s' (typ nu: pass <wachtwoord>)\n", rest.c_str()); }
     else if (line.startsWith("pass ")) { prefs.putString("pass", rest); LOG("wachtwoord opgeslagen (%u tekens), verbinden...\n", rest.length()); startWifi(); }
@@ -1502,7 +1518,6 @@ void setup() {
   psuWatt = min<uint32_t>(prefs.getUShort("psuw", 0), 2000);
   textLoad();
   clockLoad();
-  syncLoad();
   heapMark("instellingen");
   psuVolt = constrain(prefs.getUChar("volt", 5), 3, 24);
   ledFullMa = constrain(prefs.getUChar("ledma", 60), 5, 200);
@@ -1526,7 +1541,7 @@ void setup() {
   heapMark("wifi");
   setupWeb();
   heapMark("web");
-  setMode(prefs.getUChar("mode", 6), false);
+  startupBoot();                                        // "bij opstarten" van het ontwerp, anders het testpatroon
   heapMark("modus");
 }
 
@@ -1561,7 +1576,7 @@ void loop() {
     maxLoopGapMs = gap;
     if (gap > 200) LOG("hapering: hoofdlus stond %lu ms stil\n", gap);
   }
-  uint32_t dtMs = min<uint32_t>(gap, 50) * syncAnimSpeed() / 100;   // volger: snelheid van de leider
+  uint32_t dtMs = min<uint32_t>(gap, 50) * animSpeed / 100;
   animMs += dtMs;
   animDt = dtMs / 1000.0f;
 
@@ -1581,10 +1596,12 @@ void loop() {
       clockSchedTimes(on, off);                         // aan bij zonsondergang / uit bij zonsopkomst
       sleep = on <= off ? !(m >= on && m < off) : (m >= off && m < on);
     }
-    // Tijdvakken: tijdens een tijdvak automatisch die show; daarna de vorige keuze terug
+    // Tijdvakken: tijdens een tijdvak automatisch die show; daarna de vorige keuze terug.
+    // Werken zodra de klok bekend is, ook zonder tijdschema. Staat het schema aan en is het
+    // buiten de tijden (alles uit), dan zet een tijdvak de leds niet aan: uit wint.
     int8_t slotNow = -1;
-    if (schedEnabled && !sleep && getLocalTime(&t, 0)) {
-      uint16_t mm = t.tm_hour * 60 + t.tm_min;
+    if (haveTime && !sleep) {
+      uint16_t mm = nowMin;
       for (uint8_t k = 0; k < numSlots; k++) {
         bool pr = slots[k].show & SLOT_PROG;          // tijdvak met een demo ("p3")
         bool ok = pr ? (slots[k].show & ~SLOT_PROG) < numProgs && progs[slots[k].show & ~SLOT_PROG].ok : slots[k].show < numShows;
@@ -1630,11 +1647,8 @@ void loop() {
   if (drawHighlight()) return;                          // groepeneditor: selectie op de echte leds
   // Na een dag dezelfde animatie: opnieuw beginnen, zodat tsec() klein en nauwkeurig blijft (een show wisselt zelf)
   if (mode != MODE_SHOW && animMs - animEpoch > 86400000UL) animFresh = true;
-  uint8_t follow = syncTick();                         // samen spelen: wat de leider speelt (255 = eigen keuze)
-  bool keepEpoch = follow != 255 && animFresh;         // volger: tijd komt van de leider
-  if (animFresh && !keepEpoch) animEpoch = animMs;
+  if (animFresh) animEpoch = animMs;
   uint8_t m = mode;
-  if (follow != 255) { m = follow; playMode = follow; peekEndedBy("volgt de leider"); }
   uint32_t t0 = micros(), shows0 = showCount;
   runAnim(m);
   debugLoopTick(micros() - t0 - (showCount != shows0 ? lastShowUs : 0));

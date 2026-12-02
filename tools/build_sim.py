@@ -30,7 +30,7 @@ if os.name == "nt" and not os.path.exists(EMXX):
 
 EXPORTS = ["sim_alloc", "sim_free", "sim_console", "sim_leds", "sim_text", "sim_text_len", "sim_init", "sim_open",
            "sim_resp_body", "sim_resp_len", "sim_resp_type", "sim_resp_headers", "sim_request", "sim_frame",
-           "sim_profile_text", "sim_millis", "sim_apply_opts"]
+           "sim_profile_text", "sim_millis", "sim_apply_opts", "sim_boot"]
 
 
 def main():

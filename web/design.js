@@ -7,7 +7,7 @@
 const ROLES = [
   ["wiel", "Wiel", "draait rond (Wielen, Fietsen)"],
   ["midden", "Midden", "middelpunt voor rimpels en golven"],
-  ["focus", "Focus", "tweede middelpunt (bv. een gezicht)"],
+  ["focus", "Focus", "tweede middelpunt (bv. een hart of logo)"],
   ["top", "Top", "bovenkant / punt (Ruitenwisser, Ho-ho-ho)"],
   ["zwaai", "Zwaaien", "deel dat zwaait (Zwaaien, Fietsen)"],
   ["trap", "Trappen", "twee delen om de beurt (Fietsen)"],
@@ -119,14 +119,13 @@ const hex2rgb = h => h ? [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 1
 document.querySelectorAll("#dSeg button").forEach(b => b.onclick = () => {
   dzSub = b.dataset.s;
   document.querySelectorAll("#dSeg button").forEach(x => x.classList.toggle("sel", x === b));
-  ["prof", "grp", "scn", "shw", "prg", "when"].forEach(s => $("d-" + s) && ($("d-" + s).hidden = s !== dzSub));
-  if (dzSub !== "grp") stopEditGroup();
+  ["prof", "scn", "shw", "prg", "when"].forEach(s => $("d-" + s) && ($("d-" + s).hidden = s !== dzSub));
+  if (dzSub !== "prof") stopEditGroup();
   if (dzSub !== "scn") { stopPick(); stopPreview(); }
   renderDesign();
 });
 function renderDesign() {
-  if (dzSub === "prof") renderProfiles();
-  if (dzSub === "grp") renderGroups();
+  if (dzSub === "prof") { renderProfiles(); renderGroups(); }   // groepen staan in het tabblad Ontwerp
   if (dzSub === "scn") renderScenes();
   if (dzSub === "shw") renderShows();
   if (dzSub === "prg" && typeof renderProgs === "function") renderProgs();   // blocks.js
@@ -134,48 +133,59 @@ function renderDesign() {
 }
 
 // ---------------------------------------------------------------- profielen
-let profActOpen = false;   // kaart "Actief ontwerp" ingeklapt tot je hem opent
+let profActOpen = false;   // instellingen van het ontwerp ingeklapt tot je ze opent
 async function renderProfiles() {
+  const gb = $("d-grpBox"); if (gb) $("d-prof").appendChild(gb);   // groepenkaart veilig stellen tijdens het opnieuw tekenen
   try { dzProfiles = await (await fetch("/api/profiles")).json(); } catch (e) {}
   const box = $("d-profMain");
+  const work = typeof viewIdx !== "undefined" && viewIdx >= 0 ? viewIdx : dzProfiles.active;   // ontwerp waarin je werkt
   const fs = dzProfiles.fs_total ? ` &middot; opslag ${Math.round(dzProfiles.fs_used / 1024)} van ${Math.round(dzProfiles.fs_total / 1024)} kB` : "";
   box.innerHTML = `
   <p class="muted" style="font-size:13px;margin:8px 2px">Een <b>ontwerp</b> is één lichtslang in een vorm: hoeveel leds, op welke pin,
-    waar elke led hangt (posities) en de groepen, scènes, shows en demo's die erbij horen. Hier wissel je van ontwerp,
-    maak je een nieuw ontwerp, of exporteer en importeer je er een. Hieronder scan je de posities.</p>
-  <details class="card" id="pActCard"${profActOpen ? " open" : ""}><summary class="cardSum"><span class="chev">&#9654;</span>
-    <h3>Actief ontwerp: ${esc(dz.name)}</h3><small>${dz.leds} leds</small></summary>
-    <div class="row"><input id="pName" value="${esc(dz.name)}" style="flex:2;min-width:140px">
-      <label class="row" style="gap:4px">leds <input id="pLeds" type="number" min="1" max="${dz.max_leds || 1000}" value="${dz.leds}" style="width:80px"></label>
-      <label class="row" style="gap:4px">pin <input id="pPin" type="number" min="0" max="21" value="${dz.pin}" style="width:60px"></label></div>
-    <label class="sw"><input type="checkbox" id="pSim" ${dz.sim ? "checked" : ""}> Simulatie: alleen in het voorbeeld, niets naar de leds</label>
-    <div class="mini"><button class="btn" id="pSave">Opslaan</button><a class="btn" style="flex:1;padding:8px 4px;font-size:13px" href="/api/profile/export">Exporteren</a></div>
-    <small>${dz.have_map ? "&#9989; posities gescand" : "&#9888;&#65039; nog geen posities: scan ze hieronder"} &middot;
-      ${dz.groups.length} groepen &middot; ${dz.scenes.length} scènes &middot; ${dz.shows.length} shows${fs}</small>
-    <p class="muted" style="font-size:12px;margin:6px 0 0">Ander aantal leds? Dan vervallen de gescande posities (opnieuw scannen) en
-      vallen leds voorbij het einde uit de groepen.</p>
-  </details>
-  <div class="card"><h3>Alle ontwerpen</h3><div id="pList"></div>
+    waar elke led hangt (posities) en de groepen, scènes, shows en demo's die erbij horen. Elk ontwerp heeft zijn eigen groepen.
+    Tik <b>Openen</b> om in een ander ontwerp te werken; <b>Gebruiken</b> zet het op RopeLight.</p>
+  <div class="card"><h3>Ontwerpen</h3><div id="pList"></div>
     <div class="mini"><button class="btn" id="pWiz" style="background:#b22">+ Nieuw ontwerp</button>
-      <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Importeren<input type="file" id="pImp" accept=".txt,text/plain" hidden></label></div>
+      <label class="btn" style="flex:1;padding:8px 4px;font-size:13px">Importeren<input type="file" id="pImp" accept=".txt,text/plain" hidden></label>
+      <button class="btn" id="pMerge" title="bv. losse letters die je apart gescand hebt tot één ontwerp maken">Samenvoegen</button></div>
   </div>
+  <div id="mergeBox"></div>
   <div id="wiz"></div>`;
-  $("pActCard").ontoggle = e => profActOpen = e.target.open;
   const list = $("pList");
   for (const p of dzProfiles.list) {
-    const on = p.i === dzProfiles.active, r = document.createElement("div");
-    r.className = "lrow";
-    r.innerHTML = `<span class="nm">${on ? "&#9654; " : ""}<b>${esc(p.name)}</b> <small>${p.leds} leds, pin ${p.pin}</small></span>
-      ${on ? "<small>actief</small>" : '<button class="btn sm">Gebruiken</button>'}
-      <a class="btn sm" href="/api/profile/export?i=${p.i}">&#8681;</a>${on ? "" : '<button class="btn sm del">&times;</button>'}`;
-    const [use] = r.querySelectorAll("button:not(.del)"), del = r.querySelector(".del");
+    const on = p.i === dzProfiles.active, mine = p.i === work, r = document.createElement("div");
+    r.className = "lrow" + (mine ? " pWork" : "");
+    r.innerHTML = `<span class="nm">${mine ? "&#9660; " : "&#9654; "}<b>${esc(p.name)}</b> <small>${p.leds} leds${on ? " &middot; op RopeLight" : ""}</small></span>
+      ${mine ? "" : '<button class="btn sm pOpen">Openen</button>'}${on ? "" : '<button class="btn sm pUse">Gebruiken</button>'}
+      <a class="btn sm" title="exporteren" href="/api/profile/export?i=${p.i}">&#8681;</a>${on ? "" : '<button class="btn sm del" title="verwijderen">&times;</button>'}`;
+    const op = r.querySelector(".pOpen"), use = r.querySelector(".pUse"), del = r.querySelector(".del");
+    if (op) op.onclick = () => { const s = $("pickM"); s.value = p.i; s.dispatchEvent(new Event("change")); };
     if (use) use.onclick = () => activateProfile(p.i);
     if (del) del.onclick = async () => {
       if (!confirm(`Ontwerp "${p.name}" verwijderen? Dit kan niet ongedaan worden (exporteer het eerst als je het wilt bewaren).`)) return;
       await dzFetch("/api/profile?i=" + p.i, null, "DELETE"); renderProfiles();
     };
+    if (!mine) r.querySelector(".nm").onclick = () => op && op.click();
     list.appendChild(r);
+    if (!mine) continue;
+    // het ontwerp waarin je werkt: instellingen en groepen eronder
+    const sub = document.createElement("div"); sub.className = "pSub";
+    sub.innerHTML = `<details class="card" id="pActCard"${profActOpen ? " open" : ""}><summary class="cardSum"><span class="chev">&#9654;</span>
+      <h3>Instellingen</h3><small>${dz.leds} leds, pin ${dz.pin}</small></summary>
+      <div class="row"><input id="pName" value="${esc(dz.name)}" style="flex:2;min-width:140px">
+        <label class="row" style="gap:4px">leds <input id="pLeds" type="number" min="1" max="${dz.max_leds || 1000}" value="${dz.leds}" style="width:80px"></label>
+        <label class="row" style="gap:4px">pin <input id="pPin" type="number" min="0" max="21" value="${dz.pin}" style="width:60px"></label></div>
+      <label class="sw"><input type="checkbox" id="pSim" ${dz.sim ? "checked" : ""}> Simulatie: alleen in het voorbeeld, niets naar de leds</label>
+      <div class="mini"><button class="btn" id="pSave">Opslaan</button></div>
+      <small>${dz.have_map ? "&#9989; posities gescand" : "&#9888;&#65039; nog geen posities: scan ze hieronder"} &middot;
+        ${dz.groups.length} groepen &middot; ${dz.scenes.length} scènes &middot; ${dz.shows.length} shows${fs}</small>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Ander aantal leds? Dan vervallen de gescande posities (opnieuw scannen) en
+        vallen leds voorbij het einde uit de groepen.</p>
+    </details>`;
+    list.appendChild(sub);
+    if (gb) { gb.querySelector("h3").innerHTML = `Groepen van ${esc(dz.name)}`; sub.appendChild(gb); }
   }
+  $("pActCard").ontoggle = e => profActOpen = e.target.open;
   $("pSave").onclick = async () => {
     const leds = +$("pLeds").value;
     if (leds !== dz.leds && !confirm(`Aantal leds veranderen van ${dz.leds} naar ${leds}? De gescande posities vervallen.`)) return;
@@ -189,6 +199,8 @@ async function renderProfiles() {
     renderProfiles();
   };
   $("pWiz").onclick = () => wizard(1);
+  $("pMerge").onclick = () => { if (window.openMerge) openMerge(); };
+  if (dzProfiles.list.length < 2) $("pMerge").disabled = true;
   $("pSim").onchange = async e => { await dzFetch("/api/profile/edit", {sim: e.target.checked ? 1 : 0}); await loadDesign(); };
 }
 
@@ -234,7 +246,7 @@ function wizard(step) {
   if (step === 1) {
     const copy = dzProfiles.list.map(p => `<option value="${p.i}">${esc(p.name)} (${p.leds} leds)</option>`).join("");
     box.innerHTML = `<div class="card">${xBtn("wCancel")}${head}<h3>Nieuw ontwerp</h3>
-      <input id="wName" placeholder="naam, bv. Rendier">
+      <input id="wName" placeholder="naam, bv. Ster">
       <div class="opt"><div class="lab"><span>Soort</span></div><select id="wKind"><option value="free">Lichtslang in een eigen vorm (posities scannen)</option><option value="grid">Raster / ledmatrix (posities worden uitgerekend)</option></select></div>
       <div id="wGrid" hidden>
         <div class="row"><label class="row" style="gap:4px">breed <input id="wW" type="number" min="1" max="100" value="10" style="width:70px"></label>
@@ -287,7 +299,7 @@ function wizard(step) {
     $("wSkip").onclick = () => wizard(3);
   } else if (step === 3) {
     box.innerHTML = `<div class="card">${xBtn(() => box.innerHTML = "")}${head}<h3>Groepen maken</h3>
-      <p class="muted" style="font-size:13px">Groepen zijn de onderdelen van je ontwerp (bv. kop, wielen, slee). Geef ze een kleur en,
+      <p class="muted" style="font-size:13px">Groepen zijn de onderdelen van je ontwerp (bv. de rand, het midden, de letters). Geef ze een kleur en,
         waar het past, een rol: dan werken ook de speciale animaties.</p>
       <div class="mini"><button class="btn" id="wSug">Voorstellen zoeken</button><button class="btn" id="wGrp">Zelf tekenen</button></div>
       <div class="mini"><button class="btn" id="wDone" style="background:#b22">Verder</button></div></div>`;
@@ -305,7 +317,7 @@ function wizard(step) {
   }
 }
 // ---- "Wat wil je maken?" bij + Nieuw: scène, show of demo (één keer kiezen, of uitzetten)
-const WTM = [["scn", "&#127916; Scène", "Lagen <b>tegelijk</b>: bv. sneeuw op de achtergrond en de muts rood-wit.", "sNew"],
+const WTM = [["scn", "&#127916; Scène", "Lagen <b>tegelijk</b>: bv. sneeuw op de achtergrond en één groep rood-wit.", "sNew"],
   ["shw", "&#128203; Show", "Dingen <b>na elkaar</b>: 2 min Sneeuw, dan je scène, dan een demo.", "shNew"],
   ["prg", "&#129513; Demo", "Met <b>regels</b>: herhaal, kies willekeurig, als het weekend is, reageer op een tik.", "prgNew"]];
 let wtmSkip = false;
@@ -329,7 +341,11 @@ function whatToMake(cur, go) {
   box.prepend(c); c.scrollIntoView({block: "nearest"});
 }
 window.whatToMake = whatToMake;
-function openSub(s) { document.querySelector(`#dSeg button[data-s="${s}"]`).click(); }
+function openSub(s) {
+  const grp = s === "grp";                      // groepen staan sinds 12-2026 in het tabblad Ontwerp
+  document.querySelector(`#dSeg button[data-s="${grp ? "prof" : s}"]`).click();
+  if (grp && $("d-grpBox")) $("d-grpBox").scrollIntoView({block: "start"});
+}
 
 // ---------------------------------------------------------------- groepen
 let ed = null;          // bewerken: {i, name, color, hasColor, roles:Set, sel:Set}
@@ -498,7 +514,7 @@ function stopEditGroup() {
 function renderEditor() {
   const box = $("d-grp");
   box.innerHTML = `<div class="card"><h3>${ed.i < 0 ? "Nieuwe groep" : "Groep bewerken"}${xBtn("eCancel")}</h3>
-    <input id="eName" placeholder="naam, bv. Voorwiel" value="${esc(ed.name)}">
+    <input id="eName" placeholder="naam, bv. Rand" value="${esc(ed.name)}">
     <label style="display:block;margin:6px 0;font-size:14px">Valt onder <select id="ePar" ${ed.isParent ? "disabled" : ""}>
       <option value="-1">&mdash; nergens onder &mdash;</option>${dz.groups.map((g, gi) => gi !== ed.i && gParent(gi) < 0
         ? `<option value="${gi}" ${gi === ed.parent ? "selected" : ""}>${esc(g.name)}</option>` : "").join("")}</select></label>
@@ -617,7 +633,7 @@ window.designPointer = (type, x, y) => {
 };
 // Tekenen van de editor in het voorbeeld (in plaats van de live kleuren). true = getekend.
 window.designDraw = () => {
-  if (!ed && gHover >= 0 && dzSub === "grp") return hoverDraw();
+  if (!ed && gHover >= 0 && dzSub === "prof") return hoverDraw();
   if (!ed) return pick && pos.length ? pickDraw() : false;
   const cv = $("live"), ctx = cv.getContext("2d"), S = cv.width / 256;
   ctx.globalCompositeOperation = "source-over";
@@ -729,7 +745,8 @@ let sc = null;          // editor: {i, name, show, manual, cycle (s, alleen bij 
 let scTpl = false;      // sjablonen kiezen voor een nieuwe scène
 let scOpen = new Set(), scSel = 0, pick = null, tlDrag = null, tlTotal = 1;
 let undo = [], undoKey = "", undoT = 0;
-const pv = {on: false, t: 0, note: ""};
+// live voorbeeld in de editor. where: "sim" (alleen op dit scherm) of "dev" (op RopeLight); onSim: waar het nu speelt
+const pv = {on: false, t: 0, note: "", where: "sim", onSim: false, paused: false};
 
 // ---- omzetten: scène <-> editor
 function sceneToEditor(i, s) {
@@ -795,28 +812,129 @@ document.addEventListener("keydown", e => {
   e.preventDefault(); doUndo();
 });
 
-// ---- live voorbeeld op RopeLight
-const editorVisible = () => !!sc && dzSub === "scn" && $("t-design").classList.contains("sel");
-function schedulePreview() { if (!editorVisible()) return; clearTimeout(pv.t); pv.t = setTimeout(sendPreview, 300); }
-async function sendPreview() {
-  if (!editorVisible()) return;
-  try {
-    const r = await fetch("/api/scene/preview", {method: "POST", body: new URLSearchParams(sceneOut())});
-    pv.on = r.ok; pv.note = r.ok ? "" : "voorbeeld niet beschikbaar (" + r.status + ")";
-  } catch (e) { pv.note = "voorbeeld niet bereikbaar"; }
-  if (pv.on && !editorVisible()) stopPreview();       // intussen gesloten
-  const n = $("sPv"); if (n) n.textContent = pvText();
+// ---- simuleren (&#9654;&#128065;): een scène of show alleen in de simulatie op dit scherm; RopeLight merkt niets.
+// Het voorbeeld bij Maken gaat daarvoor even op de simulatie (simShow in index.html) en daarna terug (simHide).
+const simOK = () => typeof SIM_OK === "function" && SIM_OK() && typeof window.Sim.play === "function";
+const simOther = () => simOK() && SimUI.editing();     // ander ontwerp: alles speelt toch al in de simulatie
+const dzSim = {kind: "", i: -1, prev: null};           // wat nu met ▶👁 speelt: kind "scn" of "shw"
+let simSyncedFor = "";
+const simSig = d => JSON.stringify({g: (d.groups || []).map(g => [g.name, g.leds]),
+  s: (d.scenes || []).map(s => [s.name, s.cycle, s.layers]), h: (d.shows || []).map(s => [s.name, s.secs, s.items, s.rand, s.trans, s.fade])});
+// Simulatie aan en met dezelfde groepen, scènes en shows als RopeLight (anders het ontwerp opnieuw laden)
+async function simReady() {
+  if (!SimUI.active() && window.simShow) await window.simShow();
+  if (!SimUI.active()) throw new Error("de simulatie start niet");
+  if (SimUI.editing()) return;                         // ander ontwerp: de simulatie ís het ontwerp
+  const want = simSig(dz);
+  if (want === simSyncedFor) return;
+  simSyncedFor = want;                                 // één keer per versie: geen herlaad-lus als er toch verschil blijft
+  if (simSig(Sim.request("GET", "/api/design").json()) !== want) await SimUI.openActive();
 }
-async function stopPreview() {
+const simRunning = (kind, i) => dzSim.kind === kind && dzSim.i === i && simOK() && SimUI.active();
+async function simPlay(kind, i) {
+  if (!simOK()) return;
+  try {
+    await simStop(true);
+    await stopPreview(true);
+    await simReady();
+    const prev = Sim.status();
+    await Sim.play(kind === "scn" ? {scene: i} : {show: i});
+    Object.assign(dzSim, {kind, i, prev});
+  } catch (e) { dzSim.kind = ""; alert("Simulatie lukt niet: " + (e.message || e)); }
+  if (typeof load === "function") load();
+  renderDesign();
+}
+// Stoppen: in de simulatie terug naar wat er speelde, en het voorbeeld terug naar de echte RopeLight
+async function simStop(keepView) {
+  if (!dzSim.kind) return;
+  const p = dzSim.prev;
+  dzSim.kind = ""; dzSim.i = -1; dzSim.prev = null;
+  if (p && simOK() && SimUI.active()) {
+    try {
+      Sim.request("POST", p.mode === 22 && p.show >= 0 ? "/api/showdef/play?i=" + p.show
+        : p.mode === 51 && p.scene >= 0 && p.scene < dz.scenes.length ? "/api/scene/play?i=" + p.scene
+        : p.prog >= 0 ? "/api/prog/play?i=" + p.prog : "/api/mode?m=" + p.mode);
+    } catch (e) {}
+  }
+  if (!keepView && window.simHide) await window.simHide();
+  if (typeof load === "function") load();
+}
+// ▶👁 / ■ / ▶💡 in een rij van de lijst
+function playBtns(kind, i) {
+  const run = simRunning(kind, i), sim = simOK(), dev = !simOther();
+  return (sim ? `<button class="btn sm simPl" title="${run ? "simulatie stoppen" : "simuleren: alleen op dit scherm"}"${run ? ' style="background:#0f6f68"' : ""}>${run ? "&#9632;" : "&#9654;&#128065;"}</button>` : "")
+    + (dev ? `<button class="btn sm devPl" title="op RopeLight afspelen">&#9654;${sim ? "&#128161;" : ""}</button>` : "");
+}
+function wirePlayBtns(r, kind, i, devPlay) {
+  const s = r.querySelector(".simPl"), d = r.querySelector(".devPl");
+  if (s) s.onclick = async e => { e.stopPropagation(); if (simRunning(kind, i)) { await simStop(); renderDesign(); } else simPlay(kind, i); };
+  if (d) d.onclick = e => { e.stopPropagation(); devPlay(i); };
+}
+// ander deel van Maken: simulatie stoppen
+document.querySelectorAll("#dSeg button").forEach(b => b.addEventListener("click", () => { if (dzSim.kind && dzSim.kind !== dzSub) simStop(); }));
+
+// ---- live voorbeeld van de scène in de editor: in de simulatie (standaard) of op RopeLight
+const editorVisible = () => !!sc && dzSub === "scn" && $("t-design").classList.contains("sel");
+const pvSim = () => simOK() && (pv.where === "sim" || simOther());
+function schedulePreview() { if (!editorVisible() || pv.paused) return; clearTimeout(pv.t); pv.t = setTimeout(sendPreview, 300); }
+async function sendPreview() {
+  if (!editorVisible() || pv.paused) return;
+  const sim = pvSim();
+  try {
+    if (pv.on && pv.onSim !== sim) await stopPreview(sim);   // net van plek gewisseld
+    let r;
+    if (sim) {
+      if (!pv.on || !SimUI.active()) { await simStop(true); await simReady(); }
+      r = Sim.request("POST", "/api/scene/preview", sceneOut());
+    } else {
+      if (simOK() && SimUI.active() && !SimUI.editing() && window.simHide) await window.simHide();   // beeld: echte RopeLight
+      r = await fetch("/api/scene/preview", {method: "POST", body: new URLSearchParams(sceneOut())});
+    }
+    pv.on = r.ok; pv.onSim = sim; pv.note = r.ok ? "" : "voorbeeld niet beschikbaar (" + r.status + ")";
+  } catch (e) { pv.note = "voorbeeld niet bereikbaar" + (e && e.message ? ": " + e.message : ""); }
+  if (pv.on && !editorVisible()) stopPreview();       // intussen gesloten
+  pvShow();
+}
+// keepView: het beeld op de simulatie laten (bv. omdat er meteen weer iets in de simulatie speelt)
+async function stopPreview(keepView) {
   clearTimeout(pv.t);
   if (!pv.on) return;
   pv.on = false;
-  try { await fetch("/api/scene/preview?stop=1", {method: "POST"}); } catch (e) {}
+  if (pv.onSim) {
+    try { if (window.Sim && Sim.opened) Sim.request("POST", "/api/scene/preview?stop=1"); } catch (e) {}
+    if (!keepView && window.simHide) await window.simHide();
+  } else {
+    try { await fetch("/api/scene/preview?stop=1", {method: "POST"}); } catch (e) {}
+  }
 }
-const pvText = () => pv.note || (pv.on ? "speelt live op RopeLight (nog niet opgeslagen)" : "");
-addEventListener("pagehide", () => { if (pv.on) navigator.sendBeacon("/api/scene/preview?stop=1"); });
+const pvText = () => pv.note || (!pv.on ? (pv.paused ? "voorbeeld staat stil" : "")
+  : pv.onSim ? "speelt in de simulatie op dit scherm (RopeLight merkt niets)" : "speelt live op RopeLight (nog niet opgeslagen)");
+// knoppen boven in de editor: waar speelt het voorbeeld
+function pvBar() {
+  if (!simOK()) return `<small class="ok" id="sPv">${pvText()}</small>`;
+  const sim = pvSim(), b = (id, on, t, tip) => `<button class="btn sm" id="${id}" title="${tip}"${on ? ' style="background:#0f6f68"' : ""}>${t}</button>`;
+  return `<div class="row" style="gap:6px;margin-top:6px;align-items:center"><small>Voorbeeld:</small>
+    ${b("sPvSim", sim && !pv.paused, "&#128065; Simulatie", "alleen op dit scherm")}
+    ${simOther() ? "" : b("sPvDev", !sim && !pv.paused, "&#128161; Op RopeLight", "live op de echte RopeLight")}
+    ${b("sPvStop", false, pv.paused ? "&#9654;" : "&#9632;", pv.paused ? "voorbeeld weer laten spelen" : "voorbeeld stoppen")}</div>
+    <small class="ok" id="sPv">${pvText()}</small>`;
+}
+function pvWire() {
+  const go = async where => { const was = pvSim(); pv.where = where; pv.paused = false; if (pv.on && was !== pvSim()) await stopPreview(pvSim()); pvShow(); sendPreview(); };
+  if ($("sPvSim")) $("sPvSim").onclick = () => go("sim");
+  if ($("sPvDev")) $("sPvDev").onclick = () => go("dev");
+  if ($("sPvStop")) $("sPvStop").onclick = async () => {
+    if (pv.paused) { pv.paused = false; pvShow(); sendPreview(); return; }
+    pv.paused = true; await stopPreview(); pvShow();
+  };
+}
+function pvShow() {                                   // alleen de voorbeeldregel opnieuw tekenen
+  const box = $("sPvBox"); if (!box) return;
+  box.innerHTML = pvBar(); pvWire();
+}
+addEventListener("pagehide", () => { if (pv.on && !pv.onSim) navigator.sendBeacon("/api/scene/preview?stop=1"); });
 document.querySelectorAll("nav button[data-t]").forEach(b => b.addEventListener("click", () => {
-  if (b.dataset.t !== "t-design") { stopPick(); stopPreview(); }
+  if (b.dataset.t !== "t-design") { stopPick(); stopPreview(); simStop(); }
 }));
 
 // ---- lijst met scènes
@@ -832,11 +950,11 @@ function renderScenes() {
   dz.scenes.forEach((s, i) => {
     const n = s.layers ? s.layers.split(";").filter(x => x.trim()).length : 0, r = document.createElement("div"); r.className = "lrow";
     r.innerHTML = `<span class="nm"><b>${esc(s.name)}</b> <small>${n} lagen${s.cycle ? ` &middot; herhaalt na ${fmtS(s.cycle / 10)}` : ""}</small></span>
-      <button class="btn sm" title="afspelen">&#9654;</button><button class="btn sm" title="bewerken">&#9998;</button>
-      <button class="btn sm" title="dupliceren">&#10697;</button><a class="btn sm" title="exporteren" download href="/api/scene/export?i=${i}">&#8681;</a>
+      ${playBtns("scn", i)}<button class="btn sm ed" title="bewerken">&#9998;</button>
+      <button class="btn sm dup" title="dupliceren">&#10697;</button><a class="btn sm" title="exporteren" download href="/api/scene/export?i=${i}">&#8681;</a>
       <button class="btn sm del" title="verwijderen">&times;</button>`;
-    const [play, ed2, dup, del] = r.querySelectorAll("button");
-    play.onclick = () => playScene(i);
+    const ed2 = r.querySelector(".ed"), dup = r.querySelector(".dup"), del = r.querySelector(".del");
+    wirePlayBtns(r, "scn", i, playScene);
     ed2.onclick = () => editScene(i);
     dup.onclick = () => dupScene(i);
     del.onclick = async () => { if (!confirm(`Scène "${s.name}" verwijderen?`)) return; await dzFetch("/api/scene?i=" + i, null, "DELETE"); await loadDesign(); };
@@ -857,7 +975,7 @@ async function importFile(url, input) {
   if (!r.ok) { alert((await r.text()) || "Importeren mislukt"); return; }
   await loadDesign();
 }
-async function playScene(i) { await dzFetch("/api/scene/play?i=" + i); load(); }
+async function playScene(i) { await simStop(); await dzFetch("/api/scene/play?i=" + i); load(); renderDesign(); }
 async function dupScene(i) {
   if (dz.scenes.length >= MAX_SCENES) { alert(`Maximaal ${MAX_SCENES} scènes.`); return; }
   const s = dz.scenes[i];
@@ -865,7 +983,7 @@ async function dupScene(i) {
   await loadDesign();
 }
 function openEditor(obj) {
-  sc = obj; scTpl = false; undo = []; undoKey = ""; scOpen = new Set(); scSel = 0; stopPick();
+  sc = obj; scTpl = false; undo = []; undoKey = ""; scOpen = new Set(); scSel = 0; stopPick(); pv.paused = false; simStop(true);
   const first = sc.always[0] || (sc.steps[0] && sc.steps[0].layers[0]);
   if (first && totalLayers() === 1) scOpen.add(first._id);
   renderScenes();
@@ -902,7 +1020,7 @@ const TEMPLATES = [
 function renderTemplates() {
   const box = $("d-scn");
   box.innerHTML = `<div class="card"><h3>Nieuwe scène: kies een begin${xBtn("tplCancel")}</h3>
-    <small class="muted">Daarna kun je alles nog aanpassen. Het voorbeeld speelt meteen op RopeLight.</small>
+    <small class="muted">Daarna kun je alles nog aanpassen. Het voorbeeld speelt meteen ${simOK() ? "in de simulatie op dit scherm" : "op RopeLight"}.</small>
     <div id="tplList"></div><div class="mini"><button class="btn" id="tplCancel">Annuleren</button></div></div>`;
   TEMPLATES.forEach(([name, info, make, need]) => {
     const why = need ? need() : "", r = document.createElement("div"); r.className = "lrow";
@@ -922,7 +1040,7 @@ function renderSceneEditor() {
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">
       <h3 style="margin:2px 0">${sc.i < 0 ? "Nieuwe scène" : "Scène bewerken"}</h3>${xBtn("sCancel")}</div>
     <input id="sName" placeholder="naam" maxlength="16" value="${esc(sc.name)}">
-    <small>${totalLayers()} van ${MAX_LAYERS} lagen${cyc ? ` &middot; herhaalt na ${fmtS(cyc)}` : ""}</small><br><small class="ok" id="sPv">${pvText()}</small></div>
+    <small>${totalLayers()} van ${MAX_LAYERS} lagen${cyc ? ` &middot; herhaalt na ${fmtS(cyc)}` : ""}</small><div id="sPvBox">${pvBar()}</div></div>
   <div class="card"><h3>Altijd aan</h3><small class="muted">Lagen die de hele tijd spelen, bijvoorbeeld een achtergrond.</small>
     <div id="sAlw"></div><div class="mini"><button class="btn" id="sAddA">+ Laag</button></div></div>
   <div class="card"><h3>Stappen <small>${sc.steps.length ? `samen ${fmtS(cyc)}, daarna opnieuw` : ""}</small></h3>
@@ -933,7 +1051,9 @@ function renderSceneEditor() {
     <div class="mini"><button class="btn" id="sAddS">+ Stap</button></div></div>
   <div class="mini"><button class="btn" id="sUndo" title="Ongedaan maken (Ctrl+Z)" ${undo.length ? "" : "disabled"}>&#8630; Ongedaan${undo.length ? " (" + undo.length + ")" : ""}</button></div>
   <div class="mini"><button class="btn" id="sCancel">Annuleren</button><button class="btn" id="sSave">Opslaan</button>
-    <button class="btn" id="sPlay" style="background:#b22">Opslaan en afspelen</button></div>`;
+    ${simOK() ? `<button class="btn" id="sSim" style="background:#0f6f68" title="alleen op dit scherm">Opslaan en simuleren</button>` : ""}
+    ${simOther() ? "" : `<button class="btn" id="sPlay" style="background:#b22">Opslaan en ${simOK() ? "op RopeLight" : "afspelen"}</button>`}</div>`;
+  pvWire();
   $("sUndo").onclick = doUndo;
   $("sName").oninput = e => edit("name", () => sc.name = e.target.value, false);
   if ($("sCyc")) $("sCyc").onchange = e => edit(null, () => sc.cycle = Math.min(3600, Math.max(0, round1(+e.target.value || 0))));
@@ -948,15 +1068,18 @@ function renderSceneEditor() {
   $("sCancel").onclick = async () => { await stopPreview(); closeEditor(); renderScenes(); };
   const save = async play => {
     if (!totalLayers() && !confirm("Deze scène heeft geen lagen. Toch opslaan?")) return;
-    await stopPreview();
+    await stopPreview(play === "sim");
     const o = sceneOut();
     const r = await dzFetch("/api/scene", {i: sc.i, name: sc.name || "Scene", cycle: o.cycle, show: sc.show ? 1 : 0, layers: o.layers});
     const i = sc.i >= 0 ? sc.i : r.scenes.length - 1;
     closeEditor(); await loadDesign();
-    if (play) playScene(i);
+    if (play === "sim") simPlay("scn", i);
+    else if (play) playScene(i);
+    else if (simOK() && SimUI.active() && !SimUI.editing() && window.simHide) window.simHide();
   };
   $("sSave").onclick = () => save(false);
-  $("sPlay").onclick = () => save(true);
+  if ($("sSim")) $("sSim").onclick = () => save("sim");
+  if ($("sPlay")) $("sPlay").onclick = () => save("dev");
   sc.always.forEach((L, k) => $("sAlw").appendChild(layerCard(L, sc.always, k, null)));
   if (!sc.always.length) $("sAlw").innerHTML = '<p class="muted" style="font-size:13px">Geen.</p>';
   sc.steps.forEach((p, k) => $("sSteps").appendChild(stepCard(p, k)));
@@ -1328,11 +1451,11 @@ function renderShows() {
   dz.shows.forEach((s, i) => {
     const n = parseItems(s.items).length, r = document.createElement("div"); r.className = "lrow";
     r.innerHTML = `<span class="nm">${i === playing ? "&#9654; " : ""}<b>${esc(s.name)}</b> <small>${n} onderdelen &middot; ${s.secs} s${s.rand ? " &middot; willekeurig" : ""}${TRANS_TXT[s.trans] || ""}</small></span>
-      <button class="btn sm">&#9654;</button><button class="btn sm">&#9998;</button>
+      ${playBtns("shw", i)}<button class="btn sm ed" title="bewerken">&#9998;</button>
       <a class="btn sm" title="exporteren" download href="/api/showdef/export?i=${i}">&#8681;</a><button class="btn sm del">&times;</button>`;
     r.querySelector("a").onclick = e => e.stopPropagation();
-    const [play, edit, del] = r.querySelectorAll("button");
-    play.onclick = e => { e.stopPropagation(); playShow(i); };
+    const edit = r.querySelector(".ed"), del = r.querySelector(".del");
+    wirePlayBtns(r, "shw", i, playShow);
     edit.onclick = e => { e.stopPropagation(); editShow(i); };
     del.onclick = async e => {
       e.stopPropagation();
@@ -1348,7 +1471,7 @@ function renderShows() {
     sh = {i: -1, name: "", secs: 60, rand: false, trans: 1, fade: 10, items: []}; renderShows();
   });
 }
-async function playShow(i) { await dzFetch("/api/showdef/play?i=" + i); load(); }
+async function playShow(i) { await simStop(); await dzFetch("/api/showdef/play?i=" + i); load(); renderDesign(); }
 function editShow(i) {
   const s = dz.shows[i];
   sh = {i, name: s.name, secs: s.secs, rand: !!s.rand, trans: Math.min(2, Math.max(0, s.trans | 0)), fade: s.fade || 10, items: parseItems(s.items)};
@@ -1374,7 +1497,8 @@ function renderShowEditor() {
     <div class="mini"><button class="btn" id="hAllA">Alle animaties</button><button class="btn" id="hAllS">Alle scènes</button><button class="btn" id="hAllP">Alle demo's</button><button class="btn" id="hClr">Leegmaken</button></div>
   </div>
   <div class="mini"><button class="btn" id="hCancel">Annuleren</button><button class="btn" id="hSave">Opslaan</button>
-    <button class="btn" id="hPlay" style="background:#b22">Opslaan en afspelen</button></div>`;
+    ${simOK() ? `<button class="btn" id="hSim" style="background:#0f6f68" title="alleen op dit scherm">Opslaan en simuleren</button>` : ""}
+    ${simOther() ? "" : `<button class="btn" id="hPlay" style="background:#b22">Opslaan en ${simOK() ? "op RopeLight" : "afspelen"}</button>`}</div>`;
   $("hName").oninput = e => sh.name = e.target.value;
   $("hSecsBox").replaceWith(durField(sh.secs, {min: 5, onChange: v => { sh.secs = v; renderShowItems(); }}));
   $("hRand").onchange = e => sh.rand = e.target.checked;
@@ -1401,10 +1525,12 @@ function renderShowEditor() {
       trans: sh.trans, fade: sh.fade, items: itemsStr(sh.items)});
     const i = sh.i >= 0 ? sh.i : (r.shows || []).length - 1;
     sh = null; await loadDesign();
-    if (play && i >= 0) playShow(i);
+    if (play === "sim" && i >= 0) simPlay("shw", i);
+    else if (play && i >= 0) playShow(i);
   };
   $("hSave").onclick = () => save(false);
-  $("hPlay").onclick = () => save(true);
+  if ($("hSim")) $("hSim").onclick = () => save("sim");
+  if ($("hPlay")) $("hPlay").onclick = () => save("dev");
   renderShowItems();
 }
 // soort onderdeel en hoe lang het echt speelt
@@ -1447,8 +1573,9 @@ function renderSlots() {
   if (!box) return;
   const list = slotEdit || dz.slots.map(x => ({...x}));
   $("slotn").textContent = list.length ? `(${list.length} van ${SLOTS_MAX})` : "";
-  if ($("slotSched")) $("slotSched").innerHTML = $("schedOn") && $("schedOn").checked ? "Het tijdschema staat aan."
-    : '&#9888;&#65039; Tijdvakken werken alleen als het tijdschema aan staat (Instellingen &rarr; Klok &amp; schema &rarr; <i>Alleen aan tussen</i>).';
+  if ($("slotSched")) $("slotSched").innerHTML = (typeof st !== "undefined" && st && st.time_ok === false
+      ? "&#9888;&#65039; De klok is nog niet bekend (wifi nodig): tijdvakken starten zodra de tijd bekend is. "
+      : "") + ($("schedOn") && $("schedOn").checked ? "Buiten de aan-tijden van het tijdschema (Instellingen &rarr; Klok) blijven de leds uit." : "");
   box.innerHTML = "";
   const prs = dz.progs || [];
   if (!dz.shows.length && !prs.length) { box.innerHTML = '<p class="muted" style="font-size:13px">Maak eerst een show of demo (Maken &rarr; Shows of Demo\'s).</p>'; return; }

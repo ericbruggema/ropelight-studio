@@ -62,6 +62,7 @@ static String profileText() {
     s += sh.trans; s += '|'; s += sh.fade; s += '|'; s += showItemsText(sh); s += '\n';
   }
   if (numSlots) { s += "slots="; s += slotsText(); s += '\n'; }
+  if (startKey >= 0) { s += "startup="; s += startKey; s += '\n'; }   // bij opstarten (startup.h)
   s += paletteProfileText();
   s += progsProfileText();                               // demo's (prog_host.h)
   s += textsProfileText();                               // teksten voor de tekstscroller (text.h)
@@ -146,6 +147,7 @@ static String applyProfileText(const String &text) {
   cleanName(profName, sizeof(profName), name, "Profiel");
   haveMap = false; mapSource = "geen";
   numGroups = 0; numScenes = 0; curScene = -1; numShows = 0; numSlots = 0; activeSlot = -1;
+  startKey = -1;                                         // oude profielen zonder "startup=": testpatroon
   simMode = false;
   palettesReset();
   progsReset();
@@ -197,6 +199,7 @@ static String applyProfileText(const String &text) {
       showItemsFromText(sh, fieldN(l, 5));
       numShows++;
     } else if (line.startsWith("slots=")) slotsFromText(line.substring(6));
+    else if (line.startsWith("startup=")) { int v = line.substring(8).toInt(); startKey = startKeyValid(v) ? v : -1; }
     else if (progProfileLine(line)) {}
     else if (textProfileLine(line)) {}
     else paletteProfileLine(line);
@@ -400,7 +403,8 @@ static String designJson() {
     j += "{\"from\":\"" + hhmmText(slots[k].from) + "\",\"to\":\"" + hhmmText(slots[k].to) + "\",\"show\":" +
          (pr ? String(-1) + ",\"prog\":" + String(slots[k].show & ~SLOT_PROG) : String(slots[k].show)) + "}";
   }
-  j += "],\"palettes\":" + palettesJson();
+  j += "],\"startup\":" + String(startKey);               // bij opstarten (startup.h)
+  j += ",\"palettes\":" + palettesJson();
   j += ",\"progs\":" + progsJson();
   j += ",\"modes_off\":[";
   bool first = true;

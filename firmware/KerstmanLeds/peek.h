@@ -8,8 +8,8 @@
 //   showonderdeel of 0). Alleen aanwezig zolang er iets even speelt.
 //
 // Loopt er al iets "even", dan vervangt een nieuw verzoek alleen de inhoud en de tijd; waar we naar
-// terug gaan blijft hetzelfde. Gewoon iets kiezen (zonder peek), een tijdvak, het schema, uitzetten of
-// samen spelen als volger maakt het "even tonen" klaar zonder terug te zetten (zie setMode).
+// terug gaan blijft hetzelfde. Gewoon iets kiezen (zonder peek), een tijdvak, het schema of uitzetten
+// maakt het "even tonen" klaar zonder terug te zetten (zie setMode).
 //
 // Ingevoegd na preview.h (gebruikt setMode, de show-, scène- en demovariabelen en server).
 #pragma once
@@ -56,6 +56,7 @@ static const char *peekNameOf(uint8_t m, int8_t sh, int8_t sc, int8_t pr, bool n
   if (m == MODE_SCENE) return sc >= 0 && sc < numScenes ? scenes[sc].name : "scène";
   if (m == MODE_PROG) return now ? progName : (pr >= 0 && pr < numProgs ? progs[pr].name : "demo");
   if (m == MODE_OFF) return "uit";
+  if (m == MODE_TEST) return "testpatroon";
   return m < NUM_MODES ? MODE_NAMES[m] : "?";
 }
 static const char *peekWhat() { return peekNameOf(mode, curShow, curScene, -1, true); }

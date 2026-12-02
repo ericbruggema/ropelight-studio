@@ -293,6 +293,13 @@ def roles_present(p):
     return r
 
 
+def startup_removed(p, base, count, i):
+    """Bij opstarten (startup.h): onderdeel i van base..base+count-1 verwijderd -> weg of opschuiven."""
+    k = p.get("startup", -1)
+    if base <= k < base + count:
+        p["startup"] = -1 if k == base + i else (k - 1 if k > base + i else k)
+
+
 def design_json():
     p = State.p()
     rp = roles_present(p)
@@ -304,6 +311,7 @@ def design_json():
             "scenes": [dict(s) for s in p["scenes"]],
             "shows": [dict(s) for s in p.get("shows", [])],
             "slots": [dict(s) for s in p.get("slots", [])],
+            "startup": p.get("startup", -1),
             "palettes": palettes_json(p),
             "modes_off": [m for m in range(NUM_MODES) if (rp & MODE_NEEDS.get(m, 0)) != MODE_NEEDS.get(m, 0)],
             "heap_block": 110000 - p["leds"] * 20, "max_leds": MAX_LEDS}
@@ -323,6 +331,8 @@ def profile_text(i):
         s += f"show={sh['name']}|{sh['secs']}|{1 if sh['rand'] else 0}|{sh['trans']}|{sh['fade']}|{sh['items']}\n"
     if p.get("slots"):
         s += "slots=" + slots_text(p["slots"]) + "\n"
+    if p.get("startup", -1) >= 0:
+        s += f"startup={p['startup']}\n"
     for pl in p.get("palettes", empty_palettes()):
         s += f"palette={pl['name']}|{pl['colors']}\n"
     return s
@@ -364,6 +374,8 @@ def parse_profile(text):
                                "fade": clamp(to_int(f[4], 10), 1, 100), "items": f[5]})
         elif l.startswith("slots="):
             slots = l[6:]
+        elif l.startswith("startup="):
+            p["startup"] = to_int(l[8:], -1)
         elif l.startswith("palette=") and npal < 4:
             name, _, cols = l[8:].partition("|")
             try:
@@ -567,7 +579,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         SH, sc = p.get("shows", []), State.cur_scene
         sched = State.sched
         slot = -1
-        if sched["on"]:
+        # Tijdvakken werken zodra de klok bekend is (mock: altijd), ook zonder tijdschema;
+        # schema aan en buiten de tijden: alles uit, ook geen tijdvak
+        sleeping = sched["on"] and (sched["start"] == sched["end"] or not in_slot(MOCK_TIME, sched["start"], sched["end"]))
+        if not sleeping:
             slot = next((k for k, x in enumerate(p.get("slots", [])) if in_slot(MOCK_TIME, x["from"], x["to"])), -1)
         slot_show = p["slots"][slot]["show"] if slot >= 0 else State.cur_show
         show = SH[slot_show] if 0 <= slot_show < len(SH) else None
@@ -579,9 +594,12 @@ class H(http.server.SimpleHTTPRequestHandler):
                "show_pos": 0, "show_count": 0, "show_left_ms": -1, "show_item_ms": 0, "ny_active": False,
                "show": slot_show if show else -1, "show_name": show["name"] if show else "", "show_seq": "",
                "show_custom": False, "show_rand": bool(show and show["rand"]), "slot": slot,
-               "time": MOCK_TIME, "sleeping": False, "fav": -1,
+               "time": MOCK_TIME, "time_ok": True, "sleeping": sleeping, "fav": -1,
                "profile": p["name"], "roles": roles_present(p), "scene": sc,
-               "scene_name": p["scenes"][sc]["name"] if 0 <= sc < len(p["scenes"]) else ""}
+               "scene_name": p["scenes"][sc]["name"] if 0 <= sc < len(p["scenes"]) else "",
+               "startup": p.get("startup", -1)}
+        if mode == 254:                                 # testpatroon (/api/testpattern, bij opstarten)
+            out["mode_name"] = "testpatroon"
         out.update(preview=False, scene_pos=-1, scene_cycle_ms=0)
         if mode == MODE_SCENE and 0 <= sc < len(p["scenes"]) and p["scenes"][sc]["cycle"]:
             cyc = p["scenes"][sc]["cycle"] * 100
@@ -614,6 +632,18 @@ class H(http.server.SimpleHTTPRequestHandler):
         r, a = self._route(), self._args()
         with State.lock:
             if method == "GET" and r == "/api/design":
+                return design_json()
+            if method == "POST" and r == "/api/startup":   # bij opstarten: -1, 0..109, 140+ scène, 160+ demo, 180+ show
+                p = State.p()
+                k = to_int(a.get("key"), -2)
+                if k < -1 or k >= 188 or 110 <= k < 140 or 156 <= k < 160 or 172 <= k < 180:
+                    raise ApiError(400, "onbekende sleutel")
+                base = 180 if k >= 180 else 160 if k >= 160 else 140 if k >= 140 else 0
+                n = {140: len(p["scenes"]), 160: len(design_json().get("progs", [])), 180: len(p.get("shows", []))}
+                if base and k - base >= n[base]:
+                    raise ApiError(404, "bestaat niet in dit ontwerp")
+                p["startup"] = k
+                print("bij opstarten:", k)
                 return design_json()
             if method == "GET" and r == "/api/profiles":
                 return profiles_json()
@@ -771,6 +801,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if not 0 <= i < len(S):
                     raise ApiError(404, "bestaat niet")
                 del S[i]
+                startup_removed(p, 140, MAX_SCENES, i)
                 for sh in p.get("shows", []):
                     its = []
                     for part in filter(None, sh["items"].split(",")):
@@ -864,6 +895,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if not 0 <= i < len(SH):
                     raise ApiError(404, "bestaat niet")
                 del SH[i]
+                startup_removed(p, 180, MAX_SHOWS, i)
                 p["slots"] = [dict(x, show=x["show"] - (x["show"] > i)) for x in p.get("slots", []) if x["show"] != i]
                 if State.cur_show == i:
                     State.cur_show = 0 if SH else -1
@@ -1046,6 +1078,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._send(200, json.dumps(H.FAVS), "application/json")
         if self.path.startswith("/api/map/start"):
             return self._send(200, "{}", "application/json")
+        if self.path.startswith("/api/testpattern"):    # testpatroon (modus 254) tot er iets anders gekozen wordt
+            State.mode = 254
+            return self._send(200, "ok")
         if self.path.startswith("/api/mode"):
             if "m" in q:
                 State.mode = to_int(q["m"], State.mode)

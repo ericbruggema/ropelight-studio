@@ -181,7 +181,7 @@ static String backupText() {
   u8("mode"); u8("bright"); u16("speed"); u16("hue"); u16("show_s"); u16("sched_on"); u16("sched_off"); u16("maxma"); u16("psuw"); u8("volt"); u8("ledma");
   bo("sched"); bo("newyear"); bo("showrand"); bo("txlow");
   bo("dim"); u16("dimfrom"); u16("dimto"); u8("dimpct"); i32("lat"); i32("lon");     // klok-extra's (clock.h)
-  bo("sunon"); bo("sunoff"); i16("sunonofs"); i16("sunoffofs"); bo("wx"); bo("syncon"); u8("syncrole"); u8("syncgrp");
+  bo("sunon"); bo("sunoff"); i16("sunonofs"); i16("sunoffofs"); bo("wx");
   if (prefs.isKey("showmask")) o += "u64 showmask " + String((uint32_t)(showMask >> 32)) + ":" + String((uint32_t)showMask) + "\n";
   blob("map"); blob("showorder"); blob("txt");
   for (uint8_t m = 0; m < NUM_MODES; m++) blob(optKey(m).c_str());
@@ -201,6 +201,7 @@ static int restoreText(const String &body) {
     String type = line.substring(0, a), key = line.substring(a + 1, b), val = line.substring(b + 1);
     if (key == "ssid" || key == "pass" || key.length() > 15) continue;     // wifi blijft zoals het is
     if (key == "favs" || key == "favshow" || key == "favshow32") continue;  // favorieten bestaan niet meer
+    if (key == "syncon" || key == "syncrole" || key == "syncgrp") continue;  // samen spelen bestaat niet meer
     if (type == "u8") prefs.putUChar(key.c_str(), val.toInt());
     else if (type == "u16") prefs.putUShort(key.c_str(), val.toInt());
     else if (type == "u32") prefs.putULong(key.c_str(), strtoul(val.c_str(), NULL, 10));
@@ -258,10 +259,7 @@ static void setupDebugWeb() {
     server.send(200, "application/json", "{\"find_led\":" + String(dbgFindLed) + "}");
   });
   server.on("/api/testpattern", HTTP_POST, [] {
-    mode = MODE_OFF; strip.clear(); strip.setBrightness(255);
-    for (int i = 0; i < 30; i++) strip.setPixelColor(i, i < 10 ? strip.Color(255, 0, 0) : i < 20 ? strip.Color(0, 255, 0) : strip.Color(0, 0, 255));
-    doShow();
-    LOG("testpatroon: led 0-9 rood, 10-19 groen, 20-29 blauw\n");
+    setMode(MODE_TEST);                                 // blijft staan tot er iets anders gekozen wordt
     server.send(200, "text/plain", "ok");
   });
   server.on("/api/backup", HTTP_GET, [] {

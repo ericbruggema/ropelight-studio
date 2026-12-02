@@ -263,7 +263,7 @@ static String progPlay(int i, const String *code, const String &name, bool save)
   if (!ok) { free(p); return err; }
   if (mode != MODE_PROG) {                             // waar we na "stop" naar terug gaan
     progPrevMode = mode;
-    if (mode == 1 || mode >= NUM_MODES || (mode == MODE_SCENE && curScene == PREVIEW_SCENE)) progPrevMode = 6;
+    if (mode == 1 || (mode >= NUM_MODES && mode != MODE_TEST) || (mode == MODE_SCENE && curScene == PREVIEW_SCENE)) progPrevMode = 6;
   }
   memcpy(&progCur, p, sizeof(Program));
   free(p);
@@ -284,7 +284,7 @@ static String progPlay(int i, const String *code, const String &name, bool save)
 static void progStopRestore() {
   if (peekOn) { peekRestore("demo klaar"); return; }   // demo speelde "even": terug naar wat er was
   uint8_t m = progPrevMode;
-  if (m == MODE_PROG || !(m < NUM_MODES)) m = 6;
+  if (m == MODE_PROG || !(m < NUM_MODES || m == MODE_TEST)) m = 6;   // testpatroon: daar terug
   setMode(m, false);                                   // stopt de demo
   LOG("demo klaar: terug naar modus %u\n", m);
 }
@@ -514,6 +514,7 @@ static void progRemoved(uint8_t i) {
     slots[n++] = s;
   }
   numSlots = n;
+  startupItemRemoved(PROG_KEY, MAX_PROGS, i);          // "bij opstarten" (shows.h)
   if (progLastIdx == i) progLastIdx = -1; else if (progLastIdx > i) progLastIdx--;
   if (progRun && progIdx > i) progIdx--;
 }

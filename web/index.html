@@ -106,6 +106,8 @@ details summary{cursor:pointer;color:#999;font-size:13px;margin:8px 0}
 background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)}
 .card{background:#181818;border:1px solid #262626;border-radius:10px;padding:8px 10px;margin:10px 0}
 .card h3{margin:2px 0 6px}
+.pWork{background:#22191a;border-radius:6px}.pSub{margin:0 0 8px 14px;padding-left:8px;border-left:2px solid #3a1715}.pSub>.card{margin:6px 0}
+#pList .lrow .nm{cursor:pointer}
 details.card>summary.cardSum{list-style:none;color:inherit;font-size:inherit;margin:0;display:flex;align-items:center;gap:8px}
 details.card>summary.cardSum::-webkit-details-marker{display:none}
 details.card>summary.cardSum h3{margin:2px 0;flex:1}
@@ -218,7 +220,6 @@ small,.muted{color:#999}
     <h3>Kleur <small>(radar, bal, lijnen, kleurverf, ruitenwisser)</small></h3>
     <input type="range" min="0" max="65535" step="256" id="hue">
     <p class="muted" style="font-size:13px" id="lvSched"></p>
-    <p class="muted" style="font-size:13px" id="lvSync"></p>
   </section>
 
   <section class="tab" id="t-anim">
@@ -231,8 +232,12 @@ small,.muted{color:#999}
   </section>
 
   <section class="tab" id="t-set">
-    <div class="chips" id="setSeg"><button data-s="alg" class="sel">Algemeen</button><button data-s="klok">Klok &amp; schema</button><button data-s="weer">Weer &amp; locatie</button><button data-s="wifi">Wi-Fi</button><button data-s="samen">Samen spelen</button><button data-s="sys">Systeem</button></div>
+    <div class="chips" id="setSeg"><button data-s="alg" class="sel">Algemeen</button><button data-s="klok" title="Klok &amp; schema">Klok</button><button data-s="weer" title="Weer &amp; locatie">Weer</button><button data-s="wifi">Wi-Fi</button><button data-s="sys">Systeem</button><button data-s="stat" title="Meetwaarden en logboek">Statistieken</button></div>
     <div class="sub sel" id="s-alg">
+    <h3>Bij opstarten</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 4px">Wat RopeLight speelt na aanzetten. Niets gekozen: het testpatroon (rood, groen, blauw), zo zie je dat alle leds werken.</p>
+    <select id="startSel" style="width:100%;font-size:15px;padding:8px;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#eee"><option value="-1">Niets gekozen (testpatroon)</option></select>
+    <small class="muted" id="startInfo"></small>
     <h3>Animatiegroepen</h3>
     <p class="muted" style="font-size:13px;margin:0 0 4px">Groepen die uit staan verdwijnen uit Spelen en uit de show-editor.</p>
     <div class="pick" id="cats"></div>
@@ -267,13 +272,6 @@ small,.muted{color:#999}
     <h3>Weer</h3>
     <label class="sw"><input type="checkbox" id="wxOn"> Weer ophalen voor <code>%temp%</code> en <code>%weer%</code> <small id="wxNow"></small></label>
     <small class="muted">Elke 30 minuten bij open-meteo.com (gratis, zonder account), met je locatie afgerond op ~1 km.</small>
-    </div>
-    <div class="sub" id="s-samen">
-    <h3>Samen spelen <small id="syncNow"></small></h3>
-    <label class="sw"><input type="checkbox" id="syncOn"> Met andere RopeLights op dit netwerk</label>
-    <div class="row"><select id="syncRole"><option value="0">Leider: anderen volgen mij</option><option value="1">Volger: speel mee met de leider</option></select>
-      <select id="syncGrp"></select></div>
-    <small class="muted">De leider bepaalt wat er speelt, de volgers doen tegelijk mee (eigen helderheid). Kan een volger iets niet, of is de leider weg, dan speelt hij zijn eigen keuze.</small>
     </div>
     <div class="sub" id="s-wifi">
     <div class="card"><h3>Wifi</h3><p style="margin:2px 0 6px"><small id="st"></small></p>
@@ -330,19 +328,6 @@ small,.muted{color:#999}
       <p style="margin:2px 0 6px">Gemaakt door <b id="aboutName"></b>. <span id="aboutLinks"></span></p>
       <small id="aboutFw"></small>
     </div>
-    <div class="card"><h3>Live</h3>
-      <div class="spark">
-        <div><small><span>Wifi-signaal</span><span id="gRssi"></span></small><canvas id="cRssi" width="300" height="44"></canvas></div>
-        <div><small><span>Vrij geheugen</span><span id="gHeap"></span></small><canvas id="cHeap" width="300" height="44"></canvas></div>
-        <div><small><span>Beelden per seconde</span><span id="gFps"></span></small><canvas id="cFps" width="300" height="44"></canvas></div>
-        <div><small><span>Geschatte stroom</span><span id="gAmp"></span></small><canvas id="cAmp" width="300" height="44"></canvas></div>
-      </div>
-    </div>
-    <div id="dbgCards"></div>
-    <div class="card"><h3>Logboek <small><label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="logFollow" checked style="width:auto"> automatisch meescrollen</label></small></h3>
-      <div id="log"></div>
-      <div class="mini"><button class="btn" id="logClear">Scherm leegmaken</button></div>
-    </div>
     <div class="card"><h3>Led zoeken</h3>
       <label class="sw"><input type="checkbox" id="findTap"> Tik op het voorbeeld om de led op die plek te vinden</label>
       <div class="row"><input type="number" id="findNr" min="0" max="515" placeholder="led-nummer" style="width:130px">
@@ -356,14 +341,33 @@ small,.muted{color:#999}
       <small id="actInfo"></small>
     </div>
     </div>
+    <div class="sub" id="t-stats">
+    <div class="card"><h3>Live</h3>
+      <div class="spark">
+        <div><small><span>Wifi-signaal</span><span id="gRssi"></span></small><canvas id="cRssi" width="300" height="44"></canvas></div>
+        <div><small><span>Vrij geheugen</span><span id="gHeap"></span></small><canvas id="cHeap" width="300" height="44"></canvas></div>
+        <div><small><span>Beelden per seconde</span><span id="gFps"></span></small><canvas id="cFps" width="300" height="44"></canvas></div>
+        <div><small><span>Geschatte stroom</span><span id="gAmp"></span></small><canvas id="cAmp" width="300" height="44"></canvas></div>
+      </div>
+    </div>
+    <div id="dbgCards"></div>
+    <div class="card"><h3>Logboek <small><label style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="logFollow" checked style="width:auto"> automatisch meescrollen</label></small></h3>
+      <div id="log"></div>
+      <div class="mini"><button class="btn" id="logClear">Scherm leegmaken</button></div>
+    </div>
+    </div>
   </section>
 
   <section class="tab" id="t-design">
     <div class="pickRow"><span class="lbl">Werken in</span><select id="pickM" title="Ontwerp waarin je werkt"></select></div>
     <p class="pickNote" id="pickMNote"></p>
-    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="grp">Groepen</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button><button data-s="when">Wanneer</button></div>
+    <div class="seg" id="dSeg"><button data-s="prof" class="sel">Ontwerp</button><button data-s="scn">Sc&egrave;nes</button><button data-s="shw">Shows</button><button data-s="prg">Demo's</button><button data-s="when">Wanneer</button></div>
     <p class="kindLine"><b>Scène</b> = lagen tegelijk &middot; <b>Show</b> = na elkaar &middot; <b>Demo</b> = met regels &middot; <b>Wanneer</b> = op vaste tijden</p>
     <div id="d-prof"><div id="d-profMain"></div>
+      <div class="card" id="d-grpBox"><h3>Groepen</h3>
+        <p class="muted" style="font-size:13px;margin:2px 0 6px">De onderdelen van dit ontwerp, bv. de rand, het midden en de letters. Scènes, demo's en
+          sommige animaties gebruiken ze. Zet groepen onder een hoofdgroep (bv. Rand) om ze bij elkaar te houden.</p>
+        <div id="d-grp"></div></div>
       <div class="card"><h3>Posities scannen</h3>
         <p class="muted" style="font-size:13px;margin:2px 0 8px">Nodig als RopeLight verplaatst of anders gebogen is. Je filmt een knipperpatroon;
           daarna rekent je telefoon uit waar elke led zit.</p>
@@ -381,7 +385,7 @@ small,.muted{color:#999}
           <button class="btn" id="mEditDone" style="width:100%;margin-top:6px">Klaar</button>
         </div>
       </div></div>
-    <div id="d-grp" hidden></div><div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
+    <div id="d-scn" hidden></div><div id="d-shw" hidden></div><div id="d-prg" hidden></div>
     <div id="d-when" hidden>
       <p class="muted" style="font-size:13px;margin:4px 0 8px">Laat een show of demo vanzelf spelen op vaste tijden, bijvoorbeeld
         <i>17:00 tot 20:00 Avondshow</i>. Kies je zelf iets anders, dan blijft dat zo tot het tijdvak voorbij is.</p>
@@ -495,8 +499,9 @@ function setSub(k) {
   document.querySelectorAll("#setSeg button").forEach(b => b.classList.toggle("sel", b.dataset.s === k));
   const selB = document.querySelector("#setSeg button.sel");   // gekozen tab altijd in beeld schuiven
   if (selB) selB.scrollIntoView({block: "nearest", inline: "nearest"});
-  document.querySelectorAll("#t-set .sub").forEach(d => d.classList.toggle("sel", d.id === (k === "sys" ? "t-debug" : "s-" + k) && curTab === "t-set"));
+  document.querySelectorAll("#t-set .sub").forEach(d => d.classList.toggle("sel", d.id === (k === "sys" ? "t-debug" : k === "stat" ? "t-stats" : "s-" + k) && curTab === "t-set"));
   if (k === "klok" && curTab === "t-set" && typeof renderSlots === "function") renderSlots();
+  if (k === "alg" && curTab === "t-set") renderStartup();   // lijst bij opstarten: demo's/shows/scènes van nu
 }
 document.querySelectorAll("#setSeg button").forEach(b => b.onclick = () => { setSub(b.dataset.s); $("panel").scrollTop = 0; });
 // Muiswiel boven de tabs schuift ze opzij (op een pc zonder touchpad kan het anders niet)
@@ -545,6 +550,16 @@ async function syncView() {
   } catch (e) { console.error(e); }
   finally { syncing = null; done(); fillPickers(); if (curTab === "t-anim") showGroup(curGroup); }
 }
+
+// Bij Maken toont het voorbeeld normaal de echte RopeLight. Simuleer je daar iets (bv. een demo met ▶👁),
+// dan zet simShow() het voorbeeld even op de simulatie; simHide() zet het terug.
+window.simShow = async () => {
+  if (!SIM_OK() || SimUI.active()) return;
+  while (syncing) await syncing;
+  try { await SimUI.open(viewIdx < 0 ? profs.active : viewIdx, {stay: true}); } catch (e) { console.error(e); }
+  fillPickers();
+};
+window.simHide = async () => { if (curTab === "t-design" && viewIdx < 0) await syncView(); };
 
 // Een ontwerp bekijken vanuit de ontwerpenlijst (Simuleren) of de simulatie stoppen (-1)
 window.viewDesign = async i => {
@@ -688,7 +703,7 @@ renderChips();
 renderCats();
 
 // ---- opties van de gekozen animatie
-const modeName = m => { if (m === 22) return "Show"; if (m === 51) return "Sc\u00e8ne"; const x = groups.flatMap(g => g[1]).concat(ROLE_ANIMS).find(([k]) => k === m); return x ? x[1] : "animatie " + m; };
+const modeName = m => { if (m === 22) return "Show"; if (m === 51) return "Sc\u00e8ne"; if (m === 254) return "Testpatroon"; const x = groups.flatMap(g => g[1]).concat(ROLE_ANIMS).find(([k]) => k === m); return x ? x[1] : "animatie " + m; };
 async function renderOpts(m) {
   const box = $("opts"), defs = OPTS[m], tok = renderOpts.tok = (renderOpts.tok || 0) + 1;
   if (!defs) { box.innerHTML = ""; return; }
@@ -785,10 +800,9 @@ $("sp").onchange = () => post("/api/speed?s=" + $("sp").value);
 $("hue").onchange = () => post("/api/hue?h=" + $("hue").value);
 const sched = () => post("/api/schedule?" + new URLSearchParams({on: $("schedOn").checked ? 1 : 0,
   start: $("t1").value, end: $("t2").value, ny: $("ny").checked ? 1 : 0}));
-// zon, dimmen, locatie, weer, samen spelen (clock.h, sync.h)
+// zon, dimmen, locatie, weer (clock.h)
 const OFS = [-120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120];
 for (const id of ["sunOnOfs", "sunOffOfs"]) $(id).innerHTML = OFS.map(m => `<option value="${m}">${m ? (m > 0 ? "+" : "−") + Math.abs(m) + " min" : "precies"}</option>`).join("");
-$("syncGrp").innerHTML = [...Array(10)].map((_, k) => `<option value="${k}">groep ${k + 1}</option>`).join("");
 const sunPost = () => post("/api/sun?" + new URLSearchParams({on: $("sunOn").checked ? 1 : 0, on_ofs: $("sunOnOfs").value,
   off: $("sunOff").checked ? 1 : 0, off_ofs: $("sunOffOfs").value}));
 ["sunOn", "sunOnOfs", "sunOff", "sunOffOfs"].forEach(id => $(id).onchange = sunPost);
@@ -796,8 +810,6 @@ const dimPost = () => post("/api/dim?" + new URLSearchParams({on: $("dimOn").che
 ["dimOn", "dimFrom", "dimTo", "dimPct"].forEach(id => $(id).onchange = dimPost);
 $("dimPct").oninput = () => $("dimPctV").textContent = $("dimPct").value + "%";
 $("wxOn").onchange = () => post("/api/weather?on=" + ($("wxOn").checked ? 1 : 0));
-const syncPost = () => post("/api/sync?" + new URLSearchParams({on: $("syncOn").checked ? 1 : 0, role: $("syncRole").value, grp: $("syncGrp").value}));
-["syncOn", "syncRole", "syncGrp"].forEach(id => $(id).onchange = syncPost);
 $("locSave").onclick = async () => {
   const la = parseFloat($("locLat").value.replace(",", ".")), lo = parseFloat($("locLon").value.replace(",", "."));
   if (!isFinite(la) || !isFinite(lo)) { $("locMsg").textContent = "Vul breedte en lengte in, bv. 52.09 en 5.12."; return; }
@@ -836,7 +848,7 @@ async function load() {
   $("br").value = s.bright; $("sp").value = s.speed; $("spv").textContent = s.speed + "%";
   $("hue").value = s.hue;
   $("schedOn").checked = s.sched; $("t1").value = s.sched_on; $("t2").value = s.sched_off; $("ny").checked = s.newyear;
-  if (s.dim_on !== undefined) {                       // klok-extra's (clock.h) en samen spelen (sync.h)
+  if (s.dim_on !== undefined) {                       // klok-extra's (clock.h)
     const notFocus = id => document.activeElement !== $(id);
     $("sunOn").checked = s.sun_on; $("sunOff").checked = s.sun_off;
     if (notFocus("sunOnOfs")) $("sunOnOfs").value = s.sun_on_ofs;
@@ -853,15 +865,44 @@ async function load() {
     if (hasLoc && notFocus("locLat") && notFocus("locLon") && !$("locLat").value) { $("locLat").value = (+s.lat).toFixed(2); $("locLon").value = (+s.lon).toFixed(2); }
     $("wxOn").checked = s.wx_on; $("wxOn").disabled = !hasLoc && !s.wx_on;
     $("wxNow").textContent = s.wx_on ? (s.wx_temp !== "?" ? `nu ${s.wx_temp.replace("\u0082", "°")} ${s.wx}` : "(nog niet opgehaald)") : "";
-    $("syncOn").checked = s.sync_on;
-    if (notFocus("syncRole")) $("syncRole").value = s.sync_role;
-    if (notFocus("syncGrp")) $("syncGrp").value = s.sync_grp;
-    $("syncNow").textContent = !s.sync_on ? "" : s.sync_role === 0 ? `${s.sync_peers} volger${s.sync_peers === 1 ? "" : "s"}` : s.sync_follow ? `volgt ${s.sync_leader}` : "wacht op leider";
   }
   $("clock").textContent = s.time ? `Tijd op RopeLight: ${s.time}` : "Tijd nog onbekend (geen internet?)";
   $("st").textContent = `wifi: ${s.wifi} · ${s.ip} · ${s.leds} leds`;
   $("mapinfo").textContent = `Huidige posities: ${s.map}`;
+  if (curTab === "t-set" && curSub === "alg") renderStartup(s.startup);
 }
+// ---- Instellingen > Algemeen: bij opstarten (POST /api/startup?key=N, -1 = testpatroon; startup.h)
+// Sleutels: 160+ demo, 180+ show, 140+ scène, 0..109 animatie. De lijst komt van het actieve ontwerp
+// (/api/design) en wordt opnieuw gemaakt als je dit tabblad opent of als demo's/shows/scènes veranderen.
+let startSig = "";
+async function renderStartup(key) {
+  const sel = $("startSel");
+  if (document.activeElement === sel) return;
+  let d;
+  try { d = await (await fetch("/api/design")).json(); } catch (e) { return; }
+  if (key === undefined || key === null) key = d.startup ?? -1;
+  const off = new Set(d.modes_off || []), cur = +key;
+  const opt = (k, t) => `<option value="${k}">${t}</option>`;
+  const grp = (label, items) => items.length ? `<optgroup label="${escH(label)}">${items.join("")}</optgroup>` : "";
+  let h = opt(-1, "Niets gekozen (testpatroon)");
+  h += grp("Demo's", (d.progs || []).map((p, i) => opt(160 + i, escH(p.name))));
+  h += grp("Shows", (d.shows || []).map((x, i) => opt(180 + i, escH(x.name))));
+  h += grp("Scènes", (d.scenes || []).map((x, i) => opt(140 + i, escH(x.name))));
+  for (const [title, list] of groups) {             // dezelfde groepen als in Spelen (verborgen groepen niet, behalve de keuze)
+    const it = list.filter(([m]) => m !== 1 && !off.has(m) && (catOn(title) || m === cur)).map(([m, n]) => opt(m, n));
+    h += grp("Animaties: " + title, it);
+  }
+  h += grp("Animaties van dit ontwerp", ROLE_ANIMS.filter(([m]) => !off.has(m)).map(([m, n]) => opt(m, n)));
+  if (h !== startSig) { startSig = h; sel.innerHTML = h; }
+  sel.value = String(cur);
+  if (sel.value !== String(cur)) sel.value = "-1";    // bestaat niet (meer): RopeLight start dan ook met het testpatroon
+}
+$("startSel").onchange = async e => {
+  const k = e.target.value; e.target.blur();
+  const r = await fetch("/api/startup?key=" + k, {method: "POST"});
+  $("startInfo").textContent = r.ok ? (k === "-1" ? "Bewaard: na aanzetten het testpatroon." : "Bewaard: dit speelt na aanzetten.") : await r.text();
+  renderStartup();
+};
 async function wifi() {
   const q = new URLSearchParams({ssid: $("ssid").value, pass: $("pass").value});
   await fetch("/api/wifi?" + q, {method: "POST"}); $("st").textContent = "Opgeslagen, RopeLight herstart...";
@@ -1005,8 +1046,8 @@ function renderDebug(d) {
       ["Langste hapering", `<span class="${d.max_gap_ms > 500 ? "bad" : d.max_gap_ms > 150 ? "warn" : "ok"}">${d.max_gap_ms} ms</span>`],
       ["Geschatte stroom", `${d.amps} A (${(d.amps * 5).toFixed(1)} W bij 5 V); alles vol wit: ${d.amps_max} A`],
       ["Helderheid", Math.round(d.bright / 2.55) + "%"]]) +
-    card("Map", [["Bron", d.map], ["Voorwiel (x, y, straal)", d.wheel1.join(", ")], ["Achterwiel", d.wheel2.join(", ")],
-      ["Buik (x, y, bereik)", d.belly.join(", ")], ["Gezicht", d.face.join(", ")],
+    card("Map", [["Bron", d.map], ["Wiel 1 (x, y, straal)", d.wheel1.join(", ")], ["Wiel 2", d.wheel2.join(", ")],
+      ["Midden (x, y, bereik)", d.belly.join(", ")], ["Focus", d.face.join(", ")],
       ["Buren-netwerk", `gemiddeld ${d.nb_avg} buren per led${d.nb_lonely ? `, <span class="warn">${d.nb_lonely} leds zonder buren</span>` : ""}`]]) +
     card("Tijd", [["Tijd", d.time_ok ? d.time : '<span class="warn">nog niet gesynchroniseerd</span>'],
       ["Laatste synchronisatie", d.ntp_ago_s >= 0 ? dur(d.ntp_ago_s) + " geleden" : "-"], ["Tijdzone", d.tz],
@@ -1027,7 +1068,7 @@ async function pollLog() {
 }
 async function debugLoop() {
   while (true) {
-    if ($("t-debug").classList.contains("sel") && !document.hidden) {
+    if (($("t-debug").classList.contains("sel") || $("t-stats").classList.contains("sel")) && !document.hidden) {
       try { renderDebug(await (await fetch("/api/debug")).json()); await pollLog(); } catch (e) {}
     }
     await new Promise(r => setTimeout(r, 2000));
@@ -1042,7 +1083,7 @@ $("findGo").onclick = () => { if ($("findNr").value !== "") findLed(+$("findNr")
 $("findStop").onclick = async () => { await fetch("/api/findled?stop=1", {method: "POST"}); $("findInfo").textContent = "Gestopt; de vorige animatie loopt weer."; };
 $("logClear").onclick = () => { $("log").textContent = ""; };
 const act = async (u, msg) => { const r = await fetch(u, {method: "POST"}); $("actInfo").textContent = msg || await r.text(); };
-$("aTest").onclick = () => act("/api/testpattern", "Testpatroon: led 0-9 rood, 10-19 groen, 20-29 blauw.");
+$("aTest").onclick = () => act("/api/testpattern", "Testpatroon: rood, groen, blauw in blokjes van 10 over alle leds. Kies iets anders om te stoppen.");
 $("aGap").onclick = () => act("/api/debug/resetgap", "Langste hapering op 0 gezet.");
 $("aRestart").onclick = () => { if (confirm("RopeLight herstarten?")) act("/api/restart", "Herstarten... herlaad de pagina over 15 seconden."); };
 $("aRestore").onchange = async e => {
@@ -1264,7 +1305,6 @@ function renderLive() {
   $("lvNext").innerHTML = next;
   const sch = s.sched ? `Aan van ${s.sun_on && s.sunset ? "zonsondergang (" + s.sunset + ")" : s.sched_on} tot ${s.sun_off && s.sunrise ? "zonsopkomst (" + s.sunrise + ")" : s.sched_off}` : "Geen tijdschema: altijd aan";
   $("lvSched").textContent = sch + (s.dim_on ? ` · minder fel van ${s.dim_from} tot ${s.dim_to}` : "") + (s.time ? ` · tijd ${s.time}` : "");
-  $("lvSync").textContent = !s.sync_on ? "" : s.sync_role === 0 ? `Samen spelen: leider, ${s.sync_peers} volger${s.sync_peers === 1 ? "" : "s"}` : s.sync_follow ? `Samen spelen: volgt ${s.sync_leader}` : "Samen spelen: wacht op leider";
 }
 const peekStop = async () => { try { await realFetch("/api/peek/stop", {method: "POST"}); } catch (e) {} pollLive(true); load(); };
 $("peekStop").onclick = peekStop;
@@ -1297,6 +1337,7 @@ goTab("t-live");
 load(); loadProfs(); liveMiniLoop(); setInterval(load, 15000); loadMap().then(liveLoop); statusLoop();
 </script>
 <script src="design.js"></script>
+<script src="merge.js"></script>
 <script src="tools.js"></script><script src="blocks.js"></script><script src="help.js"></script>
 <script src="sim.js"></script><script src="simui.js"></script>
 </body></html>

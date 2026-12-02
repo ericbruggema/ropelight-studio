@@ -40,8 +40,8 @@ def write(name, fname, points, groups, scenes=()):
     pts = fit(points)
     lines = ["# KerstmanLeds profiel v1", f"name={name}", f"leds={len(pts)}", "pin=5", "sim=1",
              "map=" + "".join(f"{x:02x}{y:02x}" for x, y in pts)]
-    for gname, roles, color, idx in groups:
-        lines.append(f"group={gname}|{roles}|{color or '-'}|{ranges(idx)}")
+    for gname, roles, color, idx, *parent in groups:      # optioneel 5e veld: nummer van de hoofdgroep
+        lines.append(f"group={gname}|{roles}|{color or '-'}|{ranges(idx)}" + (f"|{parent[0]}" if parent else ""))
     for sc in scenes:
         lines.append(sc)
     os.makedirs(OUT, exist_ok=True)
@@ -136,3 +136,195 @@ for k, letter in enumerate("ERIC"):
 step.append("0,8,255,0,255,0,32,24,4,0,0,255,90,80,0,2,0,0,0,0,0,0")
 scenes = ["scene=Letters om de beurt|56|0|" + ";".join(step)]
 write("Tekst Eric", "tekst-eric.txt", path, groups, scenes)
+
+
+# ---------------------------------------------------------------- ROPELIGHT als lichtreclame (neon-letters)
+# Twee regels: ROPE boven, LIGHT eronder. Elke letter is een vlak (buitenrand + gaten) en krijgt twee
+# contouren: de BUITENKANT (de rand zelf) en de BINNENKANT (dezelfde rand een vaste afstand naar het
+# midden van de letterstreep geschoven). De streng loopt letter voor letter: eerst de buitencontour(en),
+# dan de binnencontour(en); van letter naar letter (en tussen de lussen) loopt gewoon draad, geen leds.
+RL_T = 18.0          # streepdikte (letterhoogte 100)
+RL_IN = 5.5          # binnencontour: zoveel naar binnen (~30 % van de streepdikte)
+RL_STEP = 7.4        # afstand tussen leds
+RL_GAP, RL_ROWGAP = 16.0, 30.0
+
+
+def rl_arc(cx, cy, rx, ry, a0, a1, n=None):
+    """Punten op een (ellips)boog, graden, y omlaag; inclusief begin en eind."""
+    n = n or max(2, round(abs(a1 - a0) / 5))
+    return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * k / n)),
+             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+def rl_letters():
+    """Per letter: (breedte, [ring, ...]); de eerste ring is de buitenrand, de rest zijn gaten."""
+    T = RL_T
+    bowl = 30.0                                                    # straal van de boog van P en R
+
+    def pr_hole():
+        return ([(T, T), (32, T)] + rl_arc(32, bowl, bowl - T, bowl - T, -90, 90)[1:-1] +
+                [(32, 2 * bowl - T), (T, 2 * bowl - T)])
+    # R: poot evenwijdig aan (32,60)->(64,100), onderkant 24 breed
+    lx = 64 - 24
+    ly = 100 - (lx - T) * 40 / 32
+    R = [(0, 100), (0, 0), (32, 0)] + rl_arc(32, bowl, bowl, bowl, -90, 90)[1:] + [(64, 100), (lx, 100), (T, ly), (T, 100)]
+    P = [(0, 100), (0, 0), (32, 0)] + rl_arc(32, bowl, bowl, bowl, -90, 90)[1:] + [(T, 2 * bowl), (T, 100)]
+    O = rl_arc(34, 50, 34, 50, 90, 450, 96)[:-1]
+    Oh = rl_arc(34, 50, 34 - T, 50 - T, 90, 450, 72)[:-1]
+    E = [(0, 0), (52, 0), (52, T), (T, T), (T, 50 - T / 2), (44, 50 - T / 2), (44, 50 + T / 2), (T, 50 + T / 2),
+         (T, 100 - T), (52, 100 - T), (52, 100), (0, 100)]
+    L = [(0, 0), (T, 0), (T, 100 - T), (48, 100 - T), (48, 100), (0, 100)]
+    I = [(0, 0), (T, 0), (T, 100), (0, 100)]
+    # G: boog van rechtsboven (-40 gr) linksom naar rechtsmidden, dan het dwarsstuk naar binnen
+    irx, iry = 34 - T, 50 - T
+    yb = 50 + T                                                    # onderkant dwarsstuk
+    ab = math.degrees(math.asin((yb - 50) / iry))                  # hoek op de binnenboog bij yb
+    G = (rl_arc(34, 50, 34, 50, -40, -360, 64) + [(36, 50), (36, yb)] +
+         rl_arc(34, 50, irx, iry, ab - 360, -40, 48))
+    H = [(0, 0), (T, 0), (T, 50 - T / 2), (64 - T, 50 - T / 2), (64 - T, 0), (64, 0), (64, 100), (64 - T, 100),
+         (64 - T, 50 + T / 2), (T, 50 + T / 2), (T, 100), (0, 100)]
+    Tt = [(0, 0), (60, 0), (60, T), (30 + T / 2, T), (30 + T / 2, 100), (30 - T / 2, 100), (30 - T / 2, T), (0, T)]
+    return {"R": (64, [R, pr_hole()]), "O": (68, [O, Oh]), "P": (62, [P, pr_hole()]), "E": (52, [E]),
+            "L": (48, [L]), "I": (T, [I]), "G": (68, [G]), "H": (64, [H]), "T": (60, [Tt])}
+
+
+def rl_area(ring):
+    return sum(ring[i][0] * ring[i - 1][1] - ring[i - 1][0] * ring[i][1] for i in range(len(ring))) / 2
+
+
+def rl_clean(ring):
+    out = []
+    for p in ring:
+        if not out or math.dist(p, out[-1]) > 1e-6:
+            out.append(p)
+    while len(out) > 1 and math.dist(out[0], out[-1]) < 1e-6:
+        out.pop()
+    return out
+
+
+def rl_offset(ring, d):
+    """Verschuiving (met verstek) van een gesloten ring: d > 0 = naar het binnenste van de ring."""
+    s = -1 if rl_area(ring) > 0 else 1
+    n, out = len(ring), []
+
+    def nrm(a, b):                            # normaal van a->b naar het binnenste
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        return (-dy / ln * s, dx / ln * s)
+    for i in range(n):
+        a, b, c = ring[i - 1], ring[i], ring[(i + 1) % n]
+        n1, n2 = nrm(a, b), nrm(b, c)
+        bx, by = n1[0] + n2[0], n1[1] + n2[1]
+        bl = math.hypot(bx, by)
+        bx, by = bx / bl, by / bl
+        k = d / max(0.3, bx * n1[0] + by * n1[1])
+        out.append((b[0] + bx * k, b[1] + by * k))
+    return out
+
+
+def rl_sample(ring, step):
+    """Gelijkmatig leds langs een gesloten ring; hoeken (bocht > 25 gr) krijgen altijd een led."""
+    n = len(ring)
+
+    def turn(i):
+        a, b, c = ring[i - 1], ring[i], ring[(i + 1) % n]
+        a1 = math.atan2(b[1] - a[1], b[0] - a[0])
+        a2 = math.atan2(c[1] - b[1], c[0] - b[0])
+        return abs((a2 - a1 + math.pi) % (2 * math.pi) - math.pi)
+    corners = [i for i in range(n) if turn(i) > math.radians(25)] or [0]
+    pts = []
+    for ci, c0 in enumerate(corners):
+        c1 = corners[(ci + 1) % len(corners)]
+        run, j = [ring[c0]], c0
+        while True:
+            j = (j + 1) % n
+            run.append(ring[j])
+            if j == c1:
+                break
+        seg = [math.dist(run[k], run[k + 1]) for k in range(len(run) - 1)]
+        total = sum(seg)
+        m = max(1, round(total / step))
+        for q in range(m):                     # begin van de run t/m net voor het volgende hoekpunt
+            t, k = total * q / m, 0
+            while k < len(seg) - 1 and t > seg[k]:
+                t -= seg[k]
+                k += 1
+            f = t / seg[k] if seg[k] else 0
+            pts.append((run[k][0] + (run[k + 1][0] - run[k][0]) * f, run[k][1] + (run[k + 1][1] - run[k][1]) * f))
+    out = []                                   # leds die te dicht op elkaar komen (korte stukjes) samenvoegen
+    for p in pts:
+        if not out or math.dist(p, out[-1]) >= step * 0.6:
+            out.append(p)
+    if len(out) > 2 and math.dist(out[0], out[-1]) < step * 0.6:
+        out.pop()
+    return out
+
+
+def rl_start(ring):
+    """Ring steeds dezelfde kant op laten lopen en laten beginnen linksonder."""
+    ring = rl_clean(ring)
+    if rl_area(ring) < 0:
+        ring = ring[::-1]
+    k = max(range(len(ring)), key=lambda i: ring[i][1] - ring[i][0] * 0.5)
+    return ring[k:] + ring[:k]
+
+
+rl_rows = ["ROPE", "LIGHT"]
+rl_font = rl_letters()
+rl_full = max(sum(rl_font[ch][0] for ch in w) + RL_GAP * (len(w) - 1) for w in rl_rows)
+rl_path, rl_letter, rl_side = [], [], []        # per led: letternummer en "out"/"in"
+li = 0
+for r, word in enumerate(rl_rows):
+    width = sum(rl_font[ch][0] for ch in word) + RL_GAP * (len(word) - 1)
+    x0, y0 = (rl_full - width) / 2, r * (100 + RL_ROWGAP)
+    for ch in word:
+        w, rings = rl_font[ch]
+        rings = [rl_clean([(x0 + x, y0 + y) for x, y in rg]) for rg in rings]
+        outer = [rl_start(rg) for rg in rings]
+        # binnenkant: buitenrand naar binnen, gaten naar buiten (steeds de letterstreep in)
+        inner = [rl_start(rl_offset(rg, RL_IN if k == 0 else -RL_IN)) for k, rg in enumerate(rings)]
+        for side, rl in (("out", outer), ("in", inner)):
+            for rg in rl:
+                pts = rl_sample(rg, RL_STEP)
+                rl_path.extend(pts)
+                rl_letter.extend([li] * len(pts))
+                rl_side.extend([side] * len(pts))
+        x0 += w + RL_GAP
+        li += 1
+
+
+def rl_idx(cond):
+    return [i for i in range(len(rl_path)) if cond(i)]
+
+
+rl_word = "".join(rl_rows)
+rl_colors = ["ff3020", "ff8a10", "ffd000", "60e020", "10d0a0", "10b0ff", "4060ff", "a040ff", "ff40c0"]
+rl_groups = [("Rope", "", None, rl_idx(lambda i: rl_letter[i] < 4)),          # hoofdgroepen: leds = hun letters
+             ("Light", "", None, rl_idx(lambda i: rl_letter[i] >= 4))]
+for k, ch in enumerate(rl_word):
+    rl_groups.append((f"Letter {ch}", "", rl_colors[k], rl_idx(lambda i, k=k: rl_letter[i] == k), 0 if k < 4 else 1))
+rl_groups.append(("Buitenkant", "", None, rl_idx(lambda i: rl_side[i] == "out")))
+rl_groups.append(("Binnenkant", "", None, rl_idx(lambda i: rl_side[i] == "in")))
+G_ROPE, G_LIGHT, G_OUT, G_IN = 0, 1, 11, 12
+
+
+def lay(*v):
+    return ",".join(str(x) for x in v + (0,) * (22 - len(v)))
+
+
+rl_scenes = [
+    # Neon: buitenkant rood die rustig ademt tussen zacht (vaste laag ~43 %) en fel (pulserende laag erbij);
+    # binnenkant plasma
+    "scene=Neon adem|0|0|" + ";".join([
+        lay(0, 0, G_OUT, 0, 110, 0, 0, 0, 0, 0, 0, 255),                # vaste kleur rood, zacht
+        lay(0, 1, G_OUT, 1, 145, 0, 0, 0, 0, 0, 0, 255, 25),            # pulseren rood, optellen, langzaam
+        lay(1, 41, G_IN, 0, 255),                                       # plasma (standaardopties)
+    ]),
+    # Eerst ROPE, dan LIGHT in de eigen letterkleuren; een wit looplicht over de buitenkant
+    "scene=Rope en Light|80|0|" + ";".join([
+        lay(0, 0, G_ROPE, 0, 255, 0, 0, 40, 5, 0, 0, 0, 0, 0, 0, 1),
+        lay(0, 0, G_LIGHT, 0, 255, 0, 40, 40, 5, 0, 0, 0, 0, 0, 0, 1),
+        lay(0, 2, G_OUT, 1, 255, 0, 0, 0, 0, 0, 0, 0, 120, 60, 0, 0),
+    ]),
+]
+write("RopeLight", "ropelight.txt", rl_path, rl_groups, rl_scenes)

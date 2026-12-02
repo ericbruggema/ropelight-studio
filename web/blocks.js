@@ -1170,7 +1170,8 @@
   async function simPlay(code, idx, name) {
     if (!hasSim()) return;
     try {
-      simStop();
+      simStop(true);
+      if (window.simShow) await window.simShow();     // bij Maken: voorbeeld op de simulatie zetten
       let byIdx = false;
       if (idx >= 0) {                                  // alleen als de simulatie dezelfde demo onder dit nummer heeft
         try { await window.Sim.play({prog: idx}); const st = window.Sim.status(); byIdx = st.prog === idx && st.prog_name === name; } catch (e) {}
@@ -1182,11 +1183,13 @@
       applyRun();
     } catch (e) { simRun = false; alert("Simulatie lukt niet: " + (e.message || e)); }
   }
-  function simStop() {
+  function simStop(keepView) {
     clearInterval(simTimer);
+    const was = simRun;
     if (simRun && window.Sim && typeof window.Sim.stop === "function") { try { window.Sim.stop(); } catch (e) {} }
     simRun = false; simSt = null;
     applyRun();
+    if (was && !keepView && window.simHide) window.simHide();   // bij Maken: terug naar de echte RopeLight
   }
 
   // ------------------------------------------------------------------ live oplichten

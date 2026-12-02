@@ -11,7 +11,7 @@ De webpagina heeft vier tabbladen:
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen: hier kies je wat er speelt |
 | **Maken** | **Ontwerp** (profielen, posities scannen, kaart aanpassen), **Groepen** (met plaatjes en hoofdgroepen), **Scènes** (lagen tegelijk, met paletten), **Shows** (na elkaar), **Demo's** (met regels) en **Wanneer** (tijdvakken) |
-| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema, helderheid volgens de klok, aan/uit op de zon, locatie, weer, samen spelen, oud en nieuw, live meekijken |
+| **Instellen** | helderheid, snelheid, accentkleur, animatiegroepen aan/uit, tijdschema, helderheid volgens de klok, aan/uit op de zon, locatie, weer, oud en nieuw, live meekijken |
 | **Systeem** | wifi, stroomlimiet, wachtwoord, back-up, firmware bijwerken en debug |
 
 **Scène of show?** Een **scène** is wat er *tegelijk* speelt: lagen over groepen, eventueel in
@@ -29,7 +29,20 @@ Een profiel bevat:
 - de **groepen** met hun kleuren en rollen (max 24),
 - de **scènes** (max 16) en de **eigen paletten** (max 4),
 - de **shows** (max 8, elk max 64 onderdelen) en de **tijdvakken** (max 6), zie [Shows](#4-shows),
-- de **teksten** voor de tekstscroller (max 8, elk max 120 bytes), zie [OPTIES.md](OPTIES.md).
+- de **teksten** voor de tekstscroller (max 8, elk max 120 bytes), zie [OPTIES.md](OPTIES.md),
+- wat er speelt **bij opstarten** (profielregel `startup=N`, zie hieronder).
+
+**Bij opstarten** (Instellingen &rarr; Algemeen): na aanzetten of een herstart speelt RopeLight het gekozen
+onderdeel van het actieve ontwerp, net alsof je het zelf kiest. Sleutel `N`: 0..109 animatie, 140+ scène,
+160+ demo, 180+ show (`startup.h`). Niets gekozen (geen `startup=`-regel, ook bij oude profielen en back-ups),
+of het onderdeel bestaat niet meer: het **testpatroon** (modus 254, niet in de animatielijst): blokjes van 10
+leds rood, groen, blauw over alle leds, met de gewone helderheid en stroomlimiet, elke ronde opnieuw getekend tot
+er iets anders gekozen wordt. Status: `mode`/`play` 254, `mode_name` `testpatroon`. *Even tonen* vanaf het
+testpatroon gaat daarna terug naar het testpatroon. Een scène, show of demo verwijderen werkt de sleutel bij
+(hogere nummers schuiven op, de verwijderde zelf wordt "niets"). Tijdvakken gaan voor (de eerste controle na het
+opstarten kiest het tijdvak) en het tijdschema blijft gelden. Vroeger kwam na een herstart de laatst gekozen
+modus terug (NVS `mode`, `showidx`, `scene`, `prog`); die worden nog wel bijgehouden, maar niet meer bij het
+opstarten gebruikt.
 
 Profielen staan als tekstbestand in het flashgeheugen (LittleFS): `/p0.txt` .. `/p7.txt`, dus
 **maximaal 8**. Wisselen gaat **zonder herstart**: de strip wordt omgezet naar het nieuwe aantal
@@ -107,6 +120,7 @@ Importeren*:
 | `raster-25x25.txt` | 625 | idem, met Bovenste/Onderste helft in plaats van rijen |
 | `raster-100x10.txt` | 1000 | idem, groepen per rij; het maximum aantal leds |
 | `tekst-eric.txt` | 192 | het woord ERIC als **één streng**; de stukjes tussen de letters zitten in de groep *Verbinding* met rol `uit`. Scène *Letters om de beurt* |
+| `ropelight.txt` | 913 | ROPE / LIGHT als neonletters: per letter eerst de **buitencontour**, dan een **binnencontour** (30 % van de streepdikte naar binnen); tussen de letters alleen draad, geen leds. Groepen per letter onder de hoofdgroepen *Rope* en *Light*, plus *Buitenkant* en *Binnenkant*. Scènes *Neon adem* (buitenkant rood ademend, binnenkant plasma) en *Rope en Light* |
 
 Ze worden gemaakt met `python tools/make_examples.py` (schrijft `examples/*.txt` opnieuw).
 
@@ -142,6 +156,7 @@ scene=<naam>|<cyclus>|<show>|<laag>;<laag>;...
 palette=<naam>|<rrggbb>,<rrggbb>,...
 show=<naam>|<sec per onderdeel>|<willekeurig 0/1>|<overgang 0/1/2>|<fadeduur>|<sleutel>:<sec>,...
 slots=<HH:MM>-<HH:MM>-<shownr of p<demonr>>;...
+startup=<sleutel>
 prog=<naam>|<tekst met ; in plaats van newlines>
 text=<k>|<tekst>
 ```
@@ -158,6 +173,7 @@ text=<k>|<tekst>
 | `palette=` | eigen palet: naam · 2..8 kleuren. Altijd 4 regels op volgorde: de eerste is palet 8, de laatste palet 11. Een leeg vak is `palette=\|` |
 | `show=` | één regel per show (max 8): naam · standaard seconden per onderdeel · willekeurige volgorde · overgang `0` hard, `1` via zwart, `2` mengen · fadeduur in tienden van seconden · onderdelen als `sleutel:sec` (sec `0` = standaardduur), zie [Shows](#4-shows) |
 | `slots=` | tijdvakken (max 6): `van-tot-shownr`, gescheiden door `;`, bv. `17:00-20:00-0;20:00-23:00-1`; `p3` in plaats van een shownummer = demo 3 |
+| `startup=` | bij opstarten: sleutel 0..109 animatie, 140+ scène, 160+ demo, 180+ show. Ontbreekt (of ongeldig) = niets gekozen: het testpatroon |
 | `prog=` | demo (max 12): naam · tekst, zie [Demo's](#4b-demos) |
 | `text=` | tekst voor de tekstscroller: nummer `0..7` (Tekst 1..8) · tekst, max 120 bytes. Alleen niet-lege teksten. Geen regel voor tekst 1 = de oude ene tekst uit NVS (`txt`) |
 
@@ -305,8 +321,8 @@ zonder nieuw verzoek, en als iemand intussen iets anders kiest.
 **Ongedaan maken:** de knop &#8630; (met het aantal stappen) of **Ctrl+Z** zet de vorige
 toestand terug, tot 60 stappen. Snel achter elkaar typen in hetzelfde veld telt als één stap.
 
-**Opslaan** bewaart de scène, **Opslaan en afspelen** speelt hem daarna meteen (modus 51); de
-laatst gespeelde scène blijft bewaard na een herstart. Een scène zet je in een show bij
+**Opslaan** bewaart de scène, **Opslaan en afspelen** speelt hem daarna meteen (modus 51); wil je
+hem na aanzetten zien, kies hem dan bij *Bij opstarten*. Een scène zet je in een show bij
 **Maken → Shows**.
 
 **Opslag:** het bestandsformaat is niet veranderd. Lagen van *Altijd aan* krijgen duur 0;
@@ -482,11 +498,14 @@ oude vlag *in de show*, en de oude eigen volgorde, willekeurig en seconden.
 ### Tijdvakken
 
 Bij **Maken → Wanneer** koppel je tijdvakken aan een show of demo (max 6), bv. 17:00–20:00 show 0.
-Tijdvakken werken **alleen als het tijdschema aan staat** (buiten "aan tussen" is alles uit).
+Tijdvakken werken **zodra de klok bekend is** (tijd via internet), ook als het tijdschema uit staat; er hoeft
+niets bij Instellingen aan. Zolang de klok nog niet bekend is (`"time_ok":false` in `/api/status`) start er geen
+tijdvak; dat gebeurt vanzelf zodra de tijd binnen is. Staat het tijdschema ("Alleen aan tussen", Instellingen →
+Klok) wel aan, dan is buiten die tijden alles uit, ook tijdens een tijdvak: uit wint.
 
 - Tijdens een tijdvak speelt automatisch die show.
 - Kies je tijdens een tijdvak zelf iets, dan blijft dat zo tot het tijdvak voorbij is.
-- Na het tijdvak komt de vorige keuze terug.
+- Na het tijdvak komt de vorige keuze terug (ook het testpatroon of onderdeel van "Bij opstarten").
 
 **Doorspelen:** een show begint alleen opnieuw bij onderdeel 1 als je zelf iets kiest. Wordt het
 tijdschema wakker, stopt het knipperen van een groep (highlight), verandert de vorm of sla je een
@@ -565,7 +584,7 @@ verplaats je scènes of groepen, kijk dan je demo's na: de nummers in de tekst s
 - Een `show` in een demo die zelf in een show speelt wordt overgeslagen; een show als basis van een
   demo slaat demo-onderdelen over.
 - Per beeld doet elke draad hooguit 64 stappen: een `forever` zonder wachten loopt de kerstman
-  niet vast. Na een herstart begint de laatst gekozen (opgeslagen) demo opnieuw.
+  niet vast. Na een herstart speelt wat bij *Bij opstarten* gekozen is (zie [Profielen](#1-profielen)).
 
 ### Opslag, shows en tijdvakken
 
@@ -663,24 +682,6 @@ haperen. Lukt het niet, dan na 5 minuten opnieuw.
 - In de tekstscroller: `%temp%` (bv. `8°`) en `%weer%`: zonnig, half bewolkt, bewolkt, mist,
   motregen, regen, sneeuw, buien, sneeuwbuien of onweer.
 - Weer uit, geen locatie, of langer dan 3 uur geen antwoord: `?`.
-
-## 4d. Samen spelen
-
-Meerdere RopeLights op hetzelfde netwerk spelen synchroon (`sync.h`). Bij **Instellen &rarr; Samen
-spelen**: aan/uit, rol **leider** of **volger**, en een **groep** 1..10. Alleen RopeLights in
-dezelfde groep horen bij elkaar.
-
-- De **leider** stuurt twee keer per seconde een UDP-broadcast (poort **4210**): wat hij speelt
-  (animatienummer, of de naam van de scène), de animatietijd, de snelheid en de opties.
-- Een **volger** speelt hetzelfde op dezelfde tijd, met zijn **eigen helderheid**. Loopt de tijd uit
-  de pas, dan stuurt hij zacht bij (meer dan 0,4 s: meteen).
-- Kan een volger het niet spelen (een rol ontbreekt, geen scène met die naam), dan speelt hij zijn
-  eigen keuze. Hoort hij de leider 3 s niet, dan ook.
-- Volgers groeten elke 2 s; zo toont de leider hoeveel volgers er zijn.
-- Speelt de leider een show of demo, dan volgen de volgers het onderdeel dat nu speelt.
-- Willekeurige dingen (sneeuw, vuurwerk) zijn niet precies gelijk; vaste patronen (regenboog,
-  golven, vegen, tekst) wel.
-- NVS: `syncon`, `syncrole` (0 leider, 1 volger), `syncgrp` (0..9).
 
 ## 5. De kerstman als profiel 0
 
@@ -787,6 +788,8 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `GET /api/showdef/export?i=` | show als tekst: `groupnames=`, de gebruikte scènes en demo's en de `show=`-regel (zonder favorieten) |
 | `POST /api/showdef/import` | body = geëxporteerde show; scènes en show komen erbij, sleutels opnieuw genummerd |
 | `POST /api/slots?slots=` | tijdvakken opslaan, bv. `17:00-20:00-0;20:00-23:00-p1` (max 6; leeg = geen; `p1` = demo 1) |
+| `POST /api/startup?key=N` | bij opstarten: `-1` = niets (testpatroon), 0..109 animatie, 140+ scène, 160+ demo, 180+ show. 400 bij een sleutel buiten die gebieden, 404 als het onderdeel niet bestaat (of de animatie niet op dit ontwerp kan). Staat ook als `startup` in `GET /api/design` en `/api/status` |
+| `POST /api/testpattern` | testpatroon (modus 254) over alle leds tot er iets anders gekozen wordt. Antwoord `ok` |
 | `.. /api/prog ..` | demo's opslaan, afspelen, delen: zie [Demo's](#4b-demos); ook `POST /api/profile/save?i=N` |
 | `POST /api/map/transform?op=flipx\|flipy\|rot90\|rot270` | kaart spiegelen of een kwartslag draaien en opslaan |
 | `POST /api/map/led?i=&x=&y=` | één led verplaatsen (x, y 0..255); opgeslagen na 1,5 s zonder nieuwe verplaatsing. Antwoord `ok` |
@@ -798,13 +801,12 @@ status 400/404/500. Wat het actieve profiel verandert wordt meteen opgeslagen. S
 | `POST /api/sun?on=&on_ofs=&off=&off_ofs=` | aan bij zonsondergang / uit bij zonsopkomst: `on`/`off` 0/1, verschuivingen -120..120 min; geeft de status |
 | `POST /api/location?lat=&lon=` | locatie in graden (breedte -90..90, lengte -180..180, anders 400); geeft de status |
 | `POST /api/weather?on=` | weer ophalen aan (1) of uit (0); geeft de status |
-| `POST /api/sync?on=&role=&grp=` | samen spelen: `on` 0/1, `role` 0 leider / 1 volger, `grp` 0..9 (groep 1..10); geeft de status |
 | `GET /api/backup/full` | volledige back-up als tekst (zie [Veiligheid](#veiligheid)) |
 | `POST /api/backup/full` | body = volledige back-up (`text/plain`): alles terugzetten en het opgeslagen profiel activeren. Antwoord `ok` |
 | `POST /api/password?new=` | webwachtwoord instellen (max 32 gewone tekens); leeg = uit. Antwoord `ok` |
 
 Antwoord van de groep-, scène-, palet- en show-aanroepen, van `/api/scene/import`,
-`/api/showdef/import`, `/api/map/transform`, `/api/slots` en `/api/profile/edit`: dezelfde JSON als
+`/api/showdef/import`, `/api/map/transform`, `/api/slots`, `/api/startup` en `/api/profile/edit`: dezelfde JSON als
 `GET /api/design`.
 
 `GET /api/status` geeft daarnaast `profile`, `sim`, `roles`, `scene` en `scene_name`;
@@ -813,12 +815,11 @@ Antwoord van de groep-, scène-, palet- en show-aanroepen, van `/api/scene/impor
 `cat_off` (verborgen animatiegroepen). Voor de show: `show` (gekozen show, -1 = geen),
 `show_name`, `show_item_ms` (duur van het huidige onderdeel, voor de voortgangsbalk),
 `show_left_ms`, `show_seq` (de speelbare sleutels van de gekozen show), `show_pos`,
-`show_count`, `show_rand` en `slot` (actief tijdvak, -1 = geen). Voor demo's: `prog`, `prog_name`, `prog_at` en `prog_info` (zie [Demo's](#4b-demos)).
+`show_count`, `show_rand` en `slot` (actief tijdvak, -1 = geen). `time_ok`: de klok is bekend (NTP); pas dan
+starten tijdvakken (`time` is dan `HH:MM`, anders leeg). Voor demo's: `prog`, `prog_name`, `prog_at` en `prog_info` (zie [Demo's](#4b-demos)).
 Klok, zon en weer ([4c](#4c-klok-zon-en-weer)): `dim_on`, `dim_from`, `dim_to`, `dim_pct`, `dim_now` (huidige
 dimstand in %), `lat`, `lon`, `sunrise`, `sunset` (`HH:MM`, leeg = onbekend), `sun_on`, `sun_on_ofs`, `sun_off`,
-`sun_off_ofs`, `wx_on`, `wx` en `wx_temp` (`?` = onbekend). Samen spelen ([4d](#4d-samen-spelen)): `sync_on`,
-`sync_role` (0 leider, 1 volger), `sync_grp` (0..9), `sync_peers` (aantal volgers, bij de leider),
-`sync_follow` (volger speelt nu mee) en `sync_leader` (naam van het ontwerp van de leider). `show_s`, `show_list` en
+`sun_off_ofs`, `wx_on`, `wx` en `wx_temp` (`?` = onbekend). `show_s`, `show_list` en
 `show_custom` bestaan nog maar worden niet meer gebruikt.
 
 **Firmware bijwerken:** `POST /api/update` (multipart, veld `firmware`), ook vanuit
@@ -833,7 +834,7 @@ ze niet meer. Favorieten (`/api/fav*`) zijn verwijderd; showsleutels 100..139 va
 - **Opslaan** gaat via een tijdelijk bestand (`/pN.txt.tmp`) dat pas daarna het echte bestand vervangt. Valt de stroom weg tijdens het schrijven, dan blijft de vorige versie staan.
 - **Flashgeheugen formatteren** gebeurt alleen bij de allereerste start. Daarna wordt een beschadigd bestandssysteem nooit automatisch gewist.
 - **Nood-modus:** loopt de ESP twee keer achter elkaar vast vlak na het opstarten, dan laadt hij het profiel niet. Hetzelfde gebeurt als het profiel niet te laden is. Hij draait dan de kerstman alleen in het geheugen, zodat wifi en updaten blijven werken. In die modus wordt niets opgeslagen, dus je bestaande profielen blijven onaangeroerd. Na 30 seconden goed draaien gaat de teller weer op 0.
-- **Volledige back-up** (Systeem → Back-up → *Volledige back-up downloaden*): één tekstbestand met de instellingen (zoals `/api/backup`, zonder wifi; ook dimmen, locatie, zon, weer en samen spelen), het actieve profielnummer en alle profielbestanden, elk na een kopregel `### profiel N`. *Terugzetten* controleert eerst alles; klopt er iets niet, dan verandert er niets. Daarna worden de profielen uit de back-up geschreven (andere profielen blijven staan), de instellingen teruggezet (wifi en het webwachtwoord blijven zoals ze zijn) en het opgeslagen profiel geactiveerd. *Alleen instellingen* is de oude back-up zonder profielen.
+- **Volledige back-up** (Systeem → Back-up → *Volledige back-up downloaden*): één tekstbestand met de instellingen (zoals `/api/backup`, zonder wifi; ook dimmen, locatie, zon en weer), het actieve profielnummer en alle profielbestanden, elk na een kopregel `### profiel N`. *Terugzetten* controleert eerst alles; klopt er iets niet, dan verandert er niets. Daarna worden de profielen uit de back-up geschreven (andere profielen blijven staan), de instellingen teruggezet (wifi en het webwachtwoord blijven zoals ze zijn) en het opgeslagen profiel geactiveerd. *Alleen instellingen* is de oude back-up zonder profielen.
 - **Wachtwoord** (Systeem → Wachtwoord): staat het aan (NVS `webpass`, max 32 gewone tekens), dan vraagt elk verzoek, ook `/api/update`, om HTTP Basic-auth met gebruiker **`kerstman`**. Uitzondering: wie via de eigen setup-hotspot binnenkomt kan de wifi-wizard blijven gebruiken. Instellen of wijzigen kan alleen als je al ingelogd bent. Vergeten? Typ op serial **`wachtwoord wissen`**.
 
 > **Rol-animaties.** Zwaaien, Wielen, Fietsen en Ho-ho-ho staan niet in de algemene lijst bij Spelen en mogen niet als onderdeel in een show (ook niet als favoriet). Je gebruikt ze als laag in een scène (kopje "Rol-animaties" in de scène-editor); ze werken op de groepen met de rol zwaai, wiel, trap of puls.

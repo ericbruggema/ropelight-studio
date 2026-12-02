@@ -12,6 +12,7 @@
 //   sim_request(methode, url, body, n, formulier) -> HTTP-code; antwoord via sim_resp_*
 //   sim_frame(ms)                        tijd vooruit + één ronde van loop(); geeft rgb (leds*3)
 //   sim_profile_text()                   het (bewerkte) ontwerp als profieltekst (lengte: sim_text_len)
+//   sim_boot()                           herstart: bij opstarten (startup.h) of het testpatroon
 #include "KerstmanLeds.ino"
 
 // ---------------------------------------------------------------- globale vervangers
@@ -87,9 +88,18 @@ SIM_EXPORT int sim_open(const char *text, int n, const char *backup, int bn) {
   f.close();
   g_text = activateProfile(0);
   if (g_text.length()) return 1;
-  setMode(6, false);                   // eerst de kleuren van het ontwerp
+  if (!startupPlay()) setMode(6, false);   // "bij opstarten" van het ontwerp, anders de kleuren (geen testpatroon)
   g_text = "";
   return 0;
+}
+
+// "Herstart" van het geopende ontwerp: wat setup() aan het eind doet (startup.h). Niets gekozen of het
+// onderdeel bestaat niet meer: het testpatroon. (De simulatie volgt geen tijdvakken.)
+SIM_EXPORT void sim_boot() {
+  sim_init(0);
+  peekOn = false; activeSlot = -1; previewOn = false; dbgFindLed = -1;
+  xfStop(); showFadeMul = 255;
+  startupBoot();
 }
 
 // Antwoord van het laatste verzoek

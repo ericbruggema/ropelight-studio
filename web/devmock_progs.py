@@ -233,6 +233,8 @@ def handle(dev, handler, method, path, params, text):
                     continue
                 sl.append(dict(x, prog=pr - 1) if pr > i else x)
             p["slots"] = sl
+            if hasattr(dev, "startup_removed"):
+                dev.startup_removed(p, PROG_KEY, 12, i)    # bij opstarten: demo weg of opschuiven
         r = dev._PROGRUN[0]
         if r and r["i"] == i:
             dev._PROGRUN[0] = None

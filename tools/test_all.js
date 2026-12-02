@@ -1,7 +1,7 @@
 // Alle tests van RopeLight Studio in één keer, op de WebAssembly-simulatie van de firmware (web/sim.wasm).
 //
 //   node tools/test_all.js            alles
-//   node tools/test_all.js anims text alleen deze onderdelen (anims, demos, shows, scenes, text, parser, peek)
+//   node tools/test_all.js anims text alleen deze onderdelen (anims, demos, shows, scenes, text, parser, peek, ..., slots)
 //
 // Geen npm-pakketten nodig. Elke test print PASS/FAIL met een reden; aan het eind een samenvatting.
 // Exitcode 1 als er iets faalt (zo ziet de GitHub-workflow .github/workflows/test.yml het ook).
@@ -18,6 +18,9 @@ const SUITES = {
   peek: require("./test/peek"),
   showshare: require("./test/showshare"),
   groups: require("./test/groups"),
+  startup: require("./test/startup"),
+  slots: require("./test/slots"),
+  merge: require("./test/merge"),
 };
 
 (async () => {

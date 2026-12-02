@@ -15,7 +15,7 @@
 (function () {
   const enc = new TextEncoder(), dec = new TextDecoder();
   let ex = null, loading = null;
-  const S = {loaded: false, opened: false, leds: 0, timeOffsetMs: 0, console: false};
+  const S = {loaded: false, opened: false, leds: 0, timeOffsetMs: 0, noClock: false, console: false};   // noClock: klok (NTP) nog niet bekend
 
   const mem = () => new Uint8Array(ex.memory.buffer);
   function put(s) {
@@ -35,6 +35,7 @@
     env: {
       js_console(p, n) { if (S.console) console.debug("[sim] " + cstr(p, n).replace(/\n$/, "")); },
       js_localtime(p) {
+        if (S.noClock) return 0;
         const d = new Date(Date.now() + S.timeOffsetMs), v = new Int32Array(ex.memory.buffer, p, 8);
         const start = new Date(d.getFullYear(), 0, 1);
         v[0] = d.getFullYear() - 1900; v[1] = d.getMonth(); v[2] = d.getDate(); v[3] = d.getHours();
@@ -181,6 +182,9 @@
     return mem().slice(p, p + S.leds * 3);
   };
   S.profileText = () => { const n = ex.sim_profile_text(); return cstr(ex.sim_text(), n); };
+  // "Herstart": wat de firmware aan het eind van setup() doet (bij opstarten: gekozen onderdeel of testpatroon).
+  // false als deze sim.wasm dat nog niet kent.
+  S.boot = () => { if (!ex.sim_boot) return false; ex.sim_boot(); return true; };
   S.setConsole = on => { S.console = !!on; if (ex) ex.sim_console(on ? 1 : 0); };
 
   (typeof window !== "undefined" ? window : globalThis).Sim = S;

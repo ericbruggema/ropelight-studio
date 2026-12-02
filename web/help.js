@@ -42,30 +42,30 @@
     "Helderheid": ["<p>Hoe fel alle leds samen branden, van heel zwak tot vol. Geldt voor alles: animaties, scènes en shows.</p><p>Tip: binnen is 30–50% vaak genoeg en het spaart stroom. Zie ook <b>Stroom en voeding</b> bij Systeem.</p>", "instellen"],
     "Snelheid": ["<p>Maakt alle animaties sneller of langzamer (25–400%). 100% is het normale tempo.</p><p>Veel animaties hebben daarnaast een eigen snelheid bij hun opties; die vermenigvuldigen met elkaar.</p>", "instellen"],
     "Kleur": ["<p>De <b>accentkleur</b>. Animaties die een kleuroptie 'accent' hebben (radar, stuiterbal, lijnen, kleurverf, ruitenwisser en veel nieuwe) gebruiken deze kleur.</p>", "instellen"],
+    "Bij opstarten": ["<p>Kies wat RopeLight speelt als hij aangaat of herstart: een demo, show, scène of animatie van het actieve ontwerp.</p><p><b>Niets gekozen</b> geeft het testpatroon: blokjes rood, groen en blauw over alle leds, zo zie je meteen of elke led werkt. Het blijft staan tot je iets anders kiest. Tijdvakken en het tijdschema gaan wel voor.</p>", "instellen"],
     "Animatiegroepen": ["<p>Zet hele groepen animaties aan of uit. Een groep die uit staat verdwijnt als knop bij <b>Spelen</b> en uit de keuzelijst van de show-editor.</p><p>Handig als je alleen de animaties wilt zien die bij dit ontwerp passen. De keuze staat op RopeLight zelf, dus elke telefoon ziet hetzelfde.</p>", "instellen"],
     "Tijdschema": ["<p>Met <b>Alleen aan tussen</b> gaan de leds buiten die tijden uit. De tijd komt via internet (NTP), dus wifi is nodig.</p><p>Over middernacht kan ook: bijvoorbeeld 16:00 tot 01:00. Met <b>Aan/uit op de zon</b> gaan ze aan bij zonsondergang en/of uit bij zonsopkomst.</p>", "tijd"],
-    "Tijdvakken": ["<p>Laat op vaste tijden vanzelf een show of demo spelen, bijvoorbeeld 's avonds een rustige show en in de ochtend een demo. Maximaal 6 tijdvakken. Je stelt ze in bij <b>Maken &rarr; Wanneer</b>.</p><p>Werkt alleen als het tijdschema aan staat. Kies je tijdens een tijdvak zelf iets anders, dan blijft jouw keuze staan tot het tijdvak voorbij is.</p>", "tijd"],
+    "Tijdvakken": ["<p>Laat op vaste tijden vanzelf een show of demo spelen, bijvoorbeeld 's avonds een rustige show en in de ochtend een demo. Maximaal 6 tijdvakken. Je stelt ze in bij <b>Maken &rarr; Wanneer</b>.</p><p>Werkt zodra de klok bekend is (via wifi), ook zonder tijdschema. Staat het tijdschema aan, dan blijven de leds buiten de aan-tijden uit. Kies je tijdens een tijdvak zelf iets anders, dan blijft jouw keuze staan tot het tijdvak voorbij is.</p>", "tijd"],
     "Voorbeeld": ["<p><b>Live meekijken</b> tekent bovenaan na wat de leds doen (ongeveer 10 keer per seconde). Uitzetten scheelt wat werk voor RopeLight en je telefoon.</p><p>Hetzelfde doet de knop <b>Live uit</b> in het voorbeeld zelf.</p>", "spelen"],
     "Helderheid volgens de klok": ["<p>Tussen twee tijden brandt RopeLight zachter, bijvoorbeeld van 23:00 tot 07:00 op 40%. Over middernacht mag.</p><p>Het gaat zacht, in ongeveer 2 minuten. Alleen de echte leds worden gedimd, het voorbeeld niet. Werkt als de tijd bekend is (wifi).</p>", "klok"],
     "Locatie": ["<p>Waar RopeLight staat, als breedte en lengte. Nodig voor <b>Aan/uit op de zon</b> en het <b>Weer</b>.</p><p><b>Zoek plaats</b> zoekt een plaatsnaam op bij Open-Meteo, vanuit je browser. De locatie wordt op RopeLight bewaard.</p>", "klok"],
     "Aan/uit op de zon": ["<p>Werkt met het tijdschema. <b>Aan bij zonsondergang</b> en <b>uit bij zonsopkomst</b> vervangen de vaste tijden; elk met een verschuiving van -120 tot 120 minuten, bv. 30 minuten na zonsondergang.</p><p>RopeLight rekent de zon zelf uit, zonder internetdienst. Een locatie is nodig.</p>", "klok"],
     "Weer": ["<p>Standaard uit. Aan: elke 30 minuten haalt RopeLight de temperatuur en het weer bij Open-Meteo (gratis, geen account). Voor de tekstscroller: <code>%temp%</code> en <code>%weer%</code>.</p><p>Alleen de locatie gaat mee, afgerond op ongeveer 1 km.</p>", "klok"],
-    "Samen spelen": ["<p>Meerdere RopeLights in hetzelfde wifi spelen hetzelfde, op dezelfde tijd. Kies één <b>leider</b>; de andere zijn <b>volger</b>. Geef ze dezelfde <b>groep</b>.</p><p>Volgers houden hun eigen helderheid. Kan een volger iets niet spelen, of is de leider weg, dan speelt hij zijn eigen keuze.</p>", "samen"],
     // Maken - ontwerpen
     "Actief ontwerp": ["<p>Het ontwerp (profiel) dat nu speelt: de vorm met het aantal leds, de datapin, de posities en de groepen, scènes, shows en paletten die erbij horen.</p><ul><li><b>Leds</b>: precies het aantal leds op de strip (max. 1000).</li><li><b>Pin</b>: de GPIO waar de datadraad op zit (standaard 5).</li><li><b>Simulatie</b>: alles wordt uitgerekend en getoond in het voorbeeld, maar er gaat niets naar de leds. Om een ander ontwerp te testen zonder ledstrip.</li></ul>", "ontwerpen"],
     "Alle ontwerpen": ["<p>Je kunt tot 8 ontwerpen bewaren. Tik <b>Gebruiken</b> om meteen te wisselen; herstarten is niet nodig.</p><p>Met <b>Exporteren</b> en <b>Importeren</b> zet je een ontwerp als tekstbestand over naar een andere RopeLight of bewaar je het als reserve.</p>", "ontwerpen"],
     "Nieuw ontwerp": ["<p>De wizard: naam, soort, aantal leds en pin. Kies <b>Raster / ledmatrix</b> om een rechthoek van leds te maken; dan worden de posities en een paar groepen (rijen, rand, midden) vanzelf uitgerekend.</p><p>Voor een eigen vorm scan je daarna de posities met je telefoon.</p>", "ontwerpen"],
     "Posities scannen": ["<p>Je filmt de lichtslang terwijl die een knipperpatroon afspeelt. Je telefoon rekent daarna uit waar elke led zit.</p><p>Nodig na verplaatsen of anders buigen, en voor elk nieuw ontwerp in een eigen vorm. Zonder posities werken animaties alleen langs de strip.</p>", "scannen"],
     "Kaart aanpassen": ["<p>Staat het voorbeeld in spiegelbeeld of op zijn kant? Spiegel of draai de hele kaart hier.</p><p>Met <b>Posities met de hand verbeteren</b> sleep je losse leds naar de juiste plek; elke verplaatsing wordt meteen opgeslagen.</p>", "scannen"],
-    "Groepen maken": ["<p>Groepen zijn stukken van de slang met een naam, kleur en rollen (bv. muts, wielen, gezicht). Ze maak je bij <b>Maken &rarr; Groepen</b>.</p>", "groepen"],
+    "Groepen maken": ["<p>Groepen zijn stukken van de slang met een naam, kleur en rollen (bv. de rand, het midden, de letters). Ze maak je bij <b>Maken &rarr; Groepen</b>.</p>", "groepen"],
     "Klaar": ["<p>Het ontwerp is klaar. Maak nu groepen en scènes, of kies gewoon een animatie bij Spelen.</p>", "ontwerpen"],
     // groepen
     "Nieuwe groep": ["<p>Kies leds door te <b>tikken</b> op het voorbeeld, een <b>rechthoek</b> te slepen of <b>van&ndash;tot</b> (alles tussen twee leds langs de slang). Nog eens tikken haalt een led weg.</p><p>Geef de groep een kleur en eventueel rollen.</p>", "groepen"],
     "Groep bewerken": ["<p>Kies leds door te <b>tikken</b> op het voorbeeld, een <b>rechthoek</b> te slepen of <b>van&ndash;tot</b> (alles tussen twee leds langs de slang). Nog eens tikken haalt een led weg.</p><p>Bij overlap wint de groep die onderaan in de lijst staat.</p>", "groepen"],
     "Leds": ["<p>Hoeveel leds er in deze groep zitten. Ze lichten op in het voorbeeld bovenaan, zodat je ziet wat je kiest.</p>", "groepen"],
-    "Rollen": ["<p>Een rol vertelt animaties wat een groep <i>is</i>:</p><ul><li><b>Wiel</b>: draait rond (Wielen, Fietsen).</li><li><b>Midden</b> / <b>Focus</b>: middelpunten voor rimpels, golven, spots.</li><li><b>Top</b>: bovenkant, bv. de muts.</li><li><b>Zwaaien</b>, <b>Trappen</b>, <b>Pulseren</b>: voor de figuuranimaties.</li><li><b>Altijd uit</b>: deze leds blijven altijd donker, bv. verbindingsstukjes tussen letters.</li></ul>", "rollen"],
+    "Rollen": ["<p>Een rol vertelt animaties wat een groep <i>is</i>:</p><ul><li><b>Wiel</b>: draait rond (Wielen, Fietsen).</li><li><b>Midden</b> / <b>Focus</b>: middelpunten voor rimpels, golven, spots.</li><li><b>Top</b>: bovenkant, bv. de punt van een ster.</li><li><b>Zwaaien</b>, <b>Trappen</b>, <b>Pulseren</b>: voor de figuuranimaties.</li><li><b>Altijd uit</b>: deze leds blijven altijd donker, bv. verbindingsstukjes tussen letters.</li></ul>", "rollen"],
     "Niet in een groep": ["<p>Leds die in geen enkele groep zitten. Vaak vergeten, of het zijn stukjes die donker moeten blijven.</p><ul><li><b>Laten knipperen</b>: ze knipperen 10 seconden op RopeLight.</li><li><b>Groep maken</b>: opent een nieuwe groep met precies deze leds.</li><li><b>Altijd uit</b>: zet ze in een groep met de rol <i>Altijd uit</i>. Is die groep er al, dan komen ze erbij.</li></ul>", "groepen"],
-    "Voorstellen": ["<p>RopeLight zoekt zelf naar logische groepen in de kaart (losse stukken, cirkels die op wielen lijken). Neem over wat klopt.</p>", "groepen"],
+    "Voorstellen": ["<p>RopeLight zoekt zelf naar logische groepen in de kaart (losse stukken, ronde delen). Neem over wat klopt.</p>", "groepen"],
     // scènes
     "Nieuwe scène: kies een begin": ["<p>Een sjabloon geeft een kant-en-klaar begin, zoals <b>Om de beurt pulseren</b> of <b>Verhaaltje in 3 stappen</b>. Je kunt alles daarna aanpassen. Kies <b>Leeg</b> om zelf te beginnen.</p>", "scenes"],
     "Nieuwe scène": ["<p>Een scène stapelt <b>lagen</b>. Elke laag speelt een effect of animatie op een groep (of op alles). Wat je wijzigt zie je meteen live op de leds; pas bij Opslaan wordt het bewaard.</p><p>Met &#8630; maak je de laatste wijziging ongedaan.</p>", "scenes"],
@@ -87,14 +87,14 @@
     "Ander wifi-netwerk": ["<p>Vul de naam en het wachtwoord van een ander netwerk in. RopeLight herstart en probeert daarna dat netwerk.</p>", "wifi"],
     "Stroom en voeding": ["<p>Beschermt je voeding. Vul in hoeveel watt je voeding levert, de spanning (WS2812B: 5 V) en wat één led op vol wit trekt (meestal 60 mA). De pagina rekent dan uit hoeveel leds tegelijk vol wit kunnen.</p><p><b>Liefst maximaal</b> is de limiet: komt het geschatte verbruik daarboven, dan wordt het beeld vanzelf iets donkerder (label <b>begrensd</b>). Neem ongeveer 80% van je voeding; 0 = geen limiet.</p>", "stroom"],
     "Wachtwoord": ["<p>Met een wachtwoord vraagt de pagina om in te loggen (gebruiker <b>ropelight</b>). Ook firmware bijwerken en de API zitten er dan achter.</p><p>Vergeten? Typ <code>wachtwoord wissen</code> in de seriële monitor (115200).</p>", "veilig"],
-    "Back-up": ["<p><b>Volledig</b>: alle instellingen en alle ontwerpen met groepen, scènes, shows en posities, in één tekstbestand. Wifi en wachtwoord zitten er niet in.</p><p><b>Alleen instellingen</b>: helderheid, opties per animatie, tijdschema, dimmen, locatie, zon, weer en samen spelen.</p>", "backup"],
-    "Alleen instellingen": ["<p>Helderheid, snelheid, opties per animatie, tijdschema, dimmen, locatie, zon, weer en samen spelen, zonder de ontwerpen.</p>", "backup"],
+    "Back-up": ["<p><b>Volledig</b>: alle instellingen en alle ontwerpen met groepen, scènes, shows en posities, in één tekstbestand. Wifi en wachtwoord zitten er niet in.</p><p><b>Alleen instellingen</b>: helderheid, opties per animatie, tijdschema, dimmen, locatie, zon en weer.</p>", "backup"],
+    "Alleen instellingen": ["<p>Helderheid, snelheid, opties per animatie, tijdschema, dimmen, locatie, zon en weer, zonder de ontwerpen.</p>", "backup"],
     "Firmware bijwerken": ["<p>Zet nieuwe software op RopeLight zonder kabel. Kies het .bin-bestand (Arduino IDE: Schets &rarr; Gecompileerd binair bestand exporteren). Na het uploaden herstart hij vanzelf; je instellingen blijven bewaard.</p>", "firmware"],
     "Live": ["<p>Grafiekjes van de laatste minuut: wifi-signaal (boven -60 dBm is goed), vrij geheugen, beelden per seconde en geschatte stroom.</p>", "systeem"],
     "Leds en prestaties": ["<p>Hoeveel beelden per seconde er gehaald worden en hoe lang het rekenen en versturen duurt. Zware animaties op veel leds halen minder beelden.</p>", "techniek"],
     "Logboek": ["<p>Meldingen van RopeLight zelf: opstarten, wifi, wisselen van animatie, fouten. Hetzelfde als in de seriële monitor.</p>", "systeem"],
     "Led zoeken": ["<p>Laat één led oplichten om te zien waar die zit, of tik op het voorbeeld om het nummer van een led te vinden. Handig bij het maken van groepen of als een led kapot lijkt.</p>", "systeem"],
-    "Acties": ["<p><b>Testpatroon</b>: led 0–9 rood, 10–19 groen, 20–29 blauw, om de richting en kleurvolgorde van de strip te controleren. <b>Hapering resetten</b>: zet de tellers voor haperingen op nul. <b>Herstarten</b>: start RopeLight opnieuw. <b>Fabrieksinstellingen</b>: helderheid, opties en tijdschema terug naar standaard en herstarten; wifi en de ontwerpen blijven bewaard.</p>", "systeem"],
+    "Acties": ["<p><b>Testpatroon</b>: blokjes van 10 leds rood, groen, blauw over de hele strip (led 0–9 rood, 10–19 groen, ...), om te zien of alle leds werken en de richting en kleurvolgorde te controleren. Blijft staan tot je iets anders kiest. <b>Hapering resetten</b>: zet de tellers voor haperingen op nul. <b>Herstarten</b>: start RopeLight opnieuw. <b>Fabrieksinstellingen</b>: helderheid, opties en tijdschema terug naar standaard en herstarten; wifi en de ontwerpen blijven bewaard.</p>", "systeem"],
   };
 
   // ------------------------------------------------------------------ korte uitleg per animatie
@@ -106,7 +106,7 @@
     5: "Ringen die vanuit een middelpunt naar buiten (of binnen) lopen.",
     6: "Elke groep in zijn eigen kleur, eventueel langzaam ademend. De rustige basis.",
     7: "Het deel met de rol Zwaaien zwaait heen en weer (alleen als zo'n groep bestaat).", 8: "Groepen met de rol Wiel draaien rond.",
-    9: "Wielen draaien, de trappers gaan om de beurt en er wordt gezwaaid.", 10: "Een glanzende lichtband die af en toe schuin over de figuur strijkt.",
+    9: "Groepen met de rol Wiel draaien, de rol Trappen gaat om de beurt en de rol Zwaaien zwaait.", 10: "Een glanzende lichtband die af en toe schuin over de figuur strijkt.",
     11: "Een vuurwerkpijl schiet omhoog en ontploft in vonken. Met salvo's.", 12: "Een draaiend vuurrad met vonkende armen.",
     13: "Een hele vuurwerkshow met pijlen, klappers en fonkels.", 14: "Lijnen die over de figuur stuiteren en kruisen.",
     15: "Een radarbundel draait rond een middelpunt; af en toe een blip.", 16: "Een band die heen en weer scant, zoals een scanner.",
@@ -121,7 +121,7 @@
     34: "Een kloppend hart op de focus met gloed.", 35: "Rood-witte schuine strepen, zoals een zuurstok.", 36: "Knipperende kerstboomlampjes in groepjes.",
     37: "IJs dat langzaam bevriest en glinstert.", 38: "Fonkelende sterren met af en toe een vallende ster.", 39: "Vallende cadeautjes in kerstkleuren.",
     40: "Langzaam drijvende klodders zoals in een lavalamp.", 41: "Golvend plasma in een palet.", 42: "Kleuren draaien rond een middelpunt.",
-    43: "Lichtvlekjes van een draaiende discobal.", 44: "Een spotlicht dat rondzwerft of op het gezicht blijft.",
+    43: "Lichtvlekjes van een draaiende discobal.", 44: "Een spotlicht dat rondzwerft of op de focus blijft.",
     45: "Druppels in een vijver met kringen.", 46: "Snake kruipt over de figuur en eet appels.", 47: "Tetris: blokken vallen tot het veld vol is.",
     48: "Pingpong met een bal en twee batjes.", 49: "Windstrepen die over de figuur waaien.", 50: "Vallende groene tekens zoals in The Matrix.",
     51: "Speelt een scène af.",
@@ -139,7 +139,7 @@
     83: "Memory: stukken lichten op en zoeken hun paar.", 84: "Een parade van gekleurde blokjes.", 85: "Een kloppend hart in rood en roze.",
     86: "Griezelige gloed met spookjes en een oog.", 87: "Gekleurde paaseieren verschijnen.", 88: "Oranje golven en de Nederlandse vlag.",
     90: "Kerstkleuren (rood, groen, goud, wit) stromen over de figuur, met twinkels.", 91: "Stroboscoop: reeksen korte flitsen met een pauze. Let op: flitsen is niet voor iedereen prettig.",
-    92: "Licht dat vanuit het gezicht of het midden praat, met willekeurige uitslagen.", 93: "Vlakken die om de beurt een nieuwe kleur krijgen, als een mozaïek.",
+    92: "Licht dat vanuit de focus of het midden praat, met willekeurige uitslagen.", 93: "Vlakken die om de beurt een nieuwe kleur krijgen, als een mozaïek.",
     89: "Lopende tekst. Elk ontwerp heeft 8 teksten; de optie Tekst kiest welke. Met %tijd%, %temp%, %weer% en meer vul je iets in.",
   };
   Object.assign(A, window.ANIM_HELP || {});                // uitleg uit opts7.js..opts9.js
@@ -148,15 +148,16 @@
   const TAB = {
     "t-live": "<p>Wat RopeLight <b>nu echt</b> speelt: de show en het onderdeel, met vorige en volgende in de balk onder het beeld. Kies een andere show, zet RopeLight uit of aan en regel helderheid, snelheid en kleur.</p><p>Speelt er iets <b>even</b> (vanuit Demo's), dan zie je hoe lang nog; met <b>Terug naar show</b> gaat de show meteen verder.</p>",
     "t-anim": "<p>Bovenin kies je het ontwerp waarin je kijkt. Tik een demo, scène of animatie: je ziet hem eerst <b>alleen op dit scherm</b>, RopeLight speelt gewoon door.</p><p>Bevalt het? <b>Op RopeLight laten zien</b> speelt het 30 seconden, 5 minuten of tot je stopt; daarna gaat de show verder bij hetzelfde onderdeel. Of zet het in een show met <b>Aan show toevoegen</b>.</p>",
-    "t-set": "<p>Instellingen in tabbladen: <b>Algemeen</b> (animatiegroepen, voorbeeld), <b>Klok &amp; schema</b> (wanneer RopeLight aan is, dimmen), <b>Weer &amp; locatie</b>, <b>Wi-Fi</b>, <b>Samen spelen</b> en <b>Systeem</b>.</p>",
-    "t-debug": "<p>Stroom, wachtwoord, back-ups, firmware bijwerken en technische meetwaarden. Hier kom je meestal alleen als er iets ingesteld of uitgezocht moet worden.</p>",
+    "t-set": "<p>Instellingen in tabbladen: <b>Algemeen</b> (animatiegroepen, voorbeeld), <b>Klok &amp; schema</b> (wanneer RopeLight aan is, dimmen), <b>Weer &amp; locatie</b>, <b>Wi-Fi</b> en <b>Systeem</b>.</p>",
+    "t-debug": "<p>Stroom, wachtwoord, back-ups, firmware bijwerken, led zoeken en acties zoals het testpatroon. Hier kom je meestal alleen als er iets ingesteld of uitgezocht moet worden.</p>",
+    "t-stats": "<p>Meetwaarden van RopeLight: wifi-signaal, vrij geheugen, beelden per seconde, geschatte stroom en het logboek. Handig als iets niet goed loopt.</p>",
     prof: "<p>Een <b>ontwerp</b> is één lichtslang met zijn vorm: aantal leds, posities, groepen, scènes en shows. Maak er een voor elke figuur, of een simulatie om te testen zonder leds.</p>",
-    grp: "<p><b>Groepen</b> zijn stukken van de slang met een naam, kleur en rollen. Animaties en scènes gebruiken ze, bv. 'alleen de muts' of 'de wielen draaien'.</p>",
+    grp: "<p><b>Groepen</b> zijn stukken van de slang met een naam, kleur en rollen. Animaties en scènes gebruiken ze, bv. 'alleen de rand' of 'de letters twinkelen'.</p>",
     scn: "<p>Een <b>scène</b> stapelt lagen: per groep een effect of animatie. Lagen staan altijd aan of spelen in stappen na elkaar.</p>",
     shw: "<p>Een <b>show</b> speelt animaties, scènes en demo's na elkaar, met overgangen. Kies hem bij Live of laat hem op vaste tijden spelen.</p>",
     prg: "<p>Een <b>demo</b> bouw je met blokken, zoals in Scratch: speel een animatie, wacht, herhaal, kies willekeurig, kleur een groep. Tik onderaan in de <b>lade</b> een blok: het komt op de witte lijn. Tik een blok om het in te stellen en sleep aan de <b>&#8942;&#8942;</b>-greep om het te verplaatsen.</p><p>Met <b>&#9654;&#128161;</b> speelt hij op RopeLight en licht het blok dat speelt wit op. Een demo kan ook in een show of tijdvak.</p>",
   };
-  const TAB_S = {"t-live": "spelen", "t-anim": "spelen", "t-set": "instellen", "t-debug": "systeem", prof: "ontwerpen", grp: "groepen", scn: "scenes", shw: "shows", prg: "demos", when: "tijd"};
+  const TAB_S = {"t-live": "spelen", "t-anim": "spelen", "t-set": "instellen", "t-debug": "systeem", "t-stats": "systeem", prof: "ontwerpen", grp: "groepen", scn: "scenes", shw: "shows", prg: "demos", when: "tijd"};
 
   // ------------------------------------------------------------------ uitleg per blok (ⓘ in het instellingenvenster van blocks.js)
   window.BLOCK_HELP = {
@@ -225,7 +226,8 @@
     row.innerHTML = '<button type="button" class="tI">&#9432; Wat kan ik hier?</button><button type="button" class="tD">&#128214; Handleiding</button>';
     const box = document.createElement("div"); box.className = "hlpBox"; box.hidden = true;
     const key = () => sec.id === "t-design" ? (typeof dzSub === "string" ? dzSub : "prof")
-      : sec.id === "t-set" && typeof curSub === "string" && curSub === "sys" ? "t-debug" : sec.id;
+      : sec.id === "t-set" && typeof curSub === "string" && curSub === "sys" ? "t-debug"
+      : sec.id === "t-set" && typeof curSub === "string" && curSub === "stat" ? "t-stats" : sec.id;
     const fill = () => { box.innerHTML = window.xBtn(() => box.hidden = true) + TAB[key()] + more(TAB_S[key()]); };
     row.querySelector(".tI").onclick = () => { fill(); box.hidden = !box.hidden; };
     row.querySelector(".tD").onclick = () => openDoc(TAB_S[key()]);
@@ -270,13 +272,13 @@
 <table><tr><th>Begrip</th><th>Wat is het</th></tr>
 <tr><td><b>Animatie</b></td><td>Een ingebouwd bewegend patroon (90 stuks), bv. Sneeuw of Pac-Man. Heeft tot 12 opties.</td></tr>
 <tr><td><b>Ontwerp</b></td><td>Eén lichtslang met zijn vorm: aantal leds, pin, posities en alles hieronder. Tot 8 ontwerpen.</td></tr>
-<tr><td><b>Groep</b></td><td>Een stuk van de slang met naam, kleur en rollen (bv. Muts, Wielen).</td></tr>
+<tr><td><b>Groep</b></td><td>Een stuk van de slang met naam, kleur en rollen (bv. Rand, Letters).</td></tr>
 <tr><td><b>Rol</b></td><td>Wat een groep betekent voor animaties: wiel, midden, focus, top, zwaai, trap, puls, uit.</td></tr>
 <tr><td><b>Scène</b></td><td>Lagen op elkaar: per groep een effect of animatie, altijd aan of in stappen.</td></tr>
 <tr><td><b>Show</b></td><td>Een afspeellijst van animaties, scènes en demo's met overgangen.</td></tr>
 <tr><td><b>Demo</b></td><td>Een eigen programma van blokken: speel, wacht, herhaal, kies willekeurig, als&hellip; dan.</td></tr>
 <tr><td><b>Tijdvak</b></td><td>Een tijd waarin vanzelf een bepaalde show of demo speelt.</td></tr></table>
-<p>Animaties gebruiken de <b>posities</b> van de leds (uit de scan). Daardoor beweegt sneeuw echt van boven naar onder en draaien de wielen rond, ook al loopt de slang kriskras.</p>`],
+<p>Animaties gebruiken de <b>posities</b> van de leds (uit de scan). Daardoor beweegt sneeuw echt van boven naar onder en lopen ringen mooi rond het midden, ook al loopt de slang kriskras.</p>`],
 
     ["spelen", "Live en Spelen", `
 <p>Onderaan (op een tablet of pc links) staan vier knoppen: <b>Live</b>, <b>Spelen</b>, <b>Maken</b> en <b>Instellingen</b>. Buiten Live zie je in een kleine balk altijd wat RopeLight echt speelt; tik erop om naar Live te gaan.</p>
@@ -300,14 +302,14 @@
     ["instellen", "Instellingen", `
 <ul><li><b>Helderheid</b> en <b>Snelheid</b> gelden voor alles.</li>
 <li><b>Kleur</b> is de accentkleur die animaties met de optie 'accent' gebruiken.</li>
+<li><b>Bij opstarten</b>: wat RopeLight speelt na aanzetten. Niets gekozen: het testpatroon (rood, groen, blauw).</li>
 <li><b>Animatiegroepen</b>: verberg groepen die je niet nodig hebt.</li>
 <li><b>Voorbeeld</b>: live meekijken aan of uit.</li>
-<li><b>Helderheid volgens de klok</b>, <b>Locatie</b>, <b>Aan/uit op de zon</b> en <b>Weer</b>: zie <a data-doc="klok">Klok, zon en weer</a>.</li>
-<li><b>Samen spelen</b>: zie <a data-doc="samen">Samen spelen</a>.</li></ul>`],
+<li><b>Helderheid volgens de klok</b>, <b>Locatie</b>, <b>Aan/uit op de zon</b> en <b>Weer</b>: zie <a data-doc="klok">Klok, zon en weer</a>.</li></ul>`],
 
     ["tijd", "Tijdschema en tijdvakken", `
 <p>Met het tijdschema gaan de leds alleen tussen twee tijden aan. De klok komt via internet, dus wifi is nodig. Over middernacht mag (16:00–01:00).</p>
-<p><b>Tijdvakken</b> (Maken &rarr; Wanneer) laten binnen het schema een bepaalde show of demo spelen, bv. 17:00–20:00 'Druk' en 20:00–23:00 'Rustig'. Kies je tijdens een tijdvak zelf iets anders, dan wint jouw keuze tot het tijdvak afloopt. Daarna speelt weer wat er eerst speelde.</p>
+<p><b>Tijdvakken</b> (Maken &rarr; Wanneer) laten op vaste tijden een bepaalde show of demo spelen, ook zonder tijdschema, bv. 17:00–20:00 'Druk' en 20:00–23:00 'Rustig'. Kies je tijdens een tijdvak zelf iets anders, dan wint jouw keuze tot het tijdvak afloopt. Daarna speelt weer wat er eerst speelde.</p>
 <p>Met <b>Aan/uit op de zon</b> gaan de leds aan bij zonsondergang en/of uit bij zonsopkomst, in plaats van op een vaste tijd. Zie <a data-doc="klok">Klok, zon en weer</a>.</p>
 <p>Een show speelt door: wordt het tijdschema wakker, dan gaat hij verder met het onderdeel waar hij was. Alleen als je zelf iets kiest begint hij bij onderdeel 1.</p>
 <p><b>Oud en nieuw</b>: om 23:59 begint vanzelf het aftellen, met vuurwerk om middernacht.</p>`],
@@ -322,16 +324,6 @@
 <h3>Weer</h3>
 <p>Standaard <b>uit</b>. Aan: elke 30 minuten haalt RopeLight de temperatuur en het weer bij <b>api.open-meteo.com</b> (gratis, geen account). Gebruik ze in de tekstscroller met <code>%temp%</code> (bv. 8&deg;) en <code>%weer%</code>.</p>
 <p><b>Privacy</b>: alleen de locatie gaat naar Open-Meteo, afgerond op 2 decimalen (ongeveer 1 km). Staat Weer uit, dan gaat er niets heen.</p>`],
-
-    ["samen", "Samen spelen", `
-<p>Heb je meer RopeLights in hetzelfde wifi? Dan kunnen ze hetzelfde spelen, op hetzelfde moment. Zet bij <b>Instellingen &rarr; Samen spelen</b> op elke RopeLight Samen spelen aan, kies dezelfde <b>groep</b> (1&ndash;10), maak er één <b>leider</b> en de andere <b>volger</b>.</p>
-<ul><li>De leider vertelt twee keer per seconde wat hij speelt: de animatie of scène (op naam), de tijd, de snelheid en de opties.</li>
-<li>Volgers spelen hetzelfde, met hun <b>eigen helderheid</b>.</li>
-<li>Kan een volger het niet spelen (een rol ontbreekt, of er is geen scène met die naam), dan speelt hij zijn eigen keuze.</li>
-<li>Is de leider 3 seconden weg, dan speelt de volger weer zijn eigen keuze.</li>
-<li>De leider laat zien hoeveel volgers er zijn.</li></ul>
-<p>Willekeurige dingen zoals sneeuw en vuurwerk zijn niet precies gelijk. Regenboog, golven, vegen en tekst lopen wel gelijk.</p>
-<p>Techniek: UDP-broadcast op poort 4210. Werkt alleen in hetzelfde netwerk.</p>`],
 
     ["tekst", "Tekstscroller", `
 <p>Animatie <b>Tekstscroller</b> (groep Tekst) laat een eigen tekst lopen. Het mooist op een raster, zoals 100&times;10.</p>
@@ -374,11 +366,11 @@
 <li><b>Rechthoek</b>: sleep een vak; alles erin wordt gekozen.</li>
 <li><b>Van&ndash;tot</b>: tik twee leds; alles daartussen langs de slang hoort erbij.</li></ul>
 <p>De volgorde telt: bij overlap wint de onderste groep. De kleur wordt gebruikt door Kleuren, door scènes (Kleur &rarr; Van de groep) en door veel animaties met 'eigen kleuren'.</p>
-<p><b>Voorstellen zoeken</b> kijkt naar de kaart en stelt groepen voor zoals losse stukken en ronde delen (wielen).</p>
+<p><b>Voorstellen zoeken</b> kijkt naar de kaart en stelt groepen voor zoals losse stukken en ronde delen (cirkels).</p>
 <h3 id="hd-rollen">Rollen</h3>
 <table><tr><td><b>Wiel</b></td><td>draait rond (Wielen, Fietsen)</td></tr>
 <tr><td><b>Midden</b></td><td>middelpunt voor rimpels, ringen en golven</td></tr>
-<tr><td><b>Focus</b></td><td>tweede middelpunt, bv. een gezicht (Spotlicht, Hartslag)</td></tr>
+<tr><td><b>Focus</b></td><td>tweede middelpunt, bv. een hart of logo (Spotlicht, Hartslag)</td></tr>
 <tr><td><b>Top</b></td><td>bovenkant of punt (Ruitenwisser, Vuurtoren)</td></tr>
 <tr><td><b>Zwaaien</b></td><td>deel dat zwaait (Zwaaien, Fietsen)</td></tr>
 <tr><td><b>Trappen</b></td><td>twee delen die om de beurt gaan (Fietsen)</td></tr>
@@ -387,7 +379,7 @@
 <p>Zwaaien, Wielen, Fietsen en Ho-ho-ho werken alleen met groepen die de juiste rol hebben. Ze staan daarom niet bij Spelen, maar je gebruikt ze als laag in een scène.</p>`],
 
     ["scenes", "Scènes", `
-<p>Een scène is je eigen animatie, gebouwd uit lagen. Bijvoorbeeld: de hele figuur zacht in groepskleuren, de wielen met een looplicht en de muts die twinkelt.</p>
+<p>Een scène is je eigen animatie, gebouwd uit lagen. Bijvoorbeeld: de hele figuur zacht in groepskleuren, de rand met een looplicht en de letters die twinkelen.</p>
 <p>Kies bij een nieuwe scène een <b>sjabloon</b> als begin, of Leeg. Alles wat je wijzigt zie je meteen live op de leds. Met &#8630; maak je een wijziging ongedaan; <b>Opslaan</b> bewaart, <b>Annuleren</b> zet terug. Met &#10697; (dupliceren) in de lijst maak je een variant.</p>
 <p>Scènes delen: &#8681; (exporteren) geeft een klein tekstbestand dat je bij een ander ontwerp of een andere RopeLight weer importeert.</p>
 <h3 id="hd-lagen">Lagen en stappen</h3>
@@ -412,7 +404,7 @@
 <p>Start een show bij Live, of laat hem op vaste tijden spelen met tijdvakken (Maken &rarr; Wanneer). De voortgangsbalk onder het voorbeeld laat zien hoe lang het onderdeel nog duurt.</p>`],
 
     ["demos", "Demo's en blokken", `
-<p>Een <b>demo</b> is een klein programma dat je bouwt met blokken, zoals in Scratch. Bijvoorbeeld: <i>speel Sneeuw 30 s, laat de muts drie keer rood-wit knipperen, kies daarna willekeurig noorderlicht of kaarsjes, en dat altijd opnieuw</i>. Je maakt ze bij <b>Maken &rarr; Demo's</b>; maximaal 12 per ontwerp.</p>
+<p>Een <b>demo</b> is een klein programma dat je bouwt met blokken, zoals in Scratch. Bijvoorbeeld: <i>speel Sneeuw 30 s, laat één groep drie keer rood-wit knipperen, kies daarna willekeurig noorderlicht of kaarsjes, en dat altijd opnieuw</i>. Je maakt ze bij <b>Maken &rarr; Demo's</b>; maximaal 12 per ontwerp.</p>
 <h3>De lijst</h3>
 <ul><li><b>&#9654;&#128065;</b> speelt de demo in de simulatie op je telefoon (RopeLight speelt door).</li>
 <li><b>&#9654;&#128161;</b> speelt hem op RopeLight; tik <b>&#9632;</b> om te stoppen.</li>
@@ -480,7 +472,7 @@
 <p><b>Noodstand</b>: crasht RopeLight twee keer achter elkaar kort na het opstarten, dan start hij in een veilige stand met het standaardontwerp. Zo kun je altijd nog bij de pagina om iets terug te zetten.</p>`],
 
     ["backup", "Back-up", `
-<p>Een <b>volledige back-up</b> is één tekstbestand met alle instellingen, opties en alle ontwerpen (groepen, scènes, shows, paletten, posities). Wifi-gegevens en het wachtwoord zitten er bewust niet in. Dimmen, locatie, zon, weer en samen spelen gaan wel mee.</p>
+<p>Een <b>volledige back-up</b> is één tekstbestand met alle instellingen, opties en alle ontwerpen (groepen, scènes, shows, paletten, posities). Wifi-gegevens en het wachtwoord zitten er bewust niet in. Dimmen, locatie, zon en weer gaan wel mee.</p>
 <p>Terugzetten overschrijft de huidige instellingen en ontwerpen. Maak dus eerst een back-up van wat er nu op staat.</p>`],
 
     ["firmware", "Firmware bijwerken", `
@@ -501,7 +493,6 @@
 <tr><td>Kleuren of plekken kloppen niet</td><td>Klopt het aantal leds precies? Opnieuw scannen of de kaart spiegelen/draaien.</td></tr>
 <tr><td>Voorbeeld hapert</td><td>Zwak wifi-signaal (onder -75 dBm), of zet Live meekijken uit.</td></tr>
 <tr><td>Het beeld wordt vanzelf donkerder</td><td>De stroomlimiet grijpt in (label 'begrensd'), of Helderheid volgens de klok staat aan.</td></tr>
-<tr><td>Een RopeLight volgt de leider niet</td><td>Zelfde groep bij Samen spelen? Zelfde wifi-netwerk? Bestaat de scène met die naam ook op de volger?</td></tr>
 <tr><td>Bij <code>%weer%</code> staat <b>?</b></td><td>Staat Weer aan en is er een locatie? De eerste keer ophalen kan even duren.</td></tr>
 <tr><td>Een animatie staat er niet bij</td><td>Is de groep uitgezet bij Instellingen &rarr; Algemeen? Figuuranimaties hebben een groep met de juiste rol nodig.</td></tr>
 <tr><td>Pagina niet bereikbaar</td><td>Probeer het IP-adres; anders verbinden met RopeLight-Setup.</td></tr></table>`],
@@ -526,7 +517,6 @@
 <tr><td><code>profiles.h</code></td><td>ontwerpen opslaan, wisselen, import/export</td></tr>
 <tr><td><code>extras.h</code></td><td>back-up, delen, kaart aanpassen, wachtwoord</td></tr>
 <tr><td><code>clock.h</code></td><td>dimmen volgens de klok, zon, locatie en weer</td></tr>
-<tr><td><code>sync.h</code></td><td>samen spelen met andere RopeLights</td></tr>
 <tr><td><code>text.h</code></td><td>de tekstscroller met 8 teksten</td></tr>
 <tr><td><code>web/</code></td><td>deze pagina en de scanner; <code>embed.py</code> zet ze in de firmware</td></tr></table>`],
 
@@ -537,7 +527,6 @@
 <tr><td><code>POST /api/bright?b=80</code></td><td>helderheid 1–255</td></tr>
 <tr><td><code>GET /api/design</code></td><td>het actieve ontwerp met groepen, scènes en shows</td></tr>
 <tr><td><code>POST /api/dim?on=1&amp;from=23:00&amp;to=07:00&amp;pct=40</code></td><td>helderheid volgens de klok</td></tr>
-<tr><td><code>POST /api/sync?on=1&amp;role=1&amp;grp=0</code></td><td>samen spelen als volger in groep 1</td></tr>
 <tr><td><code>GET /api/backup/full</code></td><td>volledige back-up</td></tr>
 <tr><td><code>POST /api/update</code></td><td>firmware uploaden (veld <code>firmware</code>)</td></tr></table>
 <p>De volledige lijst staat in <code>ONTWERP.md</code> (hoofdstuk Web-API) en de README.</p>`],

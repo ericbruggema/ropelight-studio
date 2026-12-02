@@ -29,7 +29,6 @@ In het kort:
 - **Stroom en voeding** (limiet in watt, rekenhulp voor je voeding), **wachtwoord** op de webpagina, **volledige back-up** en firmware bijwerken vanuit de pagina.
 - **Klok, zon en weer**: 's nachts zachter, aan bij zonsondergang en uit bij zonsopkomst, temperatuur en weer in de
   tekstscroller.
-- **Samen spelen**: meerdere RopeLights op hetzelfde netwerk spelen synchroon.
 - **App op je beginscherm**: de pagina met een eigen icoon, als een app.
 
 ## Screenshots
@@ -207,7 +206,13 @@ Kies één van twee manieren:
 
 Daarna is de bediening te vinden op **http://ropelight-studio.local**, of op het IP-adres (router of log); sommige
 Android-telefoons kennen `.local` niet. De ESP blijft het thuisnetwerk opnieuw proberen terwijl het eigen netwerk
-aan staat. De gekozen modus, de helderheid en de ontwerpen blijven bewaard na een herstart.
+aan staat. De helderheid en de ontwerpen blijven bewaard na een herstart.
+
+**Bij opstarten** (Instellingen &rarr; Algemeen, per ontwerp): kies wat RopeLight speelt na aanzetten of een
+herstart: een demo, show, scène of animatie. Niets gekozen (standaard, ook na een update): het **testpatroon**,
+blokjes van 10 leds rood, groen en blauw over de hele strip (met de gewone helderheid en stroomlimiet), zo zie je
+dat alle leds werken. Het blijft staan tot je iets anders kiest. Bestaat het gekozen onderdeel niet meer, dan ook
+het testpatroon. Tijdvakken en het tijdschema gaan voor.
 
 ## 3. Modi
 
@@ -286,7 +291,7 @@ Vier tabbladen:
 |---|---|
 | **Spelen** | Favorieten, Scènes, Shows en de animatiegroepen |
 | **Maken** | Ontwerp (incl. posities scannen, kaart spiegelen/draaien, posities met de hand verbeteren), Groepen (met plaatjes en hoofdgroepen), Scènes (met paletten), Shows, Demo's en Wanneer (tijdvakken) |
-| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet, of op de zon), **helderheid volgens de klok**, **locatie**, **weer**, **samen spelen**, **oud en nieuw**, **live meekijken** |
+| **Instellen** | **helderheid**, **snelheid** (25–400%), **accentkleur** (voor radar, bal, lijnen en kleurverf), **animatiegroepen** aan/uit, **tijdschema** (alleen aan tussen twee tijden, Nederlandse tijd via internet, of op de zon), **helderheid volgens de klok**, **locatie**, **weer**, **oud en nieuw**, **live meekijken** |
 | **Systeem** | wifi, **stroomlimiet**, **wachtwoord**, **back-up** (volledig of alleen instellingen), **firmware bijwerken** en debug |
 
 De ESP onthoudt alles na een herstart.
@@ -312,8 +317,9 @@ wat er *na elkaar* speelt: een afspeellijst van animaties, favorieten en scènes
 het ontwerp (profiel): max 8 shows van elk max 64 onderdelen, met naam, standaardduur per
 onderdeel, eigen duur per onderdeel, willekeurige volgorde en overgang hard, via zwart of
 **mengen** (het oude beeld vloeit over in het nieuwe). Je maakt
-ze bij **Maken → Shows** en speelt ze af bij **Spelen → Shows**. Met **tijdvakken** (Maken → Wanneer,
-alleen als het tijdschema aan staat) speelt op vaste tijden vanzelf een show of demo; kies je tijdens
+ze bij **Maken → Shows** en speelt ze af bij **Spelen → Shows**. Met **tijdvakken** (Maken → Wanneer;
+werkt zodra de klok bekend is, ook zonder tijdschema) speelt op vaste tijden vanzelf een show of demo. Staat het
+tijdschema aan, dan blijft het buiten de "aan"-tijden uit, ook tijdens een tijdvak. Kies je tijdens
 een tijdvak zelf iets, dan blijft dat zo tot het tijdvak voorbij is. De oude ene show wordt bij
 de eerste start de show **"Alles"**. Zwaaien, Wielen, Fietsen en Ho-ho-ho kunnen niet los in een
 show; zet ze in een scène. Een show begint alleen bij onderdeel 1 als je hem zelf kiest; wordt het tijdschema
@@ -392,22 +398,8 @@ Alles bij **Instellen**:
 **Privacy:** voor het weer stuurt RopeLight alleen de locatie naar Open-Meteo, afgerond op 2 decimalen (ongeveer
 1 km). Zonder *Weer* gaat er niets heen.
 
-De **back-up** neemt dimmen, locatie, zon, weer en samen spelen mee; wifi niet.
+De **back-up** neemt dimmen, locatie, zon en weer mee; wifi niet.
 Details: [ONTWERP.md](ONTWERP.md#4c-klok-zon-en-weer).
-
-## Samen spelen
-
-Meerdere RopeLights op hetzelfde netwerk spelen synchroon. Bij **Instellen &rarr; Samen spelen**: aan/uit, rol
-**leider** of **volger** en een **groep** (1–10).
-
-- De leider stuurt twee keer per seconde (UDP-broadcast, poort 4210) wat hij speelt: animatie of scène (op naam),
-  de animatietijd, de snelheid en de opties.
-- Volgers in dezelfde groep spelen hetzelfde op dezelfde tijd, met hun eigen helderheid. Kan een volger het niet
-  spelen (rol ontbreekt, geen scène met die naam), dan speelt hij zijn eigen keuze. Is de leider 3 s weg, dan ook.
-- De leider ziet hoeveel volgers er zijn (ze groeten elke 2 s).
-- Willekeurige dingen (sneeuw, vuurwerk) zijn niet precies gelijk; regenboog, golven, vegen en tekst wel.
-
-Details: [ONTWERP.md](ONTWERP.md#4d-samen-spelen).
 
 ## Draadloos updaten
 
@@ -492,6 +484,8 @@ reflecties (per nummer telt de bovenste vlek) en losse uitschieters.
 | `POST /api/scene` · `/api/scene/play`, `DELETE /api/scene` | scènes opslaan, afspelen, verwijderen |
 | `POST /api/showdef` · `/api/showdef/play`, `DELETE /api/showdef` | shows opslaan, afspelen, verwijderen |
 | `POST /api/slots?slots=..` | tijdvakken opslaan (`17:00-20:00-0;...`) |
+| `POST /api/startup?key=N` | bij opstarten: `-1` = testpatroon, 0..109 animatie, 140+ scène, 160+ demo, 180+ show (status/design: `startup`) |
+| `POST /api/testpattern` | testpatroon (modus 254) tot er iets anders gekozen wordt |
 | `POST /api/scene/preview` | scène live voorbeeld zonder opslaan (`?stop=1` stopt) |
 | `GET /api/scene/export?i=` · `POST /api/scene/import` | scène delen |
 | `GET /api/showdef/export?i=` · `POST /api/showdef/import` | show met zijn scènes delen |
@@ -505,7 +499,6 @@ reflecties (per nummer telt de bovenste vlek) en losse uitschieters.
 | `POST /api/sun?on=&on_ofs=&off=&off_ofs=` | aan bij zonsondergang / uit bij zonsopkomst (status: `sunrise`, `sunset`, `sun_on`, `sun_on_ofs`, `sun_off`, `sun_off_ofs`) |
 | `POST /api/location?lat=&lon=` | locatie opslaan |
 | `POST /api/weather?on=` | weer aan/uit (status: `wx_on`, `wx`, `wx_temp`) |
-| `POST /api/sync?on=&role=&grp=` | samen spelen; `role` 0 leider / 1 volger, `grp` 0..9 (status: `sync_on`, `sync_role`, `sync_grp`, `sync_peers`, `sync_follow`, `sync_leader`) |
 | `GET` / `POST /api/backup/full` | volledige back-up downloaden / terugzetten |
 | `POST /api/password?new=..` | webwachtwoord instellen (leeg = uit) |
 | `POST /api/update` | nieuwe firmware (multipart, veld `firmware`) |

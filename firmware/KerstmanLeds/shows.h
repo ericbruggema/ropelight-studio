@@ -32,6 +32,21 @@ static bool slotUserOverride = false;   // gebruiker koos zelf iets tijdens het 
 static uint8_t slotSavedMode = 6;
 static int8_t slotSavedShow = -1;
 
+// Bij opstarten (per ontwerp, profielregel "startup=N", startup.h): wat RopeLight speelt na aanzetten.
+// -1 = niets gekozen: het testpatroon. Anders een sleutel: 0..NUM_MODES-1 animatie, SCENE_KEY + i scène,
+// PROG_KEY + i demo, STARTUP_SHOW_KEY + i show (alleen hier; shows zitten niet in een show).
+#define STARTUP_SHOW_KEY 180
+static int16_t startKey = -1;
+static bool startKeyValid(int v) {
+  return v == -1 || (v >= 0 && v < NUM_MODES) || (v >= SCENE_KEY && v < SCENE_KEY + MAX_SCENES) ||
+         (v >= PROG_KEY && v < PROG_KEY + MAX_PROGS) || (v >= STARTUP_SHOW_KEY && v < STARTUP_SHOW_KEY + MAX_SHOWS);
+}
+// Onderdeel i (scène, show of demo; sleutels base..base+count-1) verwijderd: weg of één opschuiven
+static void startupItemRemoved(int base, uint8_t count, uint8_t i) {
+  if (startKey < base || startKey >= base + count) return;
+  if (startKey == base + i) startKey = -1; else if (startKey > base + i) startKey--;
+}
+
 static uint8_t showFadeMul = 255;       // 255 = geen fade; doShow() schaalt de leds hiermee
 static uint32_t showItemMs = 60000;     // duur van het huidige onderdeel (statusbalk)
 
@@ -98,6 +113,7 @@ static void showsSceneRemoved(uint8_t i) {
     }
     sh.n = n;
   }
+  startupItemRemoved(SCENE_KEY, MAX_SCENES, i);
 }
 static void showsShowRemoved(uint8_t i) {                // show i verwijderd: tijdvakken bijwerken
   uint8_t n = 0;
@@ -107,5 +123,6 @@ static void showsShowRemoved(uint8_t i) {                // show i verwijderd: t
     slots[n++] = s;
   }
   numSlots = n;
+  startupItemRemoved(STARTUP_SHOW_KEY, MAX_SHOWS, i);
   if (curShow == i) curShow = numShows ? 0 : -1; else if (curShow > i) curShow--;
 }
