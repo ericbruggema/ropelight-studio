@@ -9,7 +9,7 @@
 // wordt hij verborgen (wielen, zwaaien, fietsen, ho-ho-ho).
 #pragma once
 
-#define MAX_GROUPS 24
+#define MAX_GROUPS 32
 #define GBYTES ((MAX_LEDS + 7) / 8)
 
 enum : uint8_t {

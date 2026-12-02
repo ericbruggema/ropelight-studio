@@ -70,12 +70,12 @@ module.exports = async function mergeSuite() {
     try { mergeProfiles([grid]); } catch (e) { err = e.message; }
     H.check("één deel wordt geweigerd", /minstens 2/.test(err), err);
     const r = mergeProfiles([grid, grid, eric], {name: "Veel"});
-    H.check("max 24 groepen: rest valt af met waarschuwing", r.groups === 24 && r.dropped.length === 3 + 13 + 13 + 5 - 24 + 0 &&
+    H.check("max 32 groepen: rest valt af met waarschuwing", r.groups === 32 && r.dropped.length === 3 + 13 + 13 + 5 - 32 + 0 &&
       r.warnings.some(w => /Niet overgenomen/.test(w)), `${r.groups} groepen, weg: ${r.dropped.join(", ")}`);
     const o = H.Sim.open(r.text, "");
     const d = !o.error && design();
-    H.check("ingekort ontwerp laadt; delen 2 en 3 zonder hoofdgroep", d && d.groups.length === 24 && d.groups[0].name === "Raster 10x10" &&
-      d.groups[1].name === "Raster 10x10 2" && d.groups.every(x => x.parent === -1 || x.parent === 0),
+    H.check("ingekort ontwerp laadt; ingekort deel 3 zonder hoofdgroep", d && d.groups.length === 32 && d.groups[0].name === "Raster 10x10" &&
+      d.groups[1].name === "Raster 10x10 2" && d.groups.filter(x => x.name.startsWith("Tekst E ")).every(x => x.parent === -1) && d.groups.every(x => x.parent <= 1),
       o.error || JSON.stringify(d.groups.map(x => [x.name, x.parent])));
   });
 

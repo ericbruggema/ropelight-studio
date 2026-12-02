@@ -5,7 +5,7 @@
 // window.openMerge() tekent de kaart in #mergeBox (knop "Samenvoegen" in design.js renderProfiles).
 (function () {
   "use strict";
-  const MAX_GROUPS = 24, GROUP_LEN = 16, NAME_LEN = 24;
+  const MAX_GROUPS = 32, GROUP_LEN = 16, NAME_LEN = 24;
 
   // ---------------------------------------------------------------- puur: tekst in, tekst uit
   function parseRangesM(s, n) {

@@ -663,3 +663,190 @@ scene 5 12
 
 
 write("RopeLight", "ropelight.txt", rl_path, rl_groups, ropelight_content())
+
+
+# ---------------------------------------------------------------- Matrixbord (verkeersbord boven de snelweg)
+# Een vierkant paneel van 28x28 leds (slangsgewijs), daarna 4 gele knipperlampen van 7 leds in de hoeken
+# (linksboven, rechtsboven, linksonder, rechtsonder). Elk symbool is een eigen groep; ze overlappen.
+MB_W = 28
+MB_C = (MB_W - 1) / 2
+
+# cijfers: 6 breed (twee cijfers) en smal (drie cijfers), # = led aan
+FONT_WIDE = {
+    "0": [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "5": ["######", "##....", "##....", "##....", "#####.", "....##", "....##", "....##", "....##", "##..##", ".####."],
+    "6": [".####.", "##..##", "##....", "##....", "#####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "7": ["######", "....##", "....##", "...##.", "...##.", "..##..", "..##..", "..##..", ".##...", ".##...", ".##..."],
+    "8": [".####.", "##..##", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+}
+FONT_NARROW = {
+    "1": [".##", "###", ".##", ".##", ".##", ".##", ".##", ".##", ".##", ".##", "###"],
+    "0": [".###.", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
+    "2": [".###.", "##.##", "...##", "...##", "..##.", ".##..", "##...", "##...", "##...", "##...", "#####"],
+    "3": [".###.", "##.##", "...##", "...##", ".###.", "...##", "...##", "...##", "...##", "##.##", ".###."],
+}
+# letters voor FILE (5x7)
+FONT_TXT = {
+    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "I": ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+    "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+    "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+}
+WERKER = [   # wegwerker met schep (9x10)
+    "...##....",
+    "...##....",
+    ".......#.",
+    "..####.#.",
+    ".#.##.#..",
+    "...####..",
+    "...##....",
+    "..#..#...",
+    "..#...#..",
+    ".##...##.",
+]
+
+
+def mb_text(s, font, gap, y0=None):
+    """Cellen (x, y) van tekst s, gecentreerd in het paneel."""
+    glyphs = [font[ch] for ch in s]
+    w = sum(len(g[0]) for g in glyphs) + gap * (len(glyphs) - 1)
+    h = len(glyphs[0])
+    x = (MB_W - w) // 2
+    y = (MB_W - h) // 2 if y0 is None else y0
+    out = set()
+    for g in glyphs:
+        for r, row in enumerate(g):
+            for c, ch in enumerate(row):
+                if ch == "#":
+                    out.add((x + c, y + r))
+        x += len(g[0]) + gap
+    return out
+
+
+def mb_line(a, b, th=1.0):
+    """Cellen die binnen th/2 van het lijnstuk a-b liggen."""
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    out = set()
+    for y in range(MB_W):
+        for x in range(MB_W):
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+            if math.hypot(x - (ax + t * dx), y - (ay + t * dy)) <= th / 2 + 0.05:
+                out.add((x, y))
+    return out
+
+
+def mb_ring(r0, r1):
+    return {(x, y) for y in range(MB_W) for x in range(MB_W) if r0 <= math.hypot(x - MB_C, y - MB_C) <= r1}
+
+
+def matrixbord():
+    pts = grid(MB_W, MB_W)
+    idx_of = {p: i for i, p in enumerate(pts)}
+    lamps = []
+    for cx, cy in [(-3.5, -3.5), (MB_W + 2.5, -3.5), (-3.5, MB_W + 2.5), (MB_W + 2.5, MB_W + 2.5)]:
+        start = len(pts)
+        pts.append((cx, cy))
+        for k in range(6):
+            a = k * math.pi / 3
+            pts.append((cx + 1.2 * math.cos(a), cy + 1.2 * math.sin(a)))
+        lamps.append(list(range(start, start + 7)))
+
+    def ids(cells):
+        return sorted(idx_of[c] for c in cells if c in idx_of)
+
+    ring = mb_ring(10.9, 13.75)
+    two = lambda s: mb_text(s, FONT_WIDE, 2)
+    three = lambda s: mb_text(s, FONT_NARROW, 1)
+    m = 3                                                   # marge voor kruis en pijlen
+    kruis = mb_line((m, m), (MB_W - 1 - m, MB_W - 1 - m), 2.2) | mb_line((MB_W - 1 - m, m), (m, MB_W - 1 - m), 2.2)
+    # schuine pijl naar linksonder: steel + twee poten vanaf de punt
+    tip = (5, 22)
+    links = mb_line((22, 5), tip, 2.2) | mb_line(tip, (5, 12), 2.2) | mb_line(tip, (15, 22), 2.2)
+    rechts = {(MB_W - 1 - x, y) for x, y in links}
+    omlaag = mb_line((13.5, 3), (13.5, 23), 2.2) | mb_line((13.5, 24), (5, 15.5), 2.2) | mb_line((13.5, 24), (22, 15.5), 2.2)
+    einde = mb_ring(12.6, 13.75)
+    for off in (-5, 0, 5):                                  # drie schuine strepen van linksonder naar rechtsboven
+        einde |= {c for c in mb_line((4 + off, 23 + off), (23 + off, 4 + off), 1.6)
+                  if math.hypot(c[0] - MB_C, c[1] - MB_C) <= 12.3}
+    # driehoek (punt boven) met een rode rand van 2 leds
+    top, bl, br = (13.5, 1), (0.5, 25.5), (26.5, 25.5)
+    driehoek = mb_line(top, bl, 2.2) | mb_line(bl, br, 2.2) | mb_line(br, top, 2.2)
+    werker = set()
+    for r, row in enumerate(WERKER):
+        for c, ch in enumerate(row):
+            if ch == "#":
+                werker.add((9 + c, 12 + r))
+    werker |= {(x, 22) for x in range(8, 20)}                # grond
+    groups = [
+        ("Paneel", "midden", None, list(range(MB_W * MB_W))),          # 0
+        ("Ring", "", "ff0000", ids(ring)),                              # 1
+        ("50", "", "ffffff", ids(two("50"))),                           # 2
+        ("60", "", "ffffff", ids(two("60"))),                           # 3
+        ("70", "", "ffffff", ids(two("70"))),                           # 4
+        ("80", "", "ffffff", ids(two("80"))),                           # 5
+        ("100", "", "ffffff", ids(three("100"))),                       # 6
+        ("120", "", "ffffff", ids(three("120"))),                       # 7
+        ("130", "", "ffffff", ids(three("130"))),                       # 8
+        ("Kruis", "", "ff0000", ids(kruis)),                            # 9
+        ("Pijl links", "", "ffffff", ids(links)),                       # 10
+        ("Pijl rechts", "", "ffffff", ids(rechts)),                     # 11
+        ("Pijl omlaag", "", "00ff00", ids(omlaag)),                     # 12
+        ("Einde", "", "ffffff", ids(einde)),                            # 13
+        ("Driehoek", "", "ff0000", ids(driehoek)),                      # 14
+        ("Werker", "", "ffffff", ids(werker)),                          # 15
+        ("File", "", "ffa000", ids(mb_text("FILE", FONT_TXT, 1))),      # 16
+        ("Lampen", "", None, lamps[0] + lamps[1] + lamps[2] + lamps[3]),  # 17 hoofdgroep
+        ("Lampen boven", "", "ffa000", lamps[0] + lamps[1], 17),        # 18
+        ("Lampen onder", "", "ffa000", lamps[2] + lamps[3], 17),        # 19
+    ]
+    return pts, groups
+
+
+MB_SCENES = [  # (naam, groepen, knipperlampen)
+    ("Max 50", [1, 2], False), ("Max 60", [1, 3], False), ("Max 70", [1, 4], False), ("Max 80", [1, 5], False),
+    ("Max 100", [1, 6], False), ("Max 120", [1, 7], False), ("Max 130", [1, 8], False),
+    ("Advies 50", [2], True), ("Advies 70", [4], True),
+    ("Rijstrook dicht", [9], True), ("Pijl links", [10], False), ("Pijl rechts", [11], False),
+    ("Rijstrook open", [12], False), ("Einde", [13], False),
+    ("Werk", [14, 15], True), ("File", [16], True),
+]
+MB_LAMP_T, MB_LAMP_B = 18, 19
+MB_WHITE, MB_RED, MB_GREEN, MB_AMBER = dict(sat=0), dict(hue=0), dict(hue=85), dict(hue=28)
+MB_COLOR = {1: MB_RED, 9: MB_RED, 14: MB_RED, 12: MB_GREEN, 16: MB_AMBER}
+
+
+def matrixbord_content():
+    def sc(name, gs, lamps):
+        # vaste kleuren (groepen overlappen, dus "kleur van de groep" is niet altijd de eigen kleur)
+        layers = [fx(7, ALL)] + [fx(0, g, **MB_COLOR.get(g, MB_WHITE)) for g in gs]
+        if lamps:   # boven en onder om en om, elk een halve seconde
+            layers += [fx(0, MB_LAMP_T, **MB_AMBER, start=0, ln=5), fx(0, MB_LAMP_B, **MB_AMBER, start=5, ln=5)]
+        return scene(name, 10 if lamps else 0, *layers)
+
+    S = {name: 140 + i for i, (name, _, _) in enumerate(MB_SCENES)}
+    n = {name: i for i, (name, _, _) in enumerate(MB_SCENES)}
+    alle = "trans 0 0\n" + "\n".join(f"scene {i} 3\noff\nwait 0.3\nclear" for i in range(len(MB_SCENES)))
+    return [sc(*x) for x in MB_SCENES] + [
+        show("Alle borden", 4, 0, 0, 0, [(S[x[0]], 4) for x in MB_SCENES] + [(160, 0), (161, 0), (162, 0), (163, 0)]),
+        show("Snelweg", 8, 1, 1, 3, [(S["Max 130"], 0), (S["Max 100"], 0), (S["Max 80"], 0), (S["Advies 70"], 0),
+                                     (S["File"], 0), (S["Rijstrook dicht"], 0), (S["Pijl links"], 0), (S["Einde"], 0),
+                                     (161, 0), (162, 0), (163, 0)]),
+        # demo 0: alle borden achter elkaar (3 s per bord, kort zwart ertussen), om te controleren
+        prog("Alle borden", alle),
+        # demo 1: er ontstaat file
+        prog("File ontstaat", "trans 1 1\n" + "\n".join(f"scene {n[x]} {s}" for x, s in [
+            ("Max 130", 4), ("Max 100", 4), ("Advies 70", 5), ("File", 5), ("Max 50", 5),
+            ("Rijstrook dicht", 5), ("Pijl links", 4), ("Rijstrook open", 4), ("Einde", 4)])),
+        # demo 2: ongeluk: file, advies 50, dan het kruis met snel flitsende lampen, omleiden en weer vrij
+        prog("Ongeluk", f"trans 0 0\nscene {n['File']} 4\nscene {n['Advies 50']} 4\n"
+                        f"fx 14 17 ffa000 70 30 0 0\nscene {n['Rijstrook dicht']} 6\nclear\ntrans 1 1\n"
+                        f"scene {n['Pijl links']} 4\nscene {n['Max 50']} 4\nscene {n['Einde']} 4"),
+        # demo 3: werk in uitvoering
+        prog("Werkvak", "trans 1 1\n" + "\n".join(f"scene {n[x]} {s}" for x, s in [
+            ("Werk", 5), ("Max 70", 4), ("Pijl rechts", 4), ("Max 50", 6), ("Einde", 4)])),
+    ]
+
+
+mb_pts, mb_groups = matrixbord()
+write("Matrixbord", "matrixbord.txt", mb_pts, mb_groups, matrixbord_content())

@@ -361,7 +361,7 @@
 <p>Spiegelen en draaien gelden voor de hele kaart. Bij <b>Posities met de hand verbeteren</b> staat elke led als stip in het voorbeeld; sleep een stip naar de goede plek. Rood is de led ervoor en blauw de led erna, zo zie je of je de goede hebt.</p>`],
 
     ["groepen", "Groepen", `
-<p>Een groep is een verzameling leds met een naam, een kleur en rollen. Maximaal 24 groepen per ontwerp.</p>
+<p>Een groep is een verzameling leds met een naam, een kleur en rollen. Maximaal 32 groepen per ontwerp.</p>
 <ul><li><b>Tikken</b>: tik leds aan of uit in het voorbeeld.</li>
 <li><b>Rechthoek</b>: sleep een vak; alles erin wordt gekozen.</li>
 <li><b>Van&ndash;tot</b>: tik twee leds; alles daartussen langs de slang hoort erbij.</li></ul>

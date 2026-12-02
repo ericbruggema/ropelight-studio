@@ -26,7 +26,7 @@ Een profiel bevat:
 - de **datapin**: GPIO 0..10, 20 of 21 (11..17 zijn van het flashgeheugen, 18/19 van USB; de firmware weigert die),
 - of het een **simulatie** is (zie [Simulatie-ontwerpen](#simulatie-ontwerpen)),
 - de **gescande posities** (de map, per led een x en y van 0..255),
-- de **groepen** met hun kleuren en rollen (max 24),
+- de **groepen** met hun kleuren en rollen (max 32),
 - de **scènes** (max 16) en de **eigen paletten** (max 4),
 - de **shows** (max 8, elk max 64 onderdelen) en de **tijdvakken** (max 6), zie [Shows](#4-shows),
 - de **teksten** voor de tekstscroller (max 8, elk max 120 bytes), zie [OPTIES.md](OPTIES.md),
@@ -119,8 +119,9 @@ Importeren*:
 | `raster-10x10.txt` | 100 | slangsgewijs raster, groepen per rij, Rand, Midden, Bovenrand |
 | `raster-25x25.txt` | 625 | idem, met Bovenste/Onderste helft in plaats van rijen |
 | `raster-100x10.txt` | 1000 | idem, groepen per rij; het maximum aantal leds |
-| `tekst-eric.txt` | 192 | het woord ERIC als **één streng**; de stukjes tussen de letters zitten in de groep *Verbinding* met rol `uit`. Scène *Letters om de beurt* |
-| `ropelight.txt` | 913 | ROPE / LIGHT als neonletters: per letter eerst de **buitencontour**, dan een **binnencontour** (30 % van de streepdikte naar binnen); tussen de letters alleen draad, geen leds. Groepen per letter onder de hoofdgroepen *Rope* en *Light*, plus *Buitenkant* en *Binnenkant*. Scènes *Neon adem* (buitenkant rood ademend, binnenkant plasma) en *Rope en Light* |
+| `tekst-eric.txt` | 192 | het woord ERIC als **één streng**; de stukjes tussen de letters zitten in de groep *Verbinding* met rol `uit`. 5 scènes (o.a. *Letter na letter*, *Looplicht ERIC*), shows *Eric avond* en *Eric feest*, demo's *Typemachine* en *Letterdans* |
+| `ropelight.txt` | 913 | ROPE / LIGHT als neonletters: per letter eerst de **buitencontour**, dan een **binnencontour** (30 % van de streepdikte naar binnen); tussen de letters alleen draad, geen leds. Groepen per letter onder de hoofdgroepen *Rope* en *Light*, plus *Buitenkant* en *Binnenkant*. 6 scènes (o.a. *Neon rood*: buitenkant rood ademend, binnenkant plasma; *Vuur en ijs*), shows *Lichtreclame* en *RopeLight feest*, 3 demo's |
+| `matrixbord.txt` | 812 | verkeersbord boven de snelweg: paneel 28×28 (slangsgewijs) plus 4 gele knipperlampen van 7 leds in de hoeken. Elk symbool is een groep (Ring, 50..130, Kruis, Pijlen, Einde, Driehoek, Werker, File, Lampen boven/onder). 16 borden als scène (maximumsnelheden, adviessnelheden met knipperlampen, rijstrook dicht/open, pijlen, einde, werk, file), demo's *Alle borden* (controle), *File ontstaat*, *Ongeluk*, *Werkvak*; show *Alle borden* speelt alles op volgorde. Test `signs` kijkt elk bord pixel voor pixel na |
 
 Ze worden gemaakt met `python tools/make_examples.py` (schrijft `examples/*.txt` opnieuw).
 

@@ -238,7 +238,7 @@ function gridProfileText(name, w, h, serpentine, fromBottom, sim, pin) {
   const lines = ["# KerstmanLeds profiel v1", `name=${name}`, `leds=${w * h}`, `pin=${pin}`];
   if (sim) lines.push("sim=1");
   lines.push("map=" + map);
-  for (const [n, roles, list] of groups.slice(0, 24)) lines.push(`group=${n}|${roles}|-|${toRanges(new Set(list))}`);
+  for (const [n, roles, list] of groups.slice(0, 32)) lines.push(`group=${n}|${roles}|-|${toRanges(new Set(list))}`);
   return lines.join("\n") + "\n";
 }
 async function activateProfile(i) {
