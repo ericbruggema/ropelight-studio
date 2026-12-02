@@ -145,9 +145,12 @@ let profWorkOpen = true;   // ontwerp waarin je werkt: instellingen en groepen u
   t.onclick = () => { localStorage.getItem("rl_grpHelpOff") ? localStorage.removeItem("rl_grpHelpOff") : localStorage.setItem("rl_grpHelpOff", "1"); show(); };
   show();
 })();   // instellingen van het ontwerp ingeklapt tot je ze opent
+let profRenderSeq = 0;
 async function renderProfiles() {
+  const seq = ++profRenderSeq;
   const gb = $("d-grpBox"); if (gb) $("d-prof").appendChild(gb);   // groepenkaart veilig stellen tijdens het opnieuw tekenen
   try { dzProfiles = await (await fetch("/api/profiles")).json(); } catch (e) {}
+  if (seq !== profRenderSeq) return;   // er is al een nieuwere aanroep bezig: die tekent (anders verdwijnt de groepenkaart)
   const box = $("d-profMain");
   const work = typeof viewIdx !== "undefined" && viewIdx >= 0 ? viewIdx : dzProfiles.active;   // ontwerp waarin je werkt
   const fs = dzProfiles.fs_total ? ` &middot; opslag ${Math.round(dzProfiles.fs_used / 1024)} van ${Math.round(dzProfiles.fs_total / 1024)} kB` : "";
@@ -195,7 +198,7 @@ async function renderProfiles() {
         vallen leds voorbij het einde uit de groepen.</p>
     </details>`;
     list.appendChild(sub);
-    if (gb) { gb.querySelector("h3").innerHTML = `Groepen van ${esc(dz.name)}`; $("grpN").textContent = dz.groups.length + " groepen"; sub.appendChild(gb); }
+    if (gb) { gb.querySelector("h3").innerHTML = `Groepen van ${esc(dz.name)}`; gb.querySelector("#grpN").textContent = dz.groups.length + " groepen"; sub.appendChild(gb); }
   }
   $("pActCard").ontoggle = e => profActOpen = e.target.open;
   $("pSave").onclick = async () => {

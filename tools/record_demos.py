@@ -121,6 +121,13 @@ class Rec:
         loc.dispatch_event("change")
         time.sleep(wait)
 
+    def dur(self, secs, wait=0.8):
+        """Duurveld (durField #bsDur): eerst eenheid "sec" als er "1 rondje"/"tot klaar" staat, dan het getal."""
+        u = self.p.locator("#bsDurU").last
+        if u.count() and u.input_value() not in ("s", "min"):
+            self.select("#bsDurU", "s", 0.5)
+        self.number("#bsDur", secs, wait)
+
     def type(self, sel, text, wait=0.8, delay=70):
         loc = self.p.locator(sel).first
         loc.scroll_into_view_if_needed()
@@ -166,7 +173,7 @@ class Rec:
         self.add("Afspelen", "play")
         self.open_last()
         self.select("#bsAnim", anim)
-        self.number("#bsDurN", secs)
+        self.dur(secs)
         if ok:
             self.ok()
 
@@ -180,7 +187,7 @@ class Rec:
     def wait_blk(self, secs):
         self.add("Afspelen", "wait")
         self.open_last()
-        self.number("#bsDurN", secs)
+        self.dur(secs)
         self.ok()
 
     def after(self, blk_type):
@@ -192,9 +199,16 @@ class Rec:
             return n ? [n.dataset.pid, n.dataset.slot, n.dataset.idx] : null; }""", cid)
         self.tap(f'#bxWs .bxGap[data-pid="{gap[0]}"][data-slot="{gap[1]}"][data-idx="{gap[2]}"]', 0.8)
 
+    def pick_kind(self, k, wait=1.2):
+        """Kieskaart "Wat wil je maken?" (verschijnt bij + Nieuw, tenzij uitgezet): kies k = scn / shw / prg."""
+        b = self.p.locator(f'#wtm button[data-k="{k}"]')
+        if b.count() and b.first.is_visible():
+            self.tap(f'#wtm button[data-k="{k}"]', wait)
+
     def new_demo(self, name):
         self.seg("prg")
         self.tap("#prgNew", 1.2)
+        self.pick_kind("prg")
         loc = self.p.locator("#bxName")
         loc.fill(""); loc.press_sequentially(name, delay=60); loc.dispatch_event("change")
         time.sleep(0.8)
@@ -275,7 +289,13 @@ def v1_promo(page, r, base, ctx):
     r.chip("Beweging"); r.mode("Boven", 3.0)
     r.cap("Zelf maken: groepen, scènes met lagen, shows en demo's met blokken", 1.4, step=False)
     r.tab("t-design")
-    r.seg("grp", 1.8)
+    r.seg("prof", 0.6)
+    # groepen staan onder het ontwerp; wachten tot de lijst er staat (de ontwerpen laden async)
+    ok = r.js("""async () => { openSub('grp'); for (let k = 0; k < 40; k++) { await new Promise(r => setTimeout(r, 250));
+        const b = document.getElementById('d-grpBox'); if (b && b.closest('.pSub') && b.querySelector('#d-grp').children.length) {
+        b.scrollIntoView({block: 'start', behavior: 'smooth'}); return true; } } const b = document.getElementById('d-grpBox'); return b ? 'ouder: ' + (b.parentElement && (b.parentElement.id + '.' + b.parentElement.className)) + ', groepen: ' + b.querySelector('#d-grp').children.length : 'geen d-grpBox'; }""", None, 2.4)
+    if ok is not True:
+        print("let op: groepen niet in beeld:", ok)
     r.seg("scn", 1.8)
     r.seg("prg", 1.8)
     r.cap("Werkt op elke vorm: ook rasters, letters en ledmatrixen", 1.2, step=False)
@@ -360,7 +380,7 @@ def v3_newyear(page, r, base, ctx):
         r.tap("#bxText", 0.8)
     r.cap("&#9654;&#128065; in de simulatie: je ziet welk blok speelt", 1.0)
     r.sim_demo(40)
-    r.cap("Laat hem op 31 december spelen via <b>Instellingen &rarr; Tijdvakken</b>", 3.5, step=False)
+    r.cap("Laat hem op 31 december spelen via <b>Maken &rarr; Wanneer</b>", 3.5, step=False)
 
 
 # ==================================================================== video 4: raster 25x25
@@ -386,6 +406,7 @@ def v4_raster(page, r, base, ctx):
     r.seg("scn")
     r.cap("Nu een <b>scène</b>: lagen die over elkaar heen spelen. Kies <b>Leeg</b>")
     r.tap("#sNew", 1.0)
+    r.pick_kind("scn", 1.0)
     r.tap('#tplList .lrow:has-text("Leeg") button', 1.5)
     loc = page.locator("#sName"); loc.fill(""); loc.press_sequentially("Nieuwjaar", delay=60); time.sleep(0.6)
     r.cap("Laag 1, de achtergrond: animatie <b>Plasma</b> op 35%")
@@ -403,8 +424,8 @@ def v4_raster(page, r, base, ctx):
     r.layer_blend(1)
     r.close_layers()
     r.scroll("#sSave")
-    r.cap("<b>Opslaan en afspelen</b>")
-    r.tap("#sPlay", 6)
+    r.cap("<b>Opslaan en simuleren</b>: alleen op dit scherm")
+    r.tap("#sSim" if page.locator("#sSim").count() else "#sPlay", 6)
 
     # --- demo die alles combineert
     r.cap("Tot slot een <b>demo</b> die alles achter elkaar zet")
@@ -415,7 +436,7 @@ def v4_raster(page, r, base, ctx):
     r.open_last(); r.select("#bsTrans", 2); r.number("#bsDurN", 1); r.ok()
     r.cap("<b>speel scène</b> Nieuwjaar, 15 seconden")
     r.add("Afspelen", "scene")
-    r.open_last(); r.select_text("#bsScene", "Nieuwjaar"); r.number("#bsDurN", 15); r.ok()
+    r.open_last(); r.select_text("#bsScene", "Nieuwjaar"); r.dur(15); r.ok()
     r.cap("<b>Aftellen</b> met vuurwerk")
     r.play(32, 25)
     r.cap("En een <b>Vuurwerkshow</b> als slot")
